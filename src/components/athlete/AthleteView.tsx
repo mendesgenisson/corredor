@@ -15,6 +15,7 @@ import {
   Info
 } from 'lucide-react';
 import { WorkoutFeedbackModal } from './WorkoutFeedbackModal';
+import { getAthleteActiveWeek } from '@/lib/weekUtils';
 
 interface AthleteViewProps {
   athlete: AthleteProfile;
@@ -23,21 +24,30 @@ interface AthleteViewProps {
 }
 
 export function AthleteView({ athlete, workouts, onUpdateWorkout }: AthleteViewProps) {
-  const [selectedDate, setSelectedDate] = useState<string>('2026-11-23');
+  const [selectedDate, setSelectedDate] = useState<string>('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [showZones, setShowZones] = useState(false);
 
-  const weekDays = [
-    { label: 'Seg', date: '2026-11-23', dayNum: '23' },
-    { label: 'Ter', date: '2026-11-24', dayNum: '24' },
-    { label: 'Qua', date: '2026-11-25', dayNum: '25' },
-    { label: 'Qui', date: '2026-11-26', dayNum: '26' },
-    { label: 'Sex', date: '2026-11-27', dayNum: '27' },
-    { label: 'Sáb', date: '2026-11-28', dayNum: '28' },
-    { label: 'Dom', date: '2026-11-29', dayNum: '29' },
-  ];
+  const athleteWorkouts = workouts.filter((w) => w.athleteId === athlete.id);
+  const weekDays = getAthleteActiveWeek(athleteWorkouts);
 
-  const currentWorkout = workouts.find((w) => w.scheduledDate === selectedDate && w.athleteId === athlete.id);
+  const firstWorkoutDay = weekDays.find((d) =>
+    athleteWorkouts.some((w) => w.scheduledDate === d.date)
+  );
+  const effectiveSelectedDate = weekDays.some((d) => d.date === selectedDate)
+    ? selectedDate
+    : firstWorkoutDay?.date || weekDays[0]?.date || '';
+
+  const currentWorkout = athleteWorkouts.find((w) => w.scheduledDate === effectiveSelectedDate);
+
+  const formatShortBr = (iso: string) => {
+    const [, m, d] = iso.split('-');
+    return `${d}/${m}`;
+  };
+  const weekRangeLabel =
+    weekDays.length === 7
+      ? `${formatShortBr(weekDays[0].date)} a ${formatShortBr(weekDays[6].date)}`
+      : '';
 
   const getTargetPaceForWorkout = (type: string) => {
     switch (type) {
@@ -217,7 +227,7 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout }: AthleteViewP
         <div className="flex items-center justify-between px-1 mb-2.5">
           <div className="flex items-center gap-1.5 text-xs font-bold text-[#242428]">
             <Calendar className="h-3.5 w-3.5 text-[#FC4C02]" />
-            Semana Atual (23 a 29 Nov)
+            Treino da Semana ({weekRangeLabel})
           </div>
           <span className="text-[11px] font-semibold text-[#6D6D78]">
             {completedCount}/7 concluídos
@@ -226,10 +236,10 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout }: AthleteViewP
 
         <div className="grid grid-cols-7 gap-1.5">
           {weekDays.map((d) => {
-            const isSelected = selectedDate === d.date;
-            const dayWorkout = workouts.find((w) => w.scheduledDate === d.date && w.athleteId === athlete.id);
+            const isSelected = effectiveSelectedDate === d.date;
+            const dayWorkout = athleteWorkouts.find((w) => w.scheduledDate === d.date);
             const isCompleted = dayWorkout?.status === 'completed';
-            const isRest = dayWorkout?.type === 'descanso';
+            const isRest = !dayWorkout || dayWorkout.type === 'descanso';
 
             return (
               <button

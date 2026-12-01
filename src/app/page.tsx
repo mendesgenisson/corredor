@@ -156,6 +156,21 @@ export default function Home() {
     }
   };
 
+  const handleReplaceAthleteWeeklyWorkouts = (athleteId: string, newWorkouts: Workout[]) => {
+    setWorkouts((prev) => {
+      const kept = prev.filter((w) => !(w.athleteId === athleteId && w.status === 'pending'));
+      const updated = [...newWorkouts, ...kept];
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(STORAGE_KEY_WORKOUTS, JSON.stringify(updated));
+        } catch (e) {
+          console.error('Erro ao atualizar planilha semanal no localStorage:', e);
+        }
+      }
+      return updated;
+    });
+  };
+
   const handleDeleteAthlete = (athleteId: string) => {
     setAthletes((prev) => {
       const updated = prev.filter((a) => a.id !== athleteId);
@@ -279,6 +294,7 @@ export default function Home() {
             athletes={athletes}
             workouts={workouts}
             onAddWorkout={handleAddWorkout}
+            onReplaceAthleteWeeklyWorkouts={handleReplaceAthleteWeeklyWorkouts}
             onUpdatePaceZones={handleUpdatePaceZones}
             onUpdateAthlete={handleUpdateAthlete}
             onDeleteAthlete={handleDeleteAthlete}

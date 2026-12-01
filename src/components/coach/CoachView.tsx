@@ -14,11 +14,14 @@ import {
 } from 'lucide-react';
 import { WorkoutBuilderModal } from './WorkoutBuilderModal';
 import { AthleteDetailModal } from './AthleteDetailModal';
+import { StravaAnalyzerPanel } from './StravaAnalyzerPanel';
+import { AthleteWeeklyPlanModal } from './AthleteWeeklyPlanModal';
 
 interface CoachViewProps {
   athletes: AthleteProfile[];
   workouts: Workout[];
   onAddWorkout: (workout: Workout) => void;
+  onReplaceAthleteWeeklyWorkouts: (athleteId: string, newWorkouts: Workout[]) => void;
   onUpdatePaceZones: (athleteId: string, zones: PaceZones, new5kTime?: string) => void;
   onUpdateAthlete: (updatedAthlete: AthleteProfile) => void;
   onDeleteAthlete: (athleteId: string) => void;
@@ -28,16 +31,20 @@ export function CoachView({
   athletes,
   workouts,
   onAddWorkout,
+  onReplaceAthleteWeeklyWorkouts,
   onUpdatePaceZones,
   onUpdateAthlete,
   onDeleteAthlete,
 }: CoachViewProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedAthleteIdForDetail, setSelectedAthleteIdForDetail] = useState<string | null>(null);
+  const [selectedAthleteIdForWeek, setSelectedAthleteIdForWeek] = useState<string | null>(null);
   const [isPrescribeOpen, setIsPrescribeOpen] = useState(false);
   const [prescribeAthleteId, setPrescribeAthleteId] = useState<string | undefined>(undefined);
+  const [prescribeInitialDate, setPrescribeInitialDate] = useState<string | undefined>(undefined);
 
   const selectedAthleteForDetail = athletes.find((a) => a.id === selectedAthleteIdForDetail) || null;
+  const selectedAthleteForWeek = athletes.find((a) => a.id === selectedAthleteIdForWeek) || null;
 
   const filteredAthletes = athletes.filter((a) =>
     a.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -48,8 +55,9 @@ export function CoachView({
   const completedWorkouts = workouts.filter((w) => w.status === 'completed').length;
   const painAlerts = workouts.filter((w) => w.log && w.log.painLevel !== 'none').length;
 
-  const handleOpenPrescribeForAthlete = (athleteId: string) => {
+  const handleOpenPrescribeForAthlete = (athleteId: string, date?: string) => {
     setPrescribeAthleteId(athleteId);
+    setPrescribeInitialDate(date);
     setIsPrescribeOpen(true);
   };
 
@@ -66,6 +74,7 @@ export function CoachView({
         <button
           onClick={() => {
             setPrescribeAthleteId(undefined);
+            setPrescribeInitialDate(undefined);
             setIsPrescribeOpen(true);
           }}
           className="flex items-center justify-center gap-2 rounded-lg bg-[#FC4C02] hover:bg-[#E34402] px-5 py-2.5 text-xs font-bold text-white shadow-sm active:scale-95 transition-all"
@@ -110,6 +119,14 @@ export function CoachView({
         </div>
       </div>
 
+      {/* Busca no Strava e Classificação de Nível por IA */}
+      <StravaAnalyzerPanel
+        athletes={athletes}
+        onUpdateAthlete={onUpdateAthlete}
+        onUpdatePaceZones={onUpdatePaceZones}
+        onReplaceAthleteWeeklyWorkouts={onReplaceAthleteWeeklyWorkouts}
+      />
+
       {/* Lista de Atletas */}
       <div className="rounded-xl border border-[#E5E5EA] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -149,7 +166,14 @@ export function CoachView({
                         className="h-11 w-11 rounded-full object-cover ring-2 ring-[#FC4C02]/20"
                       />
                       <div>
-                        <h3 className="text-sm font-bold text-[#242428]">{a.name}</h3>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <h3 className="text-sm font-bold text-[#242428]">{a.name}</h3>
+                          {a.athleteLevel && (
+                            <span className="rounded-full bg-[#FC4C02]/10 px-2 py-0.5 text-[10px] font-bold text-[#FC4C02]">
+                              {a.athleteLevel}
+                            </span>
+                          )}
+                        </div>
                         <p className="text-[11px] text-[#6D6D78] font-mono">{a.phone}</p>
                       </div>
                     </div>
@@ -184,16 +208,24 @@ export function CoachView({
                   </div>
                 </div>
 
-                <div className="mt-3.5 flex gap-2">
+                <div className="mt-3.5 flex gap-1.5">
                   <button
                     onClick={() => setSelectedAthleteIdForDetail(a.id)}
-                    className="flex-1 rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] py-2 text-xs font-bold text-[#242428] hover:bg-slate-200/70 transition-all text-center"
+                    className="flex-1 rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] py-2 px-2 text-[11px] font-bold text-[#242428] hover:bg-slate-200/70 transition-all text-center"
                   >
-                    Ver Ficha / Zonas
+                    Ficha / Zonas
+                  </button>
+                  <button
+                    onClick={() => setSelectedAthleteIdForWeek(a.id)}
+                    className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg border border-[#FC4C02]/30 bg-[#FFF2EC] py-2 px-2 text-[11px] font-bold text-[#FC4C02] hover:bg-[#FC4C02]/15 transition-all text-center"
+                    title="Ver o treino semanal do aluno"
+                  >
+                    <Calendar className="h-3.5 w-3.5 shrink-0" />
+                    Treino da Semana
                   </button>
                   <button
                     onClick={() => handleOpenPrescribeForAthlete(a.id)}
-                    className="rounded-lg bg-[#FC4C02] hover:bg-[#E34402] px-3 py-2 text-white transition-all active:scale-95"
+                    className="rounded-lg bg-[#FC4C02] hover:bg-[#E34402] px-2.5 py-2 text-white transition-all active:scale-95 shrink-0"
                     title="Prescrever treino para este atleta"
                   >
                     <Plus className="h-4 w-4" />
@@ -271,10 +303,27 @@ export function CoachView({
         <WorkoutBuilderModal
           athletes={athletes}
           initialAthleteId={prescribeAthleteId}
-          onClose={() => setIsPrescribeOpen(false)}
+          initialDate={prescribeInitialDate}
+          onClose={() => {
+            setIsPrescribeOpen(false);
+            setPrescribeInitialDate(undefined);
+          }}
           onSave={(newW) => {
             onAddWorkout(newW);
             setIsPrescribeOpen(false);
+            setPrescribeInitialDate(undefined);
+          }}
+        />
+      )}
+
+      {selectedAthleteForWeek && (
+        <AthleteWeeklyPlanModal
+          athlete={selectedAthleteForWeek}
+          workouts={workouts}
+          onClose={() => setSelectedAthleteIdForWeek(null)}
+          onPrescribeForDate={(athleteId, date) => {
+            setSelectedAthleteIdForWeek(null);
+            handleOpenPrescribeForAthlete(athleteId, date);
           }}
         />
       )}

@@ -18,6 +18,8 @@ export interface PaceZones {
   z5_interval: string; // ex: 3:50 - 4:10 /km
 }
 
+export type AthleteLevel = 'Iniciante' | 'Intermediário' | 'Avançado' | 'Performance';
+
 export interface AthleteProfile {
   id: string;
   name: string;
@@ -25,6 +27,9 @@ export interface AthleteProfile {
   phone: string;
   avatarUrl: string;
   initialWeightKg?: number;
+  stravaUrl?: string;
+  athleteLevel?: AthleteLevel;
+  aiTrainingSummary?: string;
   targetRace: string;
   targetDate: string;
   targetDistance: string;
@@ -77,4 +82,48 @@ export interface WorkoutTemplate {
   estimatedDistanceKm: number;
   blocks: WorkoutBlocks;
   defaultNotes?: string;
+}
+
+export interface StravaActivity {
+  id: string;
+  name: string;
+  date: string;
+  distanceKm: number;
+  movingTimeMinutes: number;
+  avgPaceSecPerKm: number;
+  avgPaceFormatted: string;
+  elevationGainM: number;
+  avgHeartRate?: number;
+  type: string;
+}
+
+export interface RecommendedBaseWorkout {
+  dayOffset: number;
+  dayLabel: string;
+  title: string;
+  type: WorkoutType;
+  estimatedDistanceKm: number;
+  blocks: WorkoutBlocks;
+  coachNotes: string;
+}
+
+export interface StravaAIAnalysis {
+  source: 'strava_api' | 'strava_csv' | 'garmin_csv' | 'simulation';
+  stravaIdentifier: string;
+  periodStart: string;
+  periodEnd: string;
+  totalActivities: number;
+  totalDistanceKm: number;
+  weeklyAvgKm: number;
+  weeklyFrequency: number;
+  longestRunKm: number;
+  avgPaceFormatted: string;
+  estimated5kTime: string;
+  totalElevationM: number;
+  consistencyScore: number;
+  level: AthleteLevel;
+  levelRationale: string;
+  paceZones: PaceZones;
+  recommendedWorkouts: RecommendedBaseWorkout[];
+  activities: StravaActivity[];
 }
