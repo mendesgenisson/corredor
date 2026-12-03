@@ -28,6 +28,8 @@ export interface AthleteProfile {
   avatarUrl: string;
   initialWeightKg?: number;
   stravaUrl?: string;
+  intervalsAthleteId?: string;
+  intervalsApiKey?: string;
   athleteLevel?: AthleteLevel;
   aiTrainingSummary?: string;
   targetRace: string;
@@ -94,6 +96,7 @@ export interface StravaActivity {
   avgPaceFormatted: string;
   elevationGainM: number;
   avgHeartRate?: number;
+  rpeEffort?: number;
   type: string;
 }
 
@@ -108,7 +111,7 @@ export interface RecommendedBaseWorkout {
 }
 
 export interface StravaAIAnalysis {
-  source: 'strava_api' | 'strava_csv' | 'garmin_csv' | 'simulation';
+  source: 'strava_api' | 'strava_csv' | 'garmin_csv' | 'intervals_icu' | 'simulation';
   stravaIdentifier: string;
   periodStart: string;
   periodEnd: string;

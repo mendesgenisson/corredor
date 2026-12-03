@@ -321,6 +321,7 @@ export function CoachView({
           athlete={selectedAthleteForWeek}
           workouts={workouts}
           onClose={() => setSelectedAthleteIdForWeek(null)}
+          onUpdateAthlete={onUpdateAthlete}
           onPrescribeForDate={(athleteId, date) => {
             setSelectedAthleteIdForWeek(null);
             handleOpenPrescribeForAthlete(athleteId, date);

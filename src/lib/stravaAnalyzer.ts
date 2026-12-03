@@ -169,7 +169,7 @@ function clamp(value: number, min: number, max: number): number {
 export function analyzeStravaActivities(
   activities: StravaActivity[],
   meta: {
-    source: 'strava_api' | 'strava_csv' | 'garmin_csv' | 'simulation';
+    source: 'strava_api' | 'strava_csv' | 'garmin_csv' | 'intervals_icu' | 'simulation';
     stravaIdentifier: string;
     periodStart: string;
     periodEnd: string;

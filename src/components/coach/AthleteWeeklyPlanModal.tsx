@@ -1,15 +1,31 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { AthleteProfile, Workout } from '@/types';
 import { getAthleteActiveWeek } from '@/lib/weekUtils';
-import { X, Calendar, CheckCircle2, Clock, Plus, Flame, Wind, ShieldAlert, Footprints } from 'lucide-react';
+import {
+  X,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Plus,
+  Flame,
+  Wind,
+  ShieldAlert,
+  Footprints,
+  Watch,
+  Send,
+  Loader2,
+  AlertCircle,
+  KeyRound,
+} from 'lucide-react';
 
 interface AthleteWeeklyPlanModalProps {
   athlete: AthleteProfile;
   workouts: Workout[];
   onClose: () => void;
   onPrescribeForDate: (athleteId: string, date: string) => void;
+  onUpdateAthlete: (updatedAthlete: AthleteProfile) => void;
 }
 
 function formatShortBr(isoDate: string): string {
@@ -42,7 +58,19 @@ export function AthleteWeeklyPlanModal({
   workouts,
   onClose,
   onPrescribeForDate,
+  onUpdateAthlete,
 }: AthleteWeeklyPlanModalProps) {
+  const [intervalsAthleteId, setIntervalsAthleteId] = useState(
+    athlete.intervalsAthleteId || '0'
+  );
+  const [intervalsApiKey, setIntervalsApiKey] = useState(
+    athlete.intervalsApiKey || ''
+  );
+  const [showKeyForm, setShowKeyForm] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportSuccess, setExportSuccess] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+
   const athleteWorkouts = workouts.filter((w) => w.athleteId === athlete.id);
   const weekDays = getAthleteActiveWeek(athleteWorkouts);
 
@@ -55,6 +83,59 @@ export function AthleteWeeklyPlanModal({
     weekDays.length === 7
       ? `${formatShortBr(weekDays[0].date)} a ${formatShortBr(weekDays[6].date)}`
       : '';
+
+  const exportWeekToGarmin = async (idToUse: string, keyToUse: string, shouldSaveCreds: boolean) => {
+    setExportError(null);
+    setExportSuccess(null);
+
+    if (!keyToUse.trim()) {
+      setShowKeyForm(true);
+      return;
+    }
+
+    if (weekWorkouts.length === 0) {
+      setExportError('Não há treinos nesta semana para enviar ao Garmin.');
+      return;
+    }
+
+    setIsExporting(true);
+    try {
+      const response = await fetch('/api/intervals/workouts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          athleteId: idToUse.trim() || '0',
+          apiKey: keyToUse.trim(),
+          workouts: weekWorkouts,
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        setExportError(data.error || 'Erro ao enviar treinos para o Intervals.icu.');
+        setIsExporting(false);
+        return;
+      }
+
+      if (shouldSaveCreds) {
+        onUpdateAthlete({
+          ...athlete,
+          intervalsAthleteId: idToUse.trim() || '0',
+          intervalsApiKey: keyToUse.trim(),
+        });
+      }
+
+      setShowKeyForm(false);
+      setExportSuccess(
+        data.message ||
+          `${data.exportedCount} treinos enviados ao Intervals.icu para sincronização com o relógio Garmin.`
+      );
+    } catch {
+      setExportError('Não foi possível conectar ao servidor para enviar os treinos.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-6 backdrop-blur-xs">
@@ -103,6 +184,117 @@ export function AthleteWeeklyPlanModal({
           >
             <X className="h-5 w-5" />
           </button>
+        </div>
+
+        {/* Barra de Sincronização com Garmin (via Intervals.icu) */}
+        <div className="px-6 py-3 border-b border-[#E5E5EA] bg-[#FFF2EC]/40 space-y-2.5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs text-[#242428]">
+              <Watch className="h-4 w-4 text-[#FC4C02] shrink-0" />
+              <span>
+                <strong>Sincronizar com Relógio Garmin</strong>{' '}
+                <span className="text-[#6D6D78]">(via Intervals.icu)</span>
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowKeyForm((prev) => !prev)}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#E5E5EA] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#6D6D78] hover:text-[#242428] transition-colors"
+              >
+                <KeyRound className="h-3 w-3 text-[#FC4C02]" />
+                {athlete.intervalsApiKey ? 'Configurar chave' : 'Inserir chave'}
+              </button>
+
+              <button
+                type="button"
+                disabled={isExporting || weekWorkouts.length === 0}
+                onClick={() => {
+                  const key = athlete.intervalsApiKey || intervalsApiKey;
+                  const id = athlete.intervalsAthleteId || intervalsAthleteId || '0';
+                  if (!key.trim()) {
+                    setShowKeyForm(true);
+                    return;
+                  }
+                  void exportWeekToGarmin(id, key, false);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#FC4C02] hover:bg-[#E34402] disabled:opacity-50 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs active:scale-95 transition-all"
+              >
+                {isExporting ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Enviando ao Garmin...
+                  </>
+                ) : (
+                  <>
+                    <Send className="h-3.5 w-3.5" />
+                    Enviar Semana para Garmin (Intervals.icu)
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {showKeyForm && (
+            <div className="rounded-lg border border-[#E5E5EA] bg-white p-3 space-y-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-[#6D6D78] mb-1">
+                    Athlete ID
+                  </label>
+                  <input
+                    type="text"
+                    value={intervalsAthleteId}
+                    onChange={(e) => setIntervalsAthleteId(e.target.value)}
+                    placeholder="0 ou i12345"
+                    className="w-full rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] px-2.5 py-1.5 text-xs text-[#242428] focus:border-[#FC4C02] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-[10px] font-bold uppercase text-[#6D6D78] mb-1">
+                    API Key (Intervals.icu)
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="password"
+                      value={intervalsApiKey}
+                      onChange={(e) => setIntervalsApiKey(e.target.value)}
+                      placeholder="Cole a API Key de Settings → Developer Settings"
+                      className="flex-1 rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] px-2.5 py-1.5 text-xs text-[#242428] focus:border-[#FC4C02] focus:bg-white focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={isExporting || !intervalsApiKey.trim()}
+                      onClick={() =>
+                        void exportWeekToGarmin(intervalsAthleteId, intervalsApiKey, true)
+                      }
+                      className="shrink-0 rounded-lg bg-[#FC4C02] hover:bg-[#E34402] disabled:opacity-50 px-3 py-1.5 text-xs font-bold text-white transition-colors"
+                    >
+                      Salvar e Enviar
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <p className="text-[10px] text-[#6D6D78]">
+                No Intervals.icu (gratuito), conecte o Garmin Connect em <strong>Settings → Connections</strong> e copie sua API Key em <strong>Developer Settings</strong>.
+              </p>
+            </div>
+          )}
+
+          {exportSuccess && (
+            <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              <span>{exportSuccess}</span>
+            </div>
+          )}
+
+          {exportError && (
+            <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{exportError}</span>
+            </div>
+          )}
         </div>
 
         {/* Lista dos 7 dias */}

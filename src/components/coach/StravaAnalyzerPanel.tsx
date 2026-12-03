@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AthleteLevel,
   AthleteProfile,
@@ -24,6 +24,7 @@ import {
   UserCheck,
   Upload,
   FileSpreadsheet,
+  Watch,
 } from 'lucide-react';
 import { analyzeStravaActivities, parseActivitiesCsv } from '@/lib/stravaAnalyzer';
 import { formatIsoDateLocal, getMondayOfDate } from '@/lib/weekUtils';
@@ -70,6 +71,8 @@ function getSourceBadgeInfo(source: StravaAIAnalysis['source']): {
       return { label: 'Dados Reais • CSV Garmin Connect', isReal: true };
     case 'strava_csv':
       return { label: 'Dados Reais • CSV Strava', isReal: true };
+    case 'intervals_icu':
+      return { label: 'Dados Reais • Garmin / Intervals.icu', isReal: true };
     case 'strava_api':
       return { label: 'Dados Reais • Strava API', isReal: true };
     case 'simulation':
@@ -90,7 +93,7 @@ export function StravaAnalyzerPanel({
   onUpdatePaceZones,
   onReplaceAthleteWeeklyWorkouts,
 }: StravaAnalyzerPanelProps) {
-  const [inputMode, setInputMode] = useState<'csv' | 'link'>('csv');
+  const [inputMode, setInputMode] = useState<'csv' | 'intervals' | 'link'>('csv');
   const [csvFile, setCsvFile] = useState<File | null>(null);
   const [useAllCsvPeriod, setUseAllCsvPeriod] = useState(false);
   const [outOfRangeHint, setOutOfRangeHint] = useState<{
@@ -102,6 +105,12 @@ export function StravaAnalyzerPanel({
   const [startDate, setStartDate] = useState(() => getDateNDaysAgo(30));
   const [endDate, setEndDate] = useState(() => getDateNDaysAgo(0));
   const [selectedAthleteId, setSelectedAthleteId] = useState(athletes[0]?.id || '');
+  const [intervalsAthleteId, setIntervalsAthleteId] = useState(
+    athletes[0]?.intervalsAthleteId || '0'
+  );
+  const [intervalsApiKey, setIntervalsApiKey] = useState(
+    athletes[0]?.intervalsApiKey || ''
+  );
   const [showTokenInput, setShowTokenInput] = useState(false);
   const [accessToken, setAccessToken] = useState('');
 
@@ -118,6 +127,15 @@ export function StravaAnalyzerPanel({
     : athletes[0]?.id || '';
 
   const selectedAthlete = athletes.find((a) => a.id === effectiveAthleteId) || null;
+
+  useEffect(() => {
+    const ath = athletes.find((a) => a.id === effectiveAthleteId);
+    if (ath) {
+      setIntervalsAthleteId(ath.intervalsAthleteId || '0');
+      setIntervalsApiKey(ath.intervalsApiKey || '');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [effectiveAthleteId]);
 
   const handlePresetDays = (days: number) => {
     setUseAllCsvPeriod(false);
@@ -209,6 +227,58 @@ export function StravaAnalyzerPanel({
         return;
       }
       await runCsvAnalysis(csvFile, useAllCsvPeriod);
+      return;
+    }
+
+    if (inputMode === 'intervals') {
+      if (!intervalsApiKey.trim()) {
+        setErrorMsg(
+          'Informe a API Key do Intervals.icu (obtida gratuitamente em Settings → Developer Settings).'
+        );
+        return;
+      }
+
+      setIsLoading(true);
+      try {
+        const response = await fetch('/api/intervals/activities', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            athleteId: intervalsAthleteId.trim() || '0',
+            apiKey: intervalsApiKey.trim(),
+            startDate,
+            endDate,
+          }),
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          setErrorMsg(data.error || 'Erro ao buscar corridas no Intervals.icu.');
+          setIsLoading(false);
+          return;
+        }
+
+        if (selectedAthlete) {
+          const cleanId = intervalsAthleteId.trim() || '0';
+          const cleanKey = intervalsApiKey.trim();
+          if (
+            selectedAthlete.intervalsAthleteId !== cleanId ||
+            selectedAthlete.intervalsApiKey !== cleanKey
+          ) {
+            onUpdateAthlete({
+              ...selectedAthlete,
+              intervalsAthleteId: cleanId,
+              intervalsApiKey: cleanKey,
+            });
+          }
+        }
+
+        setAnalysis(data.analysis);
+      } catch {
+        setErrorMsg('Não foi possível conectar ao servidor para consultar o Intervals.icu.');
+      } finally {
+        setIsLoading(false);
+      }
       return;
     }
 
@@ -306,7 +376,6 @@ export function StravaAnalyzerPanel({
     };
 
     onUpdateAthlete(updatedAthlete);
-    onUpdatePaceZones(selectedAthlete.id, analysis.paceZones, analysis.estimated5kTime);
     onReplaceAthleteWeeklyWorkouts(selectedAthlete.id, newWorkouts);
 
     setSavedProfileSuccess(true);
@@ -368,7 +437,7 @@ export function StravaAnalyzerPanel({
         </div>
       </div>
 
-      {/* Seletor de Modo: CSV Grátis vs Link / API */}
+      {/* Seletor de Modo: CSV Grátis vs Garmin via Intervals.icu vs Link / API */}
       <div className="flex flex-wrap gap-2 border-b border-[#E5E5EA] pb-3">
         <button
           type="button"
@@ -385,6 +454,24 @@ export function StravaAnalyzerPanel({
         >
           <FileSpreadsheet className="h-3.5 w-3.5" />
           Importar CSV (Strava / Garmin — Grátis)
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setInputMode('intervals');
+            setUseAllCsvPeriod(false);
+            setErrorMsg(null);
+            setOutOfRangeHint(null);
+          }}
+          className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors border ${
+            inputMode === 'intervals'
+              ? 'bg-[#FC4C02] text-white border-[#FC4C02] shadow-xs'
+              : 'bg-[#F7F7FA] text-[#6D6D78] border-[#E5E5EA] hover:text-[#242428]'
+          }`}
+        >
+          <Watch className="h-3.5 w-3.5" />
+          Garmin via Intervals.icu (Automático)
         </button>
 
         <button
@@ -438,6 +525,36 @@ export function StravaAnalyzerPanel({
                   }}
                 />
               </label>
+            </div>
+          ) : inputMode === 'intervals' ? (
+            <div className="lg:col-span-5 grid grid-cols-3 gap-2">
+              <div className="col-span-1">
+                <label className="block text-[11px] font-bold text-[#6D6D78] uppercase tracking-wider mb-1">
+                  Athlete ID
+                </label>
+                <input
+                  type="text"
+                  value={intervalsAthleteId}
+                  onChange={(e) => setIntervalsAthleteId(e.target.value)}
+                  placeholder="0 ou i12345"
+                  className="w-full rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] px-2.5 py-2 text-xs text-[#242428] placeholder-[#6D6D78] focus:border-[#FC4C02] focus:bg-white focus:outline-none transition-colors"
+                />
+              </div>
+              <div className="col-span-2">
+                <label className="block text-[11px] font-bold text-[#6D6D78] uppercase tracking-wider mb-1">
+                  API Key Intervals.icu
+                </label>
+                <div className="relative">
+                  <KeyRound className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#FC4C02]" />
+                  <input
+                    type="password"
+                    value={intervalsApiKey}
+                    onChange={(e) => setIntervalsApiKey(e.target.value)}
+                    placeholder="Cole a API Key gratuita"
+                    className="w-full rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] pl-8 pr-3 py-2 text-xs text-[#242428] placeholder-[#6D6D78] focus:border-[#FC4C02] focus:bg-white focus:outline-none transition-colors"
+                  />
+                </div>
+              </div>
             </div>
           ) : (
             <div className="lg:col-span-5">
@@ -528,6 +645,12 @@ export function StravaAnalyzerPanel({
               <strong>Garmin Connect</strong> (Atividades → Todas → Exportar CSV) ou no{' '}
               <strong>Strava</strong> (Minha conta → Baixar seu arquivo → <code className="text-[#FC4C02]">activities.csv</code>).
             </p>
+          ) : inputMode === 'intervals' ? (
+            <p className="text-[11px] text-[#6D6D78] leading-snug">
+              <strong className="text-[#242428]">Sincronização Garmin grátis:</strong> conecte seu Garmin em{' '}
+              <strong>intervals.icu → Settings → Connections</strong> e gere sua chave em{' '}
+              <strong>Developer Settings</strong>.
+            </p>
           ) : (
             <button
               type="button"
@@ -559,6 +682,8 @@ export function StravaAnalyzerPanel({
                 <Sparkles className="h-4 w-4" />
                 {inputMode === 'csv'
                   ? 'Analisar Arquivo CSV (IA)'
+                  : inputMode === 'intervals'
+                  ? 'Puxar Corridas do Garmin e Analisar (IA)'
                   : 'Buscar Histórico e Analisar (IA)'}
               </>
             )}

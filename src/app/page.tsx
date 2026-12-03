@@ -1,47 +1,302 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { UserRole, AthleteProfile, Workout, PaceZones } from '@/types';
+import React, { useState, useEffect, useCallback } from 'react';
+import { UserRole, AthleteProfile, Workout, PaceZones, StravaActivity } from '@/types';
 import { MOCK_ATHLETES, MOCK_WORKOUTS } from '@/lib/mockData';
 import { syncWorkoutTextWithZones } from '@/lib/vdot';
 import { AthleteView } from '@/components/athlete/AthleteView';
 import { CoachView } from '@/components/coach/CoachView';
-import { Flame, Smartphone, Laptop, Users } from 'lucide-react';
+import { Flame, Smartphone, Laptop, Users, Database, RefreshCw, Watch, CheckCircle2 } from 'lucide-react';
+import { isSupabaseConfigured } from '@/lib/supabase';
+import { formatIsoDateLocal } from '@/lib/weekUtils';
+import { mergeGarminRunsIntoWorkouts } from '@/lib/garminSync';
+import {
+  deleteAthleteInSupabase,
+  replaceAthletePendingWorkoutsInSupabase,
+  syncAllFromSupabaseDelta,
+  upsertAthleteInSupabase,
+  upsertAthletesInSupabase,
+  upsertWorkoutInSupabase,
+  upsertWorkoutsInSupabase,
+} from '@/lib/db';
 
-const STORAGE_KEY_ATHLETES = 'pacerun_athletes_v1';
-const STORAGE_KEY_WORKOUTS = 'pacerun_workouts_v1';
+const STORAGE_KEY_ATHLETES = 'pacerun_athletes_v2';
+const STORAGE_KEY_WORKOUTS = 'pacerun_workouts_v2';
+const STORAGE_KEY_LAST_SYNC = 'pacerun_last_sync_at_v2';
+const STORAGE_KEY_SYNC_CHECKED_AT = 'pacerun_sync_checked_at_v2';
+const STORAGE_KEY_GARMIN_SYNC_AT = 'pacerun_garmin_sync_at_v2';
+const SYNC_COOLDOWN_MS = 60_000;
+const GARMIN_SYNC_COOLDOWN_MS = 5 * 60 * 1000;
+
+type DbStatus = 'local' | 'connecting' | 'connected' | 'error';
 
 export default function Home() {
   const [role, setRole] = useState<UserRole>('athlete');
   const [athletes, setAthletes] = useState<AthleteProfile[]>(MOCK_ATHLETES);
   const [workouts, setWorkouts] = useState<Workout[]>(MOCK_WORKOUTS);
-  const [selectedAthleteId, setSelectedAthleteId] = useState<string>('ath-1');
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [selectedAthleteId, setSelectedAthleteId] = useState<string>(MOCK_ATHLETES[0]?.id || 'ath-genisson');
+  const [dbStatus, setDbStatus] = useState<DbStatus>('local');
+  const [isSyncingManual, setIsSyncingManual] = useState(false);
+  const [isSyncingGarmin, setIsSyncingGarmin] = useState(false);
+  const [garminSyncNotice, setGarminSyncNotice] = useState<string | null>(null);
 
-  // Carrega dados salvos no localStorage (permanência real)
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const savedAthletes = localStorage.getItem(STORAGE_KEY_ATHLETES);
-        if (savedAthletes) {
-          const parsed = JSON.parse(savedAthletes);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setAthletes(parsed);
-          }
-        }
-        const savedWorkouts = localStorage.getItem(STORAGE_KEY_WORKOUTS);
-        if (savedWorkouts) {
-          const parsedW = JSON.parse(savedWorkouts);
-          if (Array.isArray(parsedW) && parsedW.length > 0) {
-            setWorkouts(parsedW);
-          }
-        }
-      } catch (err) {
-        console.warn('Erro ao carregar dados salvos do localStorage:', err);
-      } finally {
-        setIsLoaded(true);
-      }
+  const markCheckedNow = () => {
+    if (typeof window === 'undefined') return;
+    try {
+      localStorage.setItem(STORAGE_KEY_SYNC_CHECKED_AT, String(Date.now()));
+    } catch {
+      // ignora erro de quota
     }
+  };
+
+  const showNotice = useCallback((msg: string, durationMs = 5000) => {
+    setGarminSyncNotice(msg);
+    setTimeout(() => {
+      setGarminSyncNotice((curr) => (curr === msg ? null : curr));
+    }, durationMs);
+  }, []);
+
+  const syncGarminActivities = useCallback(
+    async (
+      force = false,
+      targetAthlete?: AthleteProfile,
+      baseWorkouts?: Workout[]
+    ) => {
+      if (typeof window === 'undefined') return;
+
+      const ath =
+        targetAthlete ??
+        athletes.find((a) => a.id === selectedAthleteId) ??
+        athletes[0];
+
+      if (!ath?.intervalsApiKey) return;
+
+      if (!force) {
+        try {
+          const lastStr = localStorage.getItem(STORAGE_KEY_GARMIN_SYNC_AT);
+          const lastMs = lastStr ? parseInt(lastStr, 10) : 0;
+          if (lastMs > 0 && Date.now() - lastMs < GARMIN_SYNC_COOLDOWN_MS) {
+            return;
+          }
+        } catch {
+          // segue para a sincronização
+        }
+      }
+
+      setIsSyncingGarmin(true);
+      try {
+        const end = new Date();
+        const start = new Date();
+        start.setDate(end.getDate() - 7);
+
+        const response = await fetch('/api/intervals/activities', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            athleteId: ath.intervalsAthleteId || '0',
+            apiKey: ath.intervalsApiKey,
+            startDate: formatIsoDateLocal(start),
+            endDate: formatIsoDateLocal(end),
+            rawOnly: true,
+          }),
+        });
+
+        const data = await response.json();
+        if (!response.ok) {
+          if (force) {
+            showNotice(data.error || 'Erro ao sincronizar corridas do Garmin.', 4500);
+          }
+          return;
+        }
+
+        const fetchedRuns = Array.isArray(data?.activities)
+          ? (data.activities as StravaActivity[])
+          : [];
+
+        const currentWks = baseWorkouts ?? workouts;
+        const merged = mergeGarminRunsIntoWorkouts(ath.id, currentWks, fetchedRuns);
+
+        if (merged.changedWorkouts.length > 0) {
+          setWorkouts(merged.updatedWorkouts);
+          try {
+            localStorage.setItem(
+              STORAGE_KEY_WORKOUTS,
+              JSON.stringify(merged.updatedWorkouts)
+            );
+          } catch (e) {
+            console.warn('Erro ao salvar treinos Garmin no localStorage:', e);
+          }
+
+          void upsertWorkoutsInSupabase(merged.changedWorkouts);
+          markCheckedNow();
+
+          showNotice(
+            `${merged.changedWorkouts.length} corrida(s) do Garmin sincronizada(s) na semana!`
+          );
+        } else if (force) {
+          showNotice('Garmin atualizado — nenhuma corrida nova nos últimos 7 dias.', 4000);
+        }
+
+        try {
+          localStorage.setItem(STORAGE_KEY_GARMIN_SYNC_AT, String(Date.now()));
+        } catch {
+          // ignora erro de quota
+        }
+      } catch {
+        if (force) {
+          showNotice('Não foi possível conectar ao Garmin / Intervals.icu agora.', 4000);
+        }
+      } finally {
+        setIsSyncingGarmin(false);
+      }
+    },
+    [athletes, selectedAthleteId, workouts, showNotice]
+  );
+
+  const syncWithSupabase = useCallback(
+    async (
+      force = false,
+      seedAthletes?: AthleteProfile[],
+      seedWorkouts?: Workout[],
+      hasLocalCache = false,
+      autoSyncGarmin = false
+    ) => {
+      if (typeof window === 'undefined' || !isSupabaseConfigured()) return;
+
+      const localAth = seedAthletes ?? athletes;
+      const localWks = seedWorkouts ?? workouts;
+
+      if (!force && hasLocalCache) {
+        try {
+          const checkedStr = localStorage.getItem(STORAGE_KEY_SYNC_CHECKED_AT);
+          const checkedMs = checkedStr ? parseInt(checkedStr, 10) : 0;
+          if (checkedMs > 0 && Date.now() - checkedMs < SYNC_COOLDOWN_MS) {
+            setDbStatus('connected');
+            if (autoSyncGarmin) {
+              const target =
+                localAth.find((a) => a.id === selectedAthleteId) ?? localAth[0];
+              void syncGarminActivities(false, target, localWks);
+            }
+            return;
+          }
+        } catch {
+          // segue para o sync
+        }
+      }
+
+      if (force) {
+        setIsSyncingManual(true);
+      } else {
+        setDbStatus('connecting');
+      }
+
+      try {
+        const lastSyncAt = localStorage.getItem(STORAGE_KEY_LAST_SYNC);
+        const delta = await syncAllFromSupabaseDelta(localAth, localWks, lastSyncAt);
+
+        if (!delta) {
+          setDbStatus('error');
+          if (autoSyncGarmin) {
+            const target =
+              localAth.find((a) => a.id === selectedAthleteId) ?? localAth[0];
+            void syncGarminActivities(false, target, localWks);
+          }
+          return;
+        }
+
+        if (delta.isRemoteEmpty) {
+          // Banco ainda vazio: envia os dados locais iniciais para a nuvem uma única vez
+          const okAthletes = await upsertAthletesInSupabase(localAth);
+          const okWorkouts = await upsertWorkoutsInSupabase(localWks);
+          if (okAthletes || okWorkouts) {
+            localStorage.setItem(STORAGE_KEY_LAST_SYNC, new Date().toISOString());
+            markCheckedNow();
+            setDbStatus('connected');
+          } else {
+            setDbStatus('error');
+          }
+          if (autoSyncGarmin) {
+            const target =
+              localAth.find((a) => a.id === selectedAthleteId) ?? localAth[0];
+            void syncGarminActivities(false, target, localWks);
+          }
+          return;
+        }
+
+        const hasDownloadedChanges =
+          delta.downloadedAthletes > 0 ||
+          delta.downloadedWorkouts > 0 ||
+          delta.athletes.length !== localAth.length ||
+          delta.workouts.length !== localWks.length;
+
+        if (hasDownloadedChanges || force) {
+          setAthletes(delta.athletes);
+          setWorkouts(delta.workouts);
+          setSelectedAthleteId((cur) =>
+            delta.athletes.some((a) => a.id === cur) ? cur : delta.athletes[0]?.id || ''
+          );
+          try {
+            localStorage.setItem(STORAGE_KEY_ATHLETES, JSON.stringify(delta.athletes));
+            localStorage.setItem(STORAGE_KEY_WORKOUTS, JSON.stringify(delta.workouts));
+          } catch (e) {
+            console.warn('Erro ao atualizar cache local:', e);
+          }
+        }
+
+        localStorage.setItem(STORAGE_KEY_LAST_SYNC, delta.serverTimestamp);
+        markCheckedNow();
+        setDbStatus('connected');
+
+        if (autoSyncGarmin) {
+          const target =
+            delta.athletes.find((a) => a.id === selectedAthleteId) ?? delta.athletes[0];
+          void syncGarminActivities(false, target, delta.workouts);
+        }
+      } catch {
+        setDbStatus('error');
+      } finally {
+        setIsSyncingManual(false);
+      }
+    },
+    [athletes, workouts, selectedAthleteId, syncGarminActivities]
+  );
+
+  // Carrega dados do localStorage, sincroniza delta com Supabase e puxa corridas do Garmin (5min cooldown)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    let initialAthletes = MOCK_ATHLETES;
+    let initialWorkouts = MOCK_WORKOUTS;
+    let hasLocalCache = false;
+
+    try {
+      const savedAthletes = localStorage.getItem(STORAGE_KEY_ATHLETES);
+      if (savedAthletes) {
+        const parsed = JSON.parse(savedAthletes);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          initialAthletes = parsed;
+          setAthletes(parsed);
+          hasLocalCache = true;
+        }
+      }
+      const savedWorkouts = localStorage.getItem(STORAGE_KEY_WORKOUTS);
+      if (savedWorkouts) {
+        const parsedW = JSON.parse(savedWorkouts);
+        if (Array.isArray(parsedW) && parsedW.length > 0) {
+          initialWorkouts = parsedW;
+          setWorkouts(parsedW);
+        }
+      }
+    } catch (err) {
+      console.warn('Erro ao carregar dados salvos do localStorage:', err);
+    }
+
+    if (isSupabaseConfigured()) {
+      void syncWithSupabase(false, initialAthletes, initialWorkouts, hasLocalCache, true);
+    } else {
+      void syncGarminActivities(false, initialAthletes[0], initialWorkouts);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const currentAthlete = athletes.find((a) => a.id === selectedAthleteId) || athletes[0];
@@ -58,6 +313,8 @@ export default function Home() {
       }
       return next;
     });
+    void upsertWorkoutInSupabase(updated);
+    markCheckedNow();
   };
 
   const handleAddWorkout = (newW: Workout) => {
@@ -72,11 +329,13 @@ export default function Home() {
       }
       return next;
     });
+    void upsertWorkoutInSupabase(newW);
+    markCheckedNow();
   };
 
   const handleUpdatePaceZones = (athleteId: string, zones: PaceZones, new5kTime?: string) => {
     // 1. Atualiza dados do atleta (Zonas de ritmo e recorde de 5k)
-    let updatedAthletesList: AthleteProfile[] = [];
+    const existingAthlete = athletes.find((a) => a.id === athleteId);
 
     setAthletes((prev) => {
       const updated = prev.map((a) => {
@@ -90,7 +349,6 @@ export default function Home() {
           },
         };
       });
-      updatedAthletesList = updated;
 
       if (typeof window !== 'undefined') {
         try {
@@ -103,6 +361,21 @@ export default function Home() {
       return updated;
     });
 
+    if (existingAthlete) {
+      const nextAthlete: AthleteProfile = {
+        ...existingAthlete,
+        paceZones: zones,
+        personalRecords: {
+          ...existingAthlete.personalRecords,
+          ...(new5kTime ? { '5k': new5kTime } : {}),
+        },
+      };
+      if (JSON.stringify(existingAthlete) !== JSON.stringify(nextAthlete)) {
+        void upsertAthleteInSupabase(nextAthlete);
+        markCheckedNow();
+      }
+    }
+
     // Também atualiza em memória nos mocks para garantir consistência
     const targetMock = MOCK_ATHLETES.find((m) => m.id === athleteId);
     if (targetMock) {
@@ -110,7 +383,23 @@ export default function Home() {
       if (new5kTime) targetMock.personalRecords['5k'] = new5kTime;
     }
 
-    // 2. Atualiza todos os blocos (aquecimento, principal e desaquecimento) dos treinos da semana do atleta
+    // 2. Atualiza apenas os treinos cujos blocos realmente mudaram de ritmo
+    const changedAthleteWorkouts = workouts
+      .filter((w) => w.athleteId === athleteId)
+      .map((w) => {
+        const nextBlocks = {
+          warmup: syncWorkoutTextWithZones(w.blocks.warmup, zones),
+          main: syncWorkoutTextWithZones(w.blocks.main, zones),
+          cooldown: syncWorkoutTextWithZones(w.blocks.cooldown, zones),
+        };
+        const changed =
+          nextBlocks.warmup !== w.blocks.warmup ||
+          nextBlocks.main !== w.blocks.main ||
+          nextBlocks.cooldown !== w.blocks.cooldown;
+        return changed ? { ...w, blocks: nextBlocks } : null;
+      })
+      .filter((w): w is Workout => w !== null);
+
     setWorkouts((prev) => {
       const updated = prev.map((w) => {
         if (w.athleteId !== athleteId) return w;
@@ -135,9 +424,19 @@ export default function Home() {
 
       return updated;
     });
+
+    if (changedAthleteWorkouts.length > 0) {
+      void upsertWorkoutsInSupabase(changedAthleteWorkouts);
+      markCheckedNow();
+    }
   };
 
   const handleUpdateAthlete = (updatedAthlete: AthleteProfile) => {
+    const existing = athletes.find((a) => a.id === updatedAthlete.id);
+    if (existing && JSON.stringify(existing) === JSON.stringify(updatedAthlete)) {
+      return;
+    }
+
     setAthletes((prev) => {
       const updated = prev.map((a) => (a.id === updatedAthlete.id ? updatedAthlete : a));
       if (typeof window !== 'undefined') {
@@ -154,6 +453,19 @@ export default function Home() {
     if (targetMock) {
       Object.assign(targetMock, updatedAthlete);
     }
+
+    void upsertAthleteInSupabase(updatedAthlete);
+    markCheckedNow();
+
+    // Se configurou/alterou a chave do Intervals.icu agora, já puxa as corridas recentes do Garmin
+    if (
+      updatedAthlete.intervalsApiKey &&
+      (!existing ||
+        existing.intervalsApiKey !== updatedAthlete.intervalsApiKey ||
+        existing.intervalsAthleteId !== updatedAthlete.intervalsAthleteId)
+    ) {
+      void syncGarminActivities(true, updatedAthlete, workouts);
+    }
   };
 
   const handleReplaceAthleteWeeklyWorkouts = (athleteId: string, newWorkouts: Workout[]) => {
@@ -169,6 +481,9 @@ export default function Home() {
       }
       return updated;
     });
+
+    void replaceAthletePendingWorkoutsInSupabase(athleteId, newWorkouts);
+    markCheckedNow();
   };
 
   const handleDeleteAthlete = (athleteId: string) => {
@@ -205,6 +520,9 @@ export default function Home() {
       }
       return current;
     });
+
+    void deleteAthleteInSupabase(athleteId);
+    markCheckedNow();
   };
 
   return (
@@ -229,7 +547,7 @@ export default function Home() {
 
           {/* Switcher de Visão (Atleta PWA vs Treinador) */}
           <div className="flex items-center gap-3 h-full">
-            {role === 'athlete' && athletes.length > 0 && (
+            {role === 'athlete' && athletes.length > 1 && (
               <div className="hidden sm:flex items-center gap-1.5 rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] px-2.5 py-1.5 text-xs">
                 <Users className="h-3.5 w-3.5 text-[#6D6D78]" />
                 <select
@@ -271,9 +589,35 @@ export default function Home() {
                 <span>Painel Treinador</span>
               </button>
             </nav>
+
+            {currentAthlete?.intervalsApiKey && (
+              <button
+                type="button"
+                disabled={isSyncingGarmin}
+                onClick={() => void syncGarminActivities(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#FC4C02]/30 bg-[#FFF2EC] hover:bg-[#FC4C02] hover:text-white disabled:opacity-60 px-2.5 py-1.5 text-[11px] font-bold text-[#FC4C02] transition-all shrink-0"
+                title="Buscar atividades recentes do Garmin (via Intervals.icu)"
+              >
+                <Watch className={`h-3.5 w-3.5 ${isSyncingGarmin ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline">
+                  {isSyncingGarmin ? 'Sincronizando...' : 'Sincronizar Garmin'}
+                </span>
+              </button>
+            )}
           </div>
         </div>
       </header>
+
+      {garminSyncNotice && (
+        <div className="mx-auto w-full max-w-5xl px-4 pt-3">
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 shadow-xs">
+            <span className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              {garminSyncNotice}
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* Conteúdo Principal */}
       <main className="flex-1">
@@ -302,9 +646,47 @@ export default function Home() {
         )}
       </main>
 
-      {/* Footer discreto */}
-      <footer className="border-t border-[#E5E5EA] bg-white py-4 text-center text-xs text-[#6D6D78]">
-        PaceRun © 2026 • Assessoria de Corrida &amp; PWA
+      {/* Footer discreto com status do banco */}
+      <footer className="border-t border-[#E5E5EA] bg-white py-4 px-4 text-xs text-[#6D6D78]">
+        <div className="mx-auto flex max-w-5xl flex-col sm:flex-row items-center justify-between gap-2">
+          <span>PaceRun © 2026 • Assessoria de Corrida &amp; PWA</span>
+          <div className="flex items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E5EA] bg-[#F7F7FA] px-2.5 py-1 text-[11px] font-semibold">
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  dbStatus === 'connected'
+                    ? 'bg-emerald-500'
+                    : dbStatus === 'connecting'
+                    ? 'bg-amber-400 animate-pulse'
+                    : dbStatus === 'error'
+                    ? 'bg-rose-500'
+                    : 'bg-slate-400'
+                }`}
+              />
+              <Database className="h-3 w-3 text-[#6D6D78]" />
+              {dbStatus === 'connected'
+                ? 'Supabase Conectado (nuvem)'
+                : dbStatus === 'connecting'
+                ? 'Conectando ao Supabase...'
+                : dbStatus === 'error'
+                ? 'Erro ao conectar Supabase (usando cache local)'
+                : 'Modo Local (sem banco na nuvem)'}
+            </span>
+
+            {isSupabaseConfigured() && (
+              <button
+                type="button"
+                disabled={isSyncingManual}
+                onClick={() => void syncWithSupabase(true)}
+                className="inline-flex items-center gap-1 rounded-full border border-[#E5E5EA] bg-white hover:border-[#FC4C02] hover:text-[#FC4C02] disabled:opacity-50 px-2.5 py-1 text-[11px] font-bold text-[#242428] transition-colors"
+                title="Forçar sincronização delta com a nuvem"
+              >
+                <RefreshCw className={`h-3 w-3 ${isSyncingManual ? 'animate-spin text-[#FC4C02]' : ''}`} />
+                Sincronizar
+              </button>
+            )}
+          </div>
+        </div>
       </footer>
     </div>
   );

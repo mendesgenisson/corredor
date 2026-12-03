@@ -1,160 +1,71 @@
 import { AthleteProfile, Workout, WorkoutTemplate } from '@/types';
 import { calculatePaceZonesFrom5k } from './vdot';
 
-// Segunda-feira corrente: 2026-11-23
+const GENISSON_PACE_ZONES = calculatePaceZonesFrom5k(32 * 60 + 10);
+
 export const MOCK_ATHLETES: AthleteProfile[] = [
   {
-    id: 'ath-1',
-    name: 'Mariana Silva',
-    email: 'mariana.silva@email.com',
-    phone: '(11) 98765-4321',
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80',
-    initialWeightKg: 58.5,
-    targetRace: 'Meia Maratona Internacional',
-    targetDate: '2027-04-18',
-    targetDistance: '21km (Meta: Sub-1h50)',
-    personalRecords: {
-      '5k': '23:45',
-      '10k': '49:30',
-      '21k': '1:54:12',
-    },
-    paceZones: calculatePaceZonesFrom5k(23 * 60 + 45), // baseado nos 23:45 de 5k
-  },
-  {
-    id: 'ath-2',
-    name: 'Lucas Mendes',
-    email: 'lucas.mendes@email.com',
-    phone: '(11) 99123-8877',
-    avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&auto=format&fit=crop&q=80',
-    initialWeightKg: 72.0,
-    targetRace: '10km das Estações',
-    targetDate: '2027-02-28',
-    targetDistance: '10km (Meta: Sub-43 min)',
-    personalRecords: {
-      '5k': '20:30',
-      '10k': '43:50',
-    },
-    paceZones: calculatePaceZonesFrom5k(20 * 60 + 30),
-  },
-  {
-    id: 'ath-3',
-    name: 'Carlos Alberto',
-    email: 'carlos.alberto@email.com',
-    phone: '(11) 97456-1122',
-    avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&auto=format&fit=crop&q=80',
-    initialWeightKg: 84.5,
+    id: 'ath-genisson',
+    name: 'Gênisson Mendes',
+    email: 'genissonm@hotmail.com.br',
+    phone: '(88) 99917-5188',
+    avatarUrl: '/icons/icon-192.png',
+    initialWeightKg: 83,
+    athleteLevel: 'Iniciante',
     targetRace: 'Circuito Caixa 5k',
     targetDate: '2027-01-20',
-    targetDistance: '5km (Concluir sem caminhar)',
+    targetDistance: '5km',
     personalRecords: {
-      '5k': '29:50',
+      '5k': '32:10',
     },
-    paceZones: calculatePaceZonesFrom5k(29 * 60 + 50),
+    paceZones: GENISSON_PACE_ZONES,
   },
 ];
 
 export const MOCK_WORKOUTS: Workout[] = [
   {
-    id: 'w-1',
-    athleteId: 'ath-1',
-    scheduledDate: '2026-11-23', // Hoje
-    title: 'Intervalado: 8x 400m em Z5',
+    id: 'w-gen-1',
+    athleteId: 'ath-genisson',
+    scheduledDate: '2026-12-01', // Terça
+    title: 'Base Aeróbica Contínua Z2',
+    type: 'rodagem',
+    estimatedDistanceKm: 4.0,
+    blocks: {
+      warmup: `1 km trote leve em Z1 (${GENISSON_PACE_ZONES.z1_recovery}) + mobilidade articular.`,
+      main: `2.5 km contínuos em Z2 (${GENISSON_PACE_ZONES.z2_aerobic}) mantendo cadência estável.`,
+      cooldown: '500m caminhada leve e alongamento suave.',
+    },
+    coachNotes: 'Mantenha o esforço confortável, conseguindo conversar durante a rodagem.',
+    status: 'pending',
+  },
+  {
+    id: 'w-gen-2',
+    athleteId: 'ath-genisson',
+    scheduledDate: '2026-12-03', // Quinta
+    title: 'Fartlek Introdutório Leve',
     type: 'intervalado',
-    estimatedDistanceKm: 7.5,
+    estimatedDistanceKm: 5.0,
     blocks: {
-      warmup: '2 km trote leve em Z1/Z2 + 4x educativas de corrida (skipping, anfersen, passadas).',
-      main: '8x 400m em ritmo Z5 (forte, aprox. 4:10/km a 4:20/km), com intervalo de 1min30s de trote suave ou caminhada.',
-      cooldown: '1.2 km de trote bem solto para desaquecimento + 10 min de alongamentos estáticos.',
+      warmup: `1.5 km em Z1 (${GENISSON_PACE_ZONES.z1_recovery}) + 3 acelerações de 80m.`,
+      main: `6x (1min30s moderado em Z3 (${GENISSON_PACE_ZONES.z3_tempo}) + 2min trote em Z1).`,
+      cooldown: `1 km trote bem solto em Z1 (${GENISSON_PACE_ZONES.z1_recovery}).`,
     },
-    coachNotes: 'Foco total na mecânica da passada e cadência. Não estoure os dois primeiros tiros; mantenha a constância em todos os 8.',
+    coachNotes: 'Controle o ritmo nos blocos moderados para completar todas as 6 repetições com boa postura.',
     status: 'pending',
   },
   {
-    id: 'w-2',
-    athleteId: 'ath-1',
-    scheduledDate: '2026-11-24', // Terça
-    title: 'Fortalecimento e Mobilidade',
-    type: 'forca',
-    estimatedDistanceKm: 0,
-    blocks: {
-      warmup: '10 min mobilidade articular (tornozelo, quadril e coluna torácica).',
-      main: '3 séries de: Afundo x12/lado, Elevação Pélvica x15, Panturrilha unilateral x15, Prancha frontal 45s.',
-      cooldown: 'Alongamento passivo de membros inferiores.',
-    },
-    coachNotes: 'Treino essencial de prevenção de canelite e dor patelar.',
-    status: 'pending',
-  },
-  {
-    id: 'w-3',
-    athleteId: 'ath-1',
-    scheduledDate: '2026-11-25', // Quarta
-    title: 'Rodagem Regenerativa 7km',
-    type: 'regenerativo',
-    estimatedDistanceKm: 7.0,
-    blocks: {
-      warmup: '1 km caminhada acelerada e trote inicial bem leve.',
-      main: '5 km contínuos em Zona 2 (ritmo de conversa, respiração nasal se possível, sem pressa).',
-      cooldown: '1 km trote final + hidratação imediata.',
-    },
-    coachNotes: 'Objetivo é soltar as pernas e recuperar do intervalado de segunda. Respeite a Zona 2!',
-    status: 'pending',
-  },
-  {
-    id: 'w-4',
-    athleteId: 'ath-1',
-    scheduledDate: '2026-11-26', // Quinta
-    title: 'Descanso Total',
-    type: 'descanso',
-    estimatedDistanceKm: 0,
-    blocks: {
-      warmup: 'Nenhum.',
-      main: 'Dia de descanso completo. Priorize sono de qualidade e alimentação balanceada.',
-      cooldown: 'Nenhum.',
-    },
-    status: 'pending',
-  },
-  {
-    id: 'w-5',
-    athleteId: 'ath-1',
-    scheduledDate: '2026-11-27', // Sexta
-    title: 'Tempo Run 8km (Limiar Z4)',
-    type: 'tempo_run',
-    estimatedDistanceKm: 8.0,
-    blocks: {
-      warmup: '2 km trote progressivo Z1 -> Z2.',
-      main: '4 km contínuos cravados em Ritmo Limiar (Z4: aprox. 4:40 a 4:55/km).',
-      cooldown: '2 km trote bem leve para retorno à calma.',
-    },
-    coachNotes: 'Sensação de esforço desconfortavelmente sustentável. Mantenha o ritmo estável no km 3 e 4.',
-    status: 'pending',
-  },
-  {
-    id: 'w-6',
-    athleteId: 'ath-1',
-    scheduledDate: '2026-11-28', // Sábado
-    title: 'Longão de Fim de Semana 16km',
+    id: 'w-gen-3',
+    athleteId: 'ath-genisson',
+    scheduledDate: '2026-12-06', // Domingo
+    title: 'Longão Aeróbico de Base',
     type: 'longao',
-    estimatedDistanceKm: 16.0,
+    estimatedDistanceKm: 6.0,
     blocks: {
-      warmup: '2 km trote leve em Z1.',
-      main: '12 km em Z2 sustentado, com os últimos 2 km progressivos para Z3 (ritmo pretendido da prova).',
-      cooldown: '2 km trote muito solto + hidratação com eletrólitos.',
+      warmup: `1 km inicial progressivo em Z1 (${GENISSON_PACE_ZONES.z1_recovery}).`,
+      main: `4 km em Z2 (${GENISSON_PACE_ZONES.z2_aerobic}) com foco em economia de corrida e hidratação.`,
+      cooldown: '1 km final leve + reposição hídrica.',
     },
-    coachNotes: 'Leve gel de carboidrato para consumir no km 7 e km 13. Teste a estratégia nutricional!',
-    status: 'pending',
-  },
-  {
-    id: 'w-7',
-    athleteId: 'ath-1',
-    scheduledDate: '2026-11-29', // Domingo
-    title: 'Descanso e Liberação Miofascial',
-    type: 'descanso',
-    estimatedDistanceKm: 0,
-    blocks: {
-      warmup: 'Nenhum.',
-      main: 'Descanso total ou 20 min de rolinho de liberação nas pernas e banho de contraste.',
-      cooldown: 'Nenhum.',
-    },
+    coachNotes: 'Treino principal para construção de resistência aeróbica da semana.',
     status: 'pending',
   },
 ];

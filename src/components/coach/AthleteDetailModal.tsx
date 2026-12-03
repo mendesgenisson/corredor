@@ -19,7 +19,8 @@ import {
   Target, 
   Image as ImageIcon,
   Upload,
-  Camera
+  Camera,
+  Watch
 } from 'lucide-react';
 import { calculatePaceZonesFrom5k, parseTimeString, formatMinutesSeconds } from '@/lib/vdot';
 
@@ -72,6 +73,8 @@ export function AthleteDetailModal({
   const [targetDistance, setTargetDistance] = useState(athlete.targetDistance);
   const [targetDate, setTargetDate] = useState(athlete.targetDate);
   const [avatarUrl, setAvatarUrl] = useState(athlete.avatarUrl);
+  const [intervalsAthleteId, setIntervalsAthleteId] = useState(athlete.intervalsAthleteId || '');
+  const [intervalsApiKey, setIntervalsApiKey] = useState(athlete.intervalsApiKey || '');
   const [savedProfileSuccess, setSavedProfileSuccess] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -92,6 +95,8 @@ export function AthleteDetailModal({
     setTargetDistance(athlete.targetDistance);
     setTargetDate(athlete.targetDate);
     setAvatarUrl(athlete.avatarUrl);
+    setIntervalsAthleteId(athlete.intervalsAthleteId || '');
+    setIntervalsApiKey(athlete.intervalsApiKey || '');
   }, [athlete]);
 
   /**
@@ -108,7 +113,7 @@ export function AthleteDetailModal({
 
       const img = new Image();
       img.onload = () => {
-        const maxSize = 300;
+        const maxSize = 160;
         let width = img.width;
         let height = img.height;
 
@@ -126,7 +131,7 @@ export function AthleteDetailModal({
         const ctx = canvas.getContext('2d');
         if (ctx) {
           ctx.drawImage(img, 0, 0, width, height);
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.72);
           setAvatarUrl(compressedDataUrl);
         } else {
           setAvatarUrl(dataUrl);
@@ -188,6 +193,8 @@ export function AthleteDetailModal({
       targetDistance: targetDistance.trim(),
       targetDate: targetDate.trim(),
       avatarUrl: avatarUrl.trim() || athlete.avatarUrl,
+      intervalsAthleteId: intervalsAthleteId.trim() || undefined,
+      intervalsApiKey: intervalsApiKey.trim() || undefined,
     };
 
     onUpdateAthlete(updated);
@@ -552,6 +559,52 @@ export function AthleteDetailModal({
                   />
                 </div>
               </div>
+            </div>
+
+            {/* Conexão Garmin (via Intervals.icu) */}
+            <div className="rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-[#242428] flex items-center gap-1.5">
+                  <Watch className="h-4 w-4 text-[#FC4C02]" /> Conexão Garmin (via Intervals.icu)
+                </h4>
+                {intervalsApiKey && (
+                  <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                    Chave configurada
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-[#242428] mb-1">
+                    Athlete ID (Intervals.icu)
+                  </label>
+                  <input
+                    type="text"
+                    value={intervalsAthleteId}
+                    onChange={(e) => setIntervalsAthleteId(e.target.value)}
+                    placeholder="0 (própria conta) ou i12345"
+                    className="w-full rounded-lg border border-[#E5E5EA] bg-white px-3 py-2 text-xs text-[#242428] focus:border-[#FC4C02] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-[#242428] mb-1">
+                    API Key (Intervals.icu)
+                  </label>
+                  <input
+                    type="password"
+                    value={intervalsApiKey}
+                    onChange={(e) => setIntervalsApiKey(e.target.value)}
+                    placeholder="Cole a API Key do Intervals.icu"
+                    className="w-full rounded-lg border border-[#E5E5EA] bg-white px-3 py-2 text-xs text-[#242428] focus:border-[#FC4C02] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <p className="text-[11px] text-[#6D6D78]">
+                Gratuito: obtenha em <strong>intervals.icu → Settings → Developer Settings</strong> (e conecte o Garmin Connect em <strong>Settings → Connections</strong>).
+              </p>
             </div>
 
             {/* Botão de Salvar Cadastro */}
