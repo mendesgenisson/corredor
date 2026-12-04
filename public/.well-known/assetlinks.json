@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.corredor_three.twa",
+      "sha256_cert_fingerprints": [
+        "1C:1E:7E:3A:B8:F3:46:30:FE:EF:7A:53:5D:50:71:74:0F:D5:28:96:F7:02:D0:E2:37:12:BD:54:1C:FE:FF:52"
+      ]
+    }
+  }
+]
