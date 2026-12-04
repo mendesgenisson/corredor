@@ -1,14 +1,13 @@
 // PaceRun Service Worker - Cache de Treinos e Recursos Offline
-const CACHE_NAME = 'pacerun-cache-v5';
+const CACHE_NAME = 'pacerun-cache-v6';
 const isLocalhost =
   self.location.hostname === 'localhost' ||
   self.location.hostname === '127.0.0.1';
 const ASSETS_TO_CACHE = [
   '/',
   '/manifest.json',
-  '/icons/icon.svg',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png'
+  '/icons/elf-192.png',
+  '/icons/elf-512.png'
 ];
 
 self.addEventListener('install', (event) => {

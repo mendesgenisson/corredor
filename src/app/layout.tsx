@@ -23,8 +23,8 @@ export const metadata: Metadata = {
     title: "PaceRun",
   },
   icons: {
-    icon: "/icons/icon-192.png",
-    apple: "/icons/icon-192.png",
+    icon: "/icons/elf-192.png",
+    apple: "/icons/elf-192.png",
   },
 };
 

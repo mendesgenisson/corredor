@@ -56,7 +56,7 @@ export function LoginScreen() {
         {/* Marca */}
         <div className="flex flex-col items-center text-center space-y-2">
           <img
-            src="/icons/icon-192.png"
+            src="/icons/elf-192.png"
             alt="PaceRun"
             className="h-14 w-14 rounded-2xl object-cover shadow-md border border-[#DCE7E2]"
           />

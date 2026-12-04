@@ -596,7 +596,7 @@ export default function Home() {
           {/* Logo */}
           <div className="flex items-center gap-3">
             <img
-              src="/icons/icon-192.png"
+              src="/icons/elf-192.png"
               alt="PaceRun"
               className="h-8 w-8 rounded-lg object-cover shadow-sm"
             />
