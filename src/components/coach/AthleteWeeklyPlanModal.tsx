@@ -79,6 +79,25 @@ export function AthleteWeeklyPlanModal({
   const totalPlannedKm =
     Math.round(weekWorkouts.reduce((acc, w) => acc + (w.estimatedDistanceKm || 0), 0) * 10) / 10;
 
+  const strengthCount = weekWorkouts.filter((w) => w.type === 'forca').length;
+  const activeMethodLabel =
+    athlete.paceZones.method === 'hybrid_auto'
+      ? 'Híbrido IA • VDOT'
+      : athlete.paceZones.method === 'norwegian_singles'
+      ? 'Norueguês Sub-Limiar'
+      : athlete.paceZones.method === 'pyramidal_to_polarized'
+      ? athlete.paceZones.phase === 'polarized_peak'
+        ? '80/20 Polarizado'
+        : '80/20 Piramidal'
+      : athlete.paceZones.method === 'jack_daniels_vdot'
+      ? 'Jack Daniels VDOT'
+      : null;
+  const cycleWeekLabel = athlete.paceZones.cycleWeek
+    ? athlete.paceZones.cycleWeek === 4
+      ? 'Ciclo 3:1 • S4 Deload'
+      : `Ciclo 3:1 • S${athlete.paceZones.cycleWeek}`
+    : null;
+
   const weekRangeLabel =
     weekDays.length === 7
       ? `${formatShortBr(weekDays[0].date)} a ${formatShortBr(weekDays[6].date)}`
@@ -159,6 +178,21 @@ export function AthleteWeeklyPlanModal({
                 <span className="rounded bg-[#F7F7FA] border border-[#E5E5EA] px-2 py-0.5 text-[10px] font-bold text-[#242428] tabular-nums">
                   VDOT {athlete.paceZones.vdot}
                 </span>
+                {activeMethodLabel && (
+                  <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                    {activeMethodLabel}
+                  </span>
+                )}
+                {cycleWeekLabel && (
+                  <span className="rounded-full bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-700">
+                    {cycleWeekLabel}
+                  </span>
+                )}
+                {strengthCount > 0 && (
+                  <span className="rounded-full bg-purple-50 border border-purple-200 px-2 py-0.5 text-[10px] font-bold text-purple-700">
+                    {strengthCount}x Força/Plio
+                  </span>
+                )}
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs text-[#6D6D78] mt-0.5">
                 <span className="inline-flex items-center gap-1 font-semibold text-[#242428]">

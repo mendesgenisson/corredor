@@ -4,8 +4,9 @@ import { PaceZones } from '@/types';
  * Formata segundos por km em string "M:SS /km"
  */
 export function formatPace(secondsPerKm: number): string {
-  const mins = Math.floor(secondsPerKm / 60);
-  const secs = Math.round(secondsPerKm % 60);
+  const rounded = Math.max(120, Math.round(secondsPerKm));
+  const mins = Math.floor(rounded / 60);
+  const secs = rounded % 60;
   return `${mins}:${secs < 10 ? '0' : ''}${secs} /km`;
 }
 
@@ -61,29 +62,90 @@ export function formatMinutesSeconds(totalSeconds: number): string {
 }
 
 /**
- * Calcula zonas de ritmo com base em teste de 5km
- * Ex: 5km em 25:00 -> pace base = 5:00/km (300 s/km)
+ * Equação de Jack Daniels & Jimmy Gilbert:
+ * Custo de oxigênio (ml/kg/min) para velocidade v (metros/min)
+ */
+export function vo2FromVelocity(vMetersPerMin: number): number {
+  return -4.6 + 0.182258 * vMetersPerMin + 0.000104 * vMetersPerMin * vMetersPerMin;
+}
+
+/**
+ * Equação inversa de Daniels & Gilbert:
+ * Velocidade (metros/min) para um determinado VO2 alvo
+ */
+export function velocityFromVo2(targetVo2: number): number {
+  const a = 0.000104;
+  const b = 0.182258;
+  const c = -(4.6 + targetVo2);
+  const discriminant = b * b - 4 * a * c;
+  return (-b + Math.sqrt(Math.max(0, discriminant))) / (2 * a);
+}
+
+/**
+ * Fração sustentável do VO2máx para uma duração em minutos
+ */
+export function percentVo2MaxForTime(minutes: number): number {
+  const t = Math.max(1, minutes);
+  return (
+    0.8 +
+    0.1894393 * Math.exp(-0.012778 * t) +
+    0.2989558 * Math.exp(-0.1932605 * t)
+  );
+}
+
+function paceSecondsForVdotFraction(vdot: number, fraction: number): number {
+  const targetVo2 = vdot * fraction;
+  const vMetersPerMin = velocityFromVo2(targetVo2);
+  return 60000 / Math.max(50, vMetersPerMin);
+}
+
+function formatZoneRange(vdot: number, slowFrac: number, fastFrac: number): string {
+  const fastPace = formatPace(paceSecondsForVdotFraction(vdot, fastFrac));
+  const slowPace = formatPace(paceSecondsForVdotFraction(vdot, slowFrac));
+  return `${fastPace} - ${slowPace}`;
+}
+
+/**
+ * Calcula o índice VDOT exato (Jack Daniels) e todas as zonas de ritmo
+ * a partir de um tempo de 5km em segundos.
  */
 export function calculatePaceZonesFrom5k(time5kSeconds: number): PaceZones {
-  const pace5k = time5kSeconds / 5; // segundos por km no teste de 5k
+  const safeSeconds = Math.max(12 * 60, Math.min(50 * 60, time5kSeconds));
+  const durationMin = safeSeconds / 60;
+  const vMetersPerMin = 5000 / durationMin;
 
-  // Estimativa VDOT simplificada baseada em pace de 5km
-  const vdot = Math.round((300 / pace5k) * 40 * 10) / 10;
-
-  // Fatores de ritmo padrão da corrida:
-  // Z1 Recuperação: ~135% a 145% do pace 5k
-  // Z2 Rodagem Aeróbica: ~120% a 130% do pace 5k
-  // Z3 Ritmo Maratona / Tempo: ~110% a 118% do pace 5k
-  // Z4 Limiar de Lactato: ~103% a 108% do pace 5k
-  // Z5 Tiros / VO2max: ~95% a 100% do pace 5k
+  const rawVdot = vo2FromVelocity(vMetersPerMin) / percentVo2MaxForTime(durationMin);
+  const vdot = Math.round(Math.max(20, Math.min(85, rawVdot)) * 10) / 10;
 
   return {
-    vdot: Math.max(25, Math.min(85, vdot)),
-    z1_recovery: `${formatPace(pace5k * 1.35)} - ${formatPace(pace5k * 1.48)}`,
-    z2_aerobic: `${formatPace(pace5k * 1.20)} - ${formatPace(pace5k * 1.32)}`,
-    z3_tempo: `${formatPace(pace5k * 1.10)} - ${formatPace(pace5k * 1.18)}`,
-    z4_threshold: `${formatPace(pace5k * 1.03)} - ${formatPace(pace5k * 1.08)}`,
-    z5_interval: `${formatPace(pace5k * 0.95)} - ${formatPace(pace5k * 1.01)}`,
+    vdot,
+    z1_recovery: formatZoneRange(vdot, 0.59, 0.65),
+    z2_aerobic: formatZoneRange(vdot, 0.65, 0.74), // E (Easy)
+    z3_tempo: formatZoneRange(vdot, 0.79, 0.83),   // M (Marathon)
+    sub_threshold: formatZoneRange(vdot, 0.83, 0.86), // Sub-limiar (Norwegian Singles)
+    z4_threshold: formatZoneRange(vdot, 0.86, 0.88),  // T (Threshold)
+    z5_interval: formatZoneRange(vdot, 0.95, 1.00),   // I (Interval / VO2max)
+    r_repetition: formatZoneRange(vdot, 1.05, 1.09),  // R (Repetition / Economia)
+  };
+}
+
+/**
+ * Tetos rígidos de volume por zona de Jack Daniels para proteger contra lesões e overtraining:
+ * - T (Limiar): máx 10% do volume semanal
+ * - I (Intervalado VO2máx): máx 8% do volume semanal (teto absoluto 10 km)
+ * - R (Repetição): máx 5% do volume semanal (teto absoluto 8 km)
+ * - Sub-T (Norueguês): ~20–22% controlado abaixo do limiar
+ */
+export function calculateDanielsVolumeCaps(weeklyRunKm: number) {
+  const safeWeekly = Math.max(10, Math.round(weeklyRunKm * 10) / 10);
+  const round1 = (n: number) => Math.round(n * 10) / 10;
+
+  return {
+    weeklyRunKm: safeWeekly,
+    thresholdMaxKm: round1(safeWeekly * 0.1),
+    intervalMaxKm: round1(Math.min(10, safeWeekly * 0.08)),
+    repetitionMaxKm: round1(Math.min(8, safeWeekly * 0.05)),
+    subThresholdTargetKm: round1(safeWeekly * 0.22),
   };
 }
 

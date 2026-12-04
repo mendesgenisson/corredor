@@ -4,8 +4,11 @@ import React, { useEffect, useState } from 'react';
 import {
   AthleteLevel,
   AthleteProfile,
+  CycleWeekNumber,
   PaceZones,
+  PeriodizationPhase,
   StravaAIAnalysis,
+  TrainingMethod,
   Workout,
 } from '@/types';
 import {
@@ -25,6 +28,8 @@ import {
   Upload,
   FileSpreadsheet,
   Watch,
+  Dumbbell,
+  ShieldCheck,
 } from 'lucide-react';
 import { analyzeStravaActivities, parseActivitiesCsv } from '@/lib/stravaAnalyzer';
 import { formatIsoDateLocal, getMondayOfDate } from '@/lib/weekUtils';
@@ -114,6 +119,11 @@ export function StravaAnalyzerPanel({
   const [showTokenInput, setShowTokenInput] = useState(false);
   const [accessToken, setAccessToken] = useState('');
 
+  const [trainingMethod, setTrainingMethod] = useState<TrainingMethod>('hybrid_auto');
+  const [periodizationPhase, setPeriodizationPhase] = useState<PeriodizationPhase>('pyramidal_base');
+  const [cycleWeek, setCycleWeek] = useState<CycleWeekNumber>(1);
+  const [includeStrengthPlyo, setIncludeStrengthPlyo] = useState(true);
+
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<StravaAIAnalysis | null>(null);
@@ -127,6 +137,34 @@ export function StravaAnalyzerPanel({
     : athletes[0]?.id || '';
 
   const selectedAthlete = athletes.find((a) => a.id === effectiveAthleteId) || null;
+
+  const recalculateIfAnalyzed = (
+    nextMethod: TrainingMethod,
+    nextPhase: PeriodizationPhase,
+    nextStrength: boolean,
+    nextCycleWeek: CycleWeekNumber
+  ) => {
+    if (!analysis) return;
+    setSavedProfileSuccess(false);
+    setAppliedBaseSuccess(false);
+    const updated = analyzeStravaActivities(
+      analysis.activities,
+      {
+        source: analysis.source,
+        stravaIdentifier: analysis.stravaIdentifier,
+        periodStart: analysis.periodStart,
+        periodEnd: analysis.periodEnd,
+      },
+      {
+        trainingMethod: nextMethod,
+        periodizationPhase: nextPhase,
+        includeStrengthPlyo: nextStrength,
+        cycleWeek: nextCycleWeek,
+        targetDate: selectedAthlete?.targetDate,
+      }
+    );
+    setAnalysis(updated);
+  };
 
   useEffect(() => {
     const ath = athletes.find((a) => a.id === effectiveAthleteId);
@@ -199,12 +237,22 @@ export function StravaAnalyzerPanel({
         setEndDate(parsed.maxRunDate);
       }
 
-      const result = analyzeStravaActivities(parsed.activities, {
-        source: parsed.detectedFormat,
-        stravaIdentifier: file.name,
-        periodStart: effectiveStart,
-        periodEnd: effectiveEnd,
-      });
+      const result = analyzeStravaActivities(
+        parsed.activities,
+        {
+          source: parsed.detectedFormat,
+          stravaIdentifier: file.name,
+          periodStart: effectiveStart,
+          periodEnd: effectiveEnd,
+        },
+        {
+          trainingMethod,
+          periodizationPhase,
+          includeStrengthPlyo,
+          cycleWeek,
+          targetDate: selectedAthlete?.targetDate,
+        }
+      );
 
       setAnalysis(result);
     } catch {
@@ -248,6 +296,11 @@ export function StravaAnalyzerPanel({
             apiKey: intervalsApiKey.trim(),
             startDate,
             endDate,
+            trainingMethod,
+            periodizationPhase,
+            includeStrengthPlyo,
+            cycleWeek,
+            targetDate: selectedAthlete?.targetDate,
           }),
         });
 
@@ -297,6 +350,11 @@ export function StravaAnalyzerPanel({
           startDate,
           endDate,
           accessToken: accessToken.trim() || undefined,
+          trainingMethod,
+          periodizationPhase,
+          includeStrengthPlyo,
+          cycleWeek,
+          targetDate: selectedAthlete?.targetDate,
         }),
       });
 
@@ -637,6 +695,125 @@ export function StravaAnalyzerPanel({
           </div>
         </div>
 
+        {/* Seletor de Metodologia Científica da IA */}
+        <div className="rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] p-3.5 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#242428]">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#FC4C02]" />
+              Metodologia Científica da IA
+            </span>
+
+            <label className="inline-flex items-center gap-2 text-[11px] font-semibold text-[#242428] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={includeStrengthPlyo}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setIncludeStrengthPlyo(checked);
+                  recalculateIfAnalyzed(trainingMethod, periodizationPhase, checked, cycleWeek);
+                }}
+                className="h-3.5 w-3.5 accent-[#FC4C02] rounded"
+              />
+              <Dumbbell className="h-3.5 w-3.5 text-[#FC4C02]" />
+              Incluir 2x/semana Força + Pliometria (Durabilidade)
+            </label>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            {[
+              {
+                id: 'hybrid_auto' as TrainingMethod,
+                title: 'Arquitetura Híbrida IA',
+                badge: 'Automático • Ideal',
+                desc: 'VDOT + escala automática: Iniciante→Piramidal, Interm./Avançado→Sub-limiar, 6–10 sem da prova→Polarizado.',
+              },
+              {
+                id: 'norwegian_singles' as TrainingMethod,
+                title: 'Norueguês Adaptado',
+                badge: 'Sub-limiar',
+                desc: 'Sub-limiar controlado com reserva muscular + rodagens realmente leves.',
+              },
+              {
+                id: 'pyramidal_to_polarized' as TrainingMethod,
+                title: 'Piramidal → Polarizado',
+                badge: '80/20',
+                desc: '80% baixa intensidade; sequência Piramidal seguido de Polarizado (<12 sem).',
+              },
+              {
+                id: 'jack_daniels_vdot' as TrainingMethod,
+                title: 'Jack Daniels (VDOT)',
+                badge: 'Matemático',
+                desc: 'Zonas exatas E/M/T/I/R por equações VDOT com tetos rígidos de volume.',
+              },
+            ].map((item) => {
+              const active = trainingMethod === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setTrainingMethod(item.id);
+                    recalculateIfAnalyzed(item.id, periodizationPhase, includeStrengthPlyo, cycleWeek);
+                  }}
+                  className={`text-left rounded-lg border p-2.5 transition-all ${
+                    active
+                      ? 'border-[#FC4C02] bg-[#FFF2EC] shadow-xs'
+                      : 'border-[#E5E5EA] bg-white hover:border-[#FC4C02]/40'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="text-xs font-extrabold text-[#242428]">{item.title}</span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[9px] font-bold shrink-0 ${
+                        active
+                          ? 'bg-[#FC4C02] text-white'
+                          : 'bg-[#F7F7FA] text-[#6D6D78] border border-[#E5E5EA]'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-[#6D6D78] mt-1 leading-snug">{item.desc}</p>
+                </button>
+              );
+            })}
+          </div>
+
+          {trainingMethod === 'pyramidal_to_polarized' && (
+            <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-[#E5E5EA]">
+              <span className="text-[11px] font-bold text-[#6D6D78]">Fase do Bloco 80/20:</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setPeriodizationPhase('pyramidal_base');
+                  recalculateIfAnalyzed(trainingMethod, 'pyramidal_base', includeStrengthPlyo, cycleWeek);
+                }}
+                className={`rounded-md px-2.5 py-1 text-[11px] font-bold border transition-colors ${
+                  periodizationPhase === 'pyramidal_base'
+                    ? 'bg-[#FC4C02] text-white border-[#FC4C02]'
+                    : 'bg-white text-[#242428] border-[#E5E5EA]'
+                }`}
+              >
+                Fase 1: Bloco Piramidal (80/15/5)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPeriodizationPhase('polarized_peak');
+                  recalculateIfAnalyzed(trainingMethod, 'polarized_peak', includeStrengthPlyo, cycleWeek);
+                }}
+                className={`rounded-md px-2.5 py-1 text-[11px] font-bold border transition-colors ${
+                  periodizationPhase === 'polarized_peak'
+                    ? 'bg-[#FC4C02] text-white border-[#FC4C02]'
+                    : 'bg-white text-[#242428] border-[#E5E5EA]'
+                }`}
+              >
+                Fase 2: Bloco Polarizado &lt;12 sem (80/3/17)
+              </button>
+            </div>
+          )}
+        </div>
+
         {/* Dica / Opção OAuth Token + Botão Analisar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
           {inputMode === 'csv' ? (
@@ -793,6 +970,68 @@ export function StravaAnalyzerPanel({
             </div>
 
             <p className="text-xs leading-relaxed text-[#242428]">{analysis.levelRationale}</p>
+            <div className="rounded-lg border border-[#FC4C02]/25 bg-[#FFF2EC]/50 px-3 py-2 text-[11px] text-[#242428]">
+              <strong className="text-[#FC4C02]">Decisão da Arquitetura Híbrida:</strong>{' '}
+              {analysis.resolvedReason}
+            </div>
+          </div>
+
+          {/* Ciclo de Carga 3:1 (4 Semanas) */}
+          <div className="rounded-lg border border-[#E5E5EA] bg-white p-3.5 space-y-2.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#6D6D78]">
+                Trava Matemática de Progressão • Ciclo 3:1 (clique para simular semana)
+              </span>
+              <span className="text-[10px] font-semibold text-[#6D6D78]">
+                3 semanas de construção + 1 semana de recuperação (Deload)
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {analysis.mesocycle3to1.map((wk) => {
+                const active = analysis.cycleWeek === wk.weekNumber;
+                const isDeload = wk.phaseType === 'deload';
+                return (
+                  <button
+                    key={wk.weekNumber}
+                    type="button"
+                    onClick={() => {
+                      setCycleWeek(wk.weekNumber);
+                      recalculateIfAnalyzed(
+                        trainingMethod,
+                        periodizationPhase,
+                        includeStrengthPlyo,
+                        wk.weekNumber
+                      );
+                    }}
+                    className={`text-left rounded-lg border p-2.5 transition-all ${
+                      active
+                        ? isDeload
+                          ? 'border-emerald-500 bg-emerald-50 shadow-xs'
+                          : 'border-[#FC4C02] bg-[#FFF2EC] shadow-xs'
+                        : 'border-[#E5E5EA] bg-[#F7F7FA] hover:border-[#FC4C02]/40'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-xs font-extrabold text-[#242428]">{wk.label}</span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
+                          isDeload
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : 'bg-white text-[#FC4C02] border border-[#FC4C02]/30'
+                        }`}
+                      >
+                        {isDeload ? 'Deload -28%' : `${Math.round(wk.loadFactor * 100)}%`}
+                      </span>
+                    </div>
+                    <strong className="text-sm font-black text-[#242428] tabular-nums block mt-0.5">
+                      {wk.targetVolumeKm} km/sem
+                    </strong>
+                    <span className="text-[10px] text-[#6D6D78] block">{wk.focus}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Grid de 6 Estatísticas */}
@@ -835,31 +1074,107 @@ export function StravaAnalyzerPanel({
             </div>
           </div>
 
-          {/* Barra Compacta Z1 - Z5 */}
+          {/* Distribuição 80/20 & Tetos Rígidos Jack Daniels */}
+          <div className="rounded-lg border border-[#E5E5EA] bg-white p-3.5 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#6D6D78]">
+                Distribuição Semanal de Intensidade &amp; Tetos Rígidos (Jack Daniels)
+              </span>
+              {analysis.includeStrengthPlyo && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-purple-50 border border-purple-200 px-2.5 py-0.5 text-[10px] font-bold text-purple-700 self-start sm:self-center">
+                  <Dumbbell className="h-3 w-3" />
+                  2x Força + Pliometria (Durabilidade)
+                </span>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-[#F7F7FA] border border-[#E5E5EA]">
+                <div
+                  className="bg-emerald-500 h-full"
+                  style={{ width: `${analysis.intensityDistribution.lowPct}%` }}
+                  title={`Baixa intensidade (E / Z1-Z2): ${analysis.intensityDistribution.lowPct}%`}
+                />
+                <div
+                  className="bg-amber-400 h-full"
+                  style={{ width: `${analysis.intensityDistribution.moderatePct}%` }}
+                  title={`Moderada / Sub-limiar / T: ${analysis.intensityDistribution.moderatePct}%`}
+                />
+                <div
+                  className="bg-[#FC4C02] h-full"
+                  style={{ width: `${analysis.intensityDistribution.highPct}%` }}
+                  title={`Alta intensidade (I / R / VO2máx): ${analysis.intensityDistribution.highPct}%`}
+                />
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#242428]">
+                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                    Baixa (E): {analysis.intensityDistribution.lowPct}%
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#242428]">
+                    <span className="h-2 w-2 rounded-full bg-amber-400" />
+                    Sub-T / Limiar: {analysis.intensityDistribution.moderatePct}%
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#242428]">
+                    <span className="h-2 w-2 rounded-full bg-[#FC4C02]" />
+                    Alta (VO2/R): {analysis.intensityDistribution.highPct}%
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold text-[#6D6D78]">
+                  <span className="rounded bg-[#F7F7FA] border border-[#E5E5EA] px-2 py-0.5">
+                    Teto T (10%): &le; {analysis.volumeCaps.thresholdMaxKm} km
+                  </span>
+                  <span className="rounded bg-[#F7F7FA] border border-[#E5E5EA] px-2 py-0.5">
+                    Teto I (8%): &le; {analysis.volumeCaps.intervalMaxKm} km
+                  </span>
+                  <span className="rounded bg-[#F7F7FA] border border-[#E5E5EA] px-2 py-0.5">
+                    Teto R (5%): &le; {analysis.volumeCaps.repetitionMaxKm} km
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Barra de Zonas Jack Daniels + Sub-Limiar Norueguês */}
           <div className="rounded-lg border border-[#E5E5EA] bg-white p-3">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#6D6D78] block mb-2">
-              Zonas de Ritmo Calculadas pela IA (VDOT {analysis.paceZones.vdot})
+              Zonas Exatas Jack Daniels (VDOT {analysis.paceZones.vdot}) &amp; Sub-Limiar Norueguês
             </span>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px]">
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-[11px]">
               <div className="rounded bg-[#F7F7FA] px-2.5 py-1.5 border border-[#E5E5EA]">
-                <span className="font-bold text-[#6D6D78] block">Z1 Recuperação</span>
+                <span className="font-bold text-[#6D6D78] block">Z1 Recup.</span>
                 <strong className="font-mono text-[#242428]">{analysis.paceZones.z1_recovery}</strong>
               </div>
               <div className="rounded bg-[#F7F7FA] px-2.5 py-1.5 border border-[#E5E5EA]">
-                <span className="font-bold text-sky-700 block">Z2 Aeróbica</span>
+                <span className="font-bold text-sky-700 block">Z2 Leve (E)</span>
                 <strong className="font-mono text-[#242428]">{analysis.paceZones.z2_aerobic}</strong>
               </div>
               <div className="rounded bg-[#F7F7FA] px-2.5 py-1.5 border border-[#E5E5EA]">
-                <span className="font-bold text-emerald-700 block">Z3 Tempo</span>
+                <span className="font-bold text-emerald-700 block">Z3 Marat. (M)</span>
                 <strong className="font-mono text-[#242428]">{analysis.paceZones.z3_tempo}</strong>
               </div>
+              <div className="rounded bg-[#FFF2EC] px-2.5 py-1.5 border border-[#FC4C02]/30">
+                <span className="font-bold text-[#FC4C02] block">Sub-T Norueguês</span>
+                <strong className="font-mono text-[#242428]">
+                  {analysis.paceZones.sub_threshold || analysis.paceZones.z3_tempo}
+                </strong>
+              </div>
               <div className="rounded bg-[#F7F7FA] px-2.5 py-1.5 border border-[#E5E5EA]">
-                <span className="font-bold text-amber-700 block">Z4 Limiar</span>
+                <span className="font-bold text-amber-700 block">Z4 Limiar (T)</span>
                 <strong className="font-mono text-[#242428]">{analysis.paceZones.z4_threshold}</strong>
               </div>
               <div className="rounded bg-[#F7F7FA] px-2.5 py-1.5 border border-[#E5E5EA]">
-                <span className="font-bold text-[#FC4C02] block">Z5 Tiros</span>
+                <span className="font-bold text-[#FC4C02] block">Z5 Intervalo (I)</span>
                 <strong className="font-mono text-[#242428]">{analysis.paceZones.z5_interval}</strong>
+              </div>
+              <div className="rounded bg-[#F7F7FA] px-2.5 py-1.5 border border-[#E5E5EA]">
+                <span className="font-bold text-rose-700 block">Repetição (R)</span>
+                <strong className="font-mono text-[#242428]">
+                  {analysis.paceZones.r_repetition || analysis.paceZones.z5_interval}
+                </strong>
               </div>
             </div>
           </div>

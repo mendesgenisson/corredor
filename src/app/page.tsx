@@ -6,8 +6,9 @@ import { MOCK_ATHLETES, MOCK_WORKOUTS } from '@/lib/mockData';
 import { syncWorkoutTextWithZones } from '@/lib/vdot';
 import { AthleteView } from '@/components/athlete/AthleteView';
 import { CoachView } from '@/components/coach/CoachView';
-import { Flame, Smartphone, Laptop, Users, Database, RefreshCw, Watch, CheckCircle2 } from 'lucide-react';
-import { isSupabaseConfigured } from '@/lib/supabase';
+import { LoginScreen } from '@/components/auth/LoginScreen';
+import { Flame, Smartphone, Laptop, Users, Database, RefreshCw, Watch, CheckCircle2, LogOut, Loader2 } from 'lucide-react';
+import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import { formatIsoDateLocal } from '@/lib/weekUtils';
 import { mergeGarminRunsIntoWorkouts } from '@/lib/garminSync';
 import {
@@ -29,8 +30,13 @@ const SYNC_COOLDOWN_MS = 60_000;
 const GARMIN_SYNC_COOLDOWN_MS = 5 * 60 * 1000;
 
 type DbStatus = 'local' | 'connecting' | 'connected' | 'error';
+type AuthState = 'checking' | 'unauthenticated' | 'authenticated';
 
 export default function Home() {
+  const [authState, setAuthState] = useState<AuthState>(() =>
+    isSupabaseConfigured() ? 'checking' : 'authenticated'
+  );
+  const [userEmail, setUserEmail] = useState<string | null>(null);
   const [role, setRole] = useState<UserRole>('athlete');
   const [athletes, setAthletes] = useState<AthleteProfile[]>(MOCK_ATHLETES);
   const [workouts, setWorkouts] = useState<Workout[]>(MOCK_WORKOUTS);
@@ -39,6 +45,50 @@ export default function Home() {
   const [isSyncingManual, setIsSyncingManual] = useState(false);
   const [isSyncingGarmin, setIsSyncingGarmin] = useState(false);
   const [garminSyncNotice, setGarminSyncNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      setAuthState('authenticated');
+      return;
+    }
+
+    let mounted = true;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      if (data.session) {
+        setUserEmail(data.session.user?.email || null);
+        setAuthState('authenticated');
+      } else {
+        setUserEmail(null);
+        setAuthState('unauthenticated');
+      }
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return;
+      if (session) {
+        setUserEmail(session.user?.email || null);
+        setAuthState('authenticated');
+      } else {
+        setUserEmail(null);
+        setAuthState('unauthenticated');
+      }
+    });
+
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  const handleSignOut = async () => {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+  };
 
   const markCheckedNow = () => {
     if (typeof window === 'undefined') return;
@@ -263,7 +313,7 @@ export default function Home() {
 
   // Carrega dados do localStorage, sincroniza delta com Supabase e puxa corridas do Garmin (5min cooldown)
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || authState !== 'authenticated') return;
 
     let initialAthletes = MOCK_ATHLETES;
     let initialWorkouts = MOCK_WORKOUTS;
@@ -297,7 +347,7 @@ export default function Home() {
       void syncGarminActivities(false, initialAthletes[0], initialWorkouts);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [authState]);
 
   const currentAthlete = athletes.find((a) => a.id === selectedAthleteId) || athletes[0];
 
@@ -525,6 +575,19 @@ export default function Home() {
     markCheckedNow();
   };
 
+  if (authState === 'checking') {
+    return (
+      <div className="min-h-screen bg-[#F7F7FA] flex flex-col items-center justify-center gap-3 text-[#6D6D78]">
+        <Loader2 className="h-7 w-7 animate-spin text-[#FC4C02]" />
+        <span className="text-xs font-semibold">Verificando sessão...</span>
+      </div>
+    );
+  }
+
+  if (authState === 'unauthenticated') {
+    return <LoginScreen />;
+  }
+
   return (
     <div className="min-h-screen bg-[#F7F7FA] text-[#242428] flex flex-col">
       {/* Top Header Global - Estilo Strava */}
@@ -602,6 +665,18 @@ export default function Home() {
                 <span className="hidden sm:inline">
                   {isSyncingGarmin ? 'Sincronizando...' : 'Sincronizar Garmin'}
                 </span>
+              </button>
+            )}
+
+            {isSupabaseConfigured() && (
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 px-2.5 py-1.5 text-[11px] font-bold text-[#6D6D78] transition-colors shrink-0"
+                title={userEmail ? `Sair (${userEmail})` : 'Sair'}
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Sair</span>
               </button>
             )}
           </div>

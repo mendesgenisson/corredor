@@ -9,13 +9,37 @@ export type WorkoutType =
   | 'forca' 
   | 'descanso';
 
+export type TrainingMethod =
+  | 'hybrid_auto'
+  | 'norwegian_singles'
+  | 'pyramidal_to_polarized'
+  | 'jack_daniels_vdot';
+
+export type PeriodizationPhase = 'pyramidal_base' | 'polarized_peak';
+
+export type CycleWeekNumber = 1 | 2 | 3 | 4;
+
+export interface MesocycleWeekPlan {
+  weekNumber: CycleWeekNumber;
+  label: string;
+  phaseType: 'build' | 'deload';
+  loadFactor: number;
+  targetVolumeKm: number;
+  focus: string;
+}
+
 export interface PaceZones {
   vdot: number;
   z1_recovery: string; // ex: 6:00 - 6:30 /km
-  z2_aerobic: string;  // ex: 5:20 - 5:50 /km
-  z3_tempo: string;    // ex: 4:45 - 5:05 /km
-  z4_threshold: string;// ex: 4:20 - 4:40 /km
-  z5_interval: string; // ex: 3:50 - 4:10 /km
+  z2_aerobic: string;  // E (Easy) Jack Daniels
+  z3_tempo: string;    // M (Maratona) Jack Daniels
+  sub_threshold?: string; // Sub-limiar (Norwegian Singles)
+  z4_threshold: string;// T (Limiar de Lactato) Jack Daniels
+  z5_interval: string; // I (Intervalado / VO2max) Jack Daniels
+  r_repetition?: string; // R (Repetição / Economia) Jack Daniels
+  method?: TrainingMethod;
+  phase?: PeriodizationPhase;
+  cycleWeek?: CycleWeekNumber;
 }
 
 export type AthleteLevel = 'Iniciante' | 'Intermediário' | 'Avançado' | 'Performance';
@@ -126,6 +150,25 @@ export interface StravaAIAnalysis {
   consistencyScore: number;
   level: AthleteLevel;
   levelRationale: string;
+  trainingMethod: TrainingMethod;
+  resolvedMethod: Exclude<TrainingMethod, 'hybrid_auto'>;
+  resolvedReason: string;
+  periodizationPhase: PeriodizationPhase;
+  cycleWeek: CycleWeekNumber;
+  mesocycle3to1: MesocycleWeekPlan[];
+  includeStrengthPlyo: boolean;
+  intensityDistribution: {
+    lowPct: number;
+    moderatePct: number;
+    highPct: number;
+  };
+  volumeCaps: {
+    weeklyRunKm: number;
+    thresholdMaxKm: number;
+    intervalMaxKm: number;
+    repetitionMaxKm: number;
+    subThresholdTargetKm: number;
+  };
   paceZones: PaceZones;
   recommendedWorkouts: RecommendedBaseWorkout[];
   activities: StravaActivity[];

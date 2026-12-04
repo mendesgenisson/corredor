@@ -5,7 +5,7 @@ import {
   generateSimulatedStravaActivities,
 } from '@/lib/stravaAnalyzer';
 import { formatPace } from '@/lib/vdot';
-import { StravaActivity } from '@/types';
+import { CycleWeekNumber, PeriodizationPhase, StravaActivity, TrainingMethod } from '@/types';
 
 interface StravaRawActivity {
   id: number | string;
@@ -29,6 +29,25 @@ export async function POST(request: Request) {
     const startDate = typeof body?.startDate === 'string' ? body.startDate.trim() : '';
     const endDate = typeof body?.endDate === 'string' ? body.endDate.trim() : '';
     const bodyToken = typeof body?.accessToken === 'string' ? body.accessToken.trim() : '';
+    const trainingMethod =
+      typeof body?.trainingMethod === 'string'
+        ? (body.trainingMethod as TrainingMethod)
+        : undefined;
+    const periodizationPhase =
+      typeof body?.periodizationPhase === 'string'
+        ? (body.periodizationPhase as PeriodizationPhase)
+        : undefined;
+    const includeStrengthPlyo =
+      typeof body?.includeStrengthPlyo === 'boolean'
+        ? body.includeStrengthPlyo
+        : undefined;
+    const cycleWeekRaw = Number(body?.cycleWeek);
+    const cycleWeek: CycleWeekNumber | undefined =
+      cycleWeekRaw === 1 || cycleWeekRaw === 2 || cycleWeekRaw === 3 || cycleWeekRaw === 4
+        ? (cycleWeekRaw as CycleWeekNumber)
+        : undefined;
+    const targetDate =
+      typeof body?.targetDate === 'string' ? body.targetDate.trim() : undefined;
 
     if (!stravaUrl) {
       return NextResponse.json(
@@ -126,12 +145,16 @@ export async function POST(request: Request) {
         );
       }
 
-      const analysis = analyzeStravaActivities(mapped, {
-        source: 'strava_api',
-        stravaIdentifier,
-        periodStart: startDate,
-        periodEnd: endDate,
-      });
+      const analysis = analyzeStravaActivities(
+        mapped,
+        {
+          source: 'strava_api',
+          stravaIdentifier,
+          periodStart: startDate,
+          periodEnd: endDate,
+        },
+        { trainingMethod, periodizationPhase, includeStrengthPlyo, cycleWeek, targetDate }
+      );
 
       return NextResponse.json({ analysis });
     }
@@ -143,12 +166,16 @@ export async function POST(request: Request) {
       endDate
     );
 
-    const analysis = analyzeStravaActivities(simulatedActivities, {
-      source: 'simulation',
-      stravaIdentifier,
-      periodStart: startDate,
-      periodEnd: endDate,
-    });
+    const analysis = analyzeStravaActivities(
+      simulatedActivities,
+      {
+        source: 'simulation',
+        stravaIdentifier,
+        periodStart: startDate,
+        periodEnd: endDate,
+      },
+      { trainingMethod, periodizationPhase, includeStrengthPlyo, cycleWeek, targetDate }
+    );
 
     return NextResponse.json({ analysis });
   } catch (err) {

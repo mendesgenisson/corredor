@@ -42,19 +42,21 @@ create index if not exists idx_workouts_athlete_date
 alter table public.athletes enable row level security;
 alter table public.workouts enable row level security;
 
--- Políticas de acesso para o MVP (assessoria única sem login multi-usuário ainda).
--- IMPORTANTE: Ao adicionar autenticação multi-usuário (Supabase Auth),
--- restrinja estas políticas por auth.uid()!
+-- Políticas de acesso restritas a usuários autenticados via Supabase Auth.
 drop policy if exists "pacerun_athletes_mvp_all" on public.athletes;
-create policy "pacerun_athletes_mvp_all"
+drop policy if exists "pacerun_athletes_authenticated" on public.athletes;
+create policy "pacerun_athletes_authenticated"
   on public.athletes
   for all
-  using (true)
-  with check (true);
+  to authenticated
+  using (auth.role() = 'authenticated')
+  with check (auth.role() = 'authenticated');
 
 drop policy if exists "pacerun_workouts_mvp_all" on public.workouts;
-create policy "pacerun_workouts_mvp_all"
+drop policy if exists "pacerun_workouts_authenticated" on public.workouts;
+create policy "pacerun_workouts_authenticated"
   on public.workouts
   for all
-  using (true)
-  with check (true);
+  to authenticated
+  using (auth.role() = 'authenticated')
+  with check (auth.role() = 'authenticated');

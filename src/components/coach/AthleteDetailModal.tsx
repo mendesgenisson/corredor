@@ -17,10 +17,11 @@ import {
   Mail, 
   Phone, 
   Target, 
-  Image as ImageIcon,
   Upload,
   Camera,
-  Watch
+  Watch,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { calculatePaceZonesFrom5k, parseTimeString, formatMinutesSeconds } from '@/lib/vdot';
 
@@ -75,6 +76,7 @@ export function AthleteDetailModal({
   const [avatarUrl, setAvatarUrl] = useState(athlete.avatarUrl);
   const [intervalsAthleteId, setIntervalsAthleteId] = useState(athlete.intervalsAthleteId || '');
   const [intervalsApiKey, setIntervalsApiKey] = useState(athlete.intervalsApiKey || '');
+  const [isGarminExpanded, setIsGarminExpanded] = useState(false);
   const [savedProfileSuccess, setSavedProfileSuccess] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -494,23 +496,6 @@ export function AthleteDetailModal({
                     </p>
                   </div>
                 </div>
-
-                <div>
-                  <label className="block text-[10px] font-semibold text-[#6D6D78] mb-1 flex items-center gap-1">
-                    <ImageIcon className="h-3 w-3" /> Ou cole uma URL de imagem (opcional)
-                  </label>
-                  <input
-                    type="text"
-                    value={avatarUrl.startsWith('data:image') ? '' : avatarUrl}
-                    onChange={(e) => setAvatarUrl(e.target.value)}
-                    placeholder={
-                      avatarUrl.startsWith('data:image')
-                        ? '✓ Foto carregada do computador (cole uma URL para substituir)'
-                        : 'https://...'
-                    }
-                    className="w-full rounded-lg border border-[#E5E5EA] bg-white px-3 py-1.5 text-[11px] text-[#242428] focus:border-[#FC4C02] focus:outline-none"
-                  />
-                </div>
               </div>
             </div>
 
@@ -561,50 +546,74 @@ export function AthleteDetailModal({
               </div>
             </div>
 
-            {/* Conexão Garmin (via Intervals.icu) */}
+            {/* Conexão Garmin (via Intervals.icu) - Minimizada por padrão */}
             <div className="rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-[#242428] flex items-center gap-1.5">
-                  <Watch className="h-4 w-4 text-[#FC4C02]" /> Conexão Garmin (via Intervals.icu)
-                </h4>
-                {intervalsApiKey && (
-                  <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                    Chave configurada
-                  </span>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold text-[#242428] mb-1">
-                    Athlete ID (Intervals.icu)
-                  </label>
-                  <input
-                    type="text"
-                    value={intervalsAthleteId}
-                    onChange={(e) => setIntervalsAthleteId(e.target.value)}
-                    placeholder="0 (própria conta) ou i12345"
-                    className="w-full rounded-lg border border-[#E5E5EA] bg-white px-3 py-2 text-xs text-[#242428] focus:border-[#FC4C02] focus:outline-none"
-                  />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#242428] flex items-center gap-1.5">
+                    <Watch className="h-4 w-4 text-[#FC4C02]" /> Conexão Garmin (via Intervals.icu)
+                  </h4>
+                  {intervalsApiKey && (
+                    <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                      Chave configurada
+                    </span>
+                  )}
                 </div>
 
-                <div>
-                  <label className="block text-[11px] font-bold text-[#242428] mb-1">
-                    API Key (Intervals.icu)
-                  </label>
-                  <input
-                    type="password"
-                    value={intervalsApiKey}
-                    onChange={(e) => setIntervalsApiKey(e.target.value)}
-                    placeholder="Cole a API Key do Intervals.icu"
-                    className="w-full rounded-lg border border-[#E5E5EA] bg-white px-3 py-2 text-xs text-[#242428] focus:border-[#FC4C02] focus:outline-none"
-                  />
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsGarminExpanded((prev) => !prev)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#E5E5EA] bg-white hover:border-[#FC4C02] hover:text-[#FC4C02] px-2.5 py-1.5 text-[11px] font-bold text-[#242428] transition-colors"
+                >
+                  {isGarminExpanded ? (
+                    <>
+                      Minimizar
+                      <ChevronUp className="h-3.5 w-3.5" />
+                    </>
+                  ) : (
+                    <>
+                      Configurar
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    </>
+                  )}
+                </button>
               </div>
 
-              <p className="text-[11px] text-[#6D6D78]">
-                Gratuito: obtenha em <strong>intervals.icu → Settings → Developer Settings</strong> (e conecte o Garmin Connect em <strong>Settings → Connections</strong>).
-              </p>
+              {isGarminExpanded && (
+                <div className="space-y-3 pt-2 border-t border-[#E5E5EA]">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-bold text-[#242428] mb-1">
+                        Athlete ID (Intervals.icu)
+                      </label>
+                      <input
+                        type="text"
+                        value={intervalsAthleteId}
+                        onChange={(e) => setIntervalsAthleteId(e.target.value)}
+                        placeholder="0 (própria conta) ou i12345"
+                        className="w-full rounded-lg border border-[#E5E5EA] bg-white px-3 py-2 text-xs text-[#242428] focus:border-[#FC4C02] focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold text-[#242428] mb-1">
+                        API Key (Intervals.icu)
+                      </label>
+                      <input
+                        type="password"
+                        value={intervalsApiKey}
+                        onChange={(e) => setIntervalsApiKey(e.target.value)}
+                        placeholder="Cole a API Key do Intervals.icu"
+                        className="w-full rounded-lg border border-[#E5E5EA] bg-white px-3 py-2 text-xs text-[#242428] focus:border-[#FC4C02] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <p className="text-[11px] text-[#6D6D78]">
+                    Gratuito: obtenha em <strong>intervals.icu → Settings → Developer Settings</strong> (e conecte o Garmin Connect em <strong>Settings → Connections</strong>).
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Botão de Salvar Cadastro */}
