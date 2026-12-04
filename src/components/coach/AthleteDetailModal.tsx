@@ -213,45 +213,45 @@ export function AthleteDetailModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-6 backdrop-blur-xs animate-in fade-in">
-      <div className="w-full max-w-2xl rounded-xl border border-[#E5E5EA] bg-white p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div className="w-full max-w-2xl rounded-xl border border-[#DCE7E2] bg-white p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
         {/* Header do Aluno */}
-        <div className="flex items-center justify-between pb-4 border-b border-[#E5E5EA]">
+        <div className="flex items-center justify-between pb-4 border-b border-[#DCE7E2]">
           <div className="flex items-center gap-3">
             <img
               src={avatarUrl || athlete.avatarUrl}
               alt={name}
-              className="h-12 w-12 rounded-full object-cover ring-2 ring-[#FC4C02]/30"
+              className="h-12 w-12 rounded-full object-cover ring-2 ring-[#059669]/30"
             />
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-lg font-extrabold text-[#242428]">{name}</h3>
+                <h3 className="text-lg font-extrabold text-[#142620]">{name}</h3>
                 {initialWeightKg && (
-                  <span className="flex items-center gap-1 text-[11px] font-bold text-[#242428] bg-[#F7F7FA] border border-[#E5E5EA] px-2 py-0.5 rounded-full">
-                    <Scale className="h-3 w-3 text-[#FC4C02]" />
+                  <span className="flex items-center gap-1 text-[11px] font-bold text-[#142620] bg-[#F6FAF8] border border-[#DCE7E2] px-2 py-0.5 rounded-full">
+                    <Scale className="h-3 w-3 text-[#059669]" />
                     {initialWeightKg} kg
                   </span>
                 )}
               </div>
-              <p className="text-xs text-[#6D6D78]">{email} • {phone}</p>
+              <p className="text-xs text-[#556B63]">{email} • {phone}</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-[#6D6D78] hover:bg-[#F7F7FA] hover:text-[#242428] transition-colors"
+            className="rounded-lg p-1.5 text-[#556B63] hover:bg-[#F6FAF8] hover:text-[#142620] transition-colors"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Navegação por Abas */}
-        <div className="mt-4 flex rounded-lg bg-[#F7F7FA] p-1 border border-[#E5E5EA]">
+        <div className="mt-4 flex rounded-lg bg-[#F6FAF8] p-1 border border-[#DCE7E2]">
           <button
             type="button"
             onClick={() => setActiveTab('performance')}
             className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-md text-xs font-bold transition-all ${
               activeTab === 'performance'
-                ? 'bg-[#FC4C02] text-white shadow-xs'
-                : 'text-[#6D6D78] hover:text-[#242428]'
+                ? 'bg-[#059669] text-white shadow-xs'
+                : 'text-[#556B63] hover:text-[#142620]'
             }`}
           >
             <Activity className="h-4 w-4" />
@@ -262,8 +262,8 @@ export function AthleteDetailModal({
             onClick={() => setActiveTab('cadastro')}
             className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-md text-xs font-bold transition-all ${
               activeTab === 'cadastro'
-                ? 'bg-[#FC4C02] text-white shadow-xs'
-                : 'text-[#6D6D78] hover:text-[#242428]'
+                ? 'bg-[#059669] text-white shadow-xs'
+                : 'text-[#556B63] hover:text-[#142620]'
             }`}
           >
             <User className="h-4 w-4" />
@@ -291,26 +291,26 @@ export function AthleteDetailModal({
 
             {/* Metas e Recordes */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="rounded-lg bg-[#F7F7FA] border border-[#E5E5EA] p-3.5">
-                <span className="text-[10px] uppercase font-bold text-[#6D6D78] flex items-center gap-1">
-                  <Trophy className="h-3.5 w-3.5 text-[#FC4C02]" /> Prova Alvo Principal
+              <div className="rounded-lg bg-[#F6FAF8] border border-[#DCE7E2] p-3.5">
+                <span className="text-[10px] uppercase font-bold text-[#556B63] flex items-center gap-1">
+                  <Trophy className="h-3.5 w-3.5 text-[#059669]" /> Prova Alvo Principal
                 </span>
-                <p className="text-sm font-bold text-[#242428] mt-1">{athlete.targetRace}</p>
-                <p className="text-xs font-semibold text-[#FC4C02] mt-0.5">{athlete.targetDistance}</p>
+                <p className="text-sm font-bold text-[#142620] mt-1">{athlete.targetRace}</p>
+                <p className="text-xs font-semibold text-[#059669] mt-0.5">{athlete.targetDistance}</p>
                 {athlete.targetDate && (
-                  <p className="text-[11px] text-[#6D6D78] mt-1 flex items-center gap-1">
+                  <p className="text-[11px] text-[#556B63] mt-1 flex items-center gap-1">
                     <Calendar className="h-3 w-3" /> Data: {athlete.targetDate}
                   </p>
                 )}
               </div>
 
-              <div className="rounded-lg bg-[#F7F7FA] border border-[#E5E5EA] p-3.5">
-                <span className="text-[10px] uppercase font-bold text-[#6D6D78]">Recordes Pessoais (RPs)</span>
+              <div className="rounded-lg bg-[#F6FAF8] border border-[#DCE7E2] p-3.5">
+                <span className="text-[10px] uppercase font-bold text-[#556B63]">Recordes Pessoais (RPs)</span>
                 <div className="grid grid-cols-3 gap-2 mt-1.5">
                   {Object.entries({ ...athlete.personalRecords, '5k': testTime5k }).map(([dist, time]) => (
-                    <div key={dist} className="rounded-md bg-white border border-[#E5E5EA] p-1.5 text-center">
-                      <span className="text-[10px] text-[#6D6D78] uppercase font-bold">{dist}</span>
-                      <p className="text-xs font-bold text-[#242428] font-mono">{time}</p>
+                    <div key={dist} className="rounded-md bg-white border border-[#DCE7E2] p-1.5 text-center">
+                      <span className="text-[10px] text-[#556B63] uppercase font-bold">{dist}</span>
+                      <p className="text-xs font-bold text-[#142620] font-mono">{time}</p>
                     </div>
                   ))}
                 </div>
@@ -318,20 +318,20 @@ export function AthleteDetailModal({
             </div>
 
             {/* Calculadora VDOT e Gestão de Zonas de Pace */}
-            <div className="rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] p-4 space-y-3">
+            <div className="rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#242428]">
-                  <Calculator className="h-4 w-4 text-[#FC4C02]" />
+                <div className="flex items-center gap-2 text-xs font-bold text-[#142620]">
+                  <Calculator className="h-4 w-4 text-[#059669]" />
                   Calculadora de Zonas (VDOT Jack Daniels)
                 </div>
-                <span className="text-xs font-black text-[#FC4C02] bg-[#FFF2EC] px-2.5 py-0.5 rounded-full border border-[#FC4C02]/30 font-mono">
+                <span className="text-xs font-black text-[#059669] bg-[#ECFDF5] px-2.5 py-0.5 rounded-full border border-[#059669]/30 font-mono">
                   VDOT: {zones.vdot}
                 </span>
               </div>
 
               <div className="flex items-center gap-2">
                 <div className="flex-1">
-                  <label className="block text-[11px] font-semibold text-[#6D6D78] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#556B63] mb-1">
                     Tempo no último teste de 5km (MM:SS)
                   </label>
                   <input
@@ -347,26 +347,26 @@ export function AthleteDetailModal({
                       }
                     }}
                     placeholder="23:45"
-                    className="w-full rounded-lg border border-[#E5E5EA] bg-white px-3 py-2 text-xs font-bold text-[#242428] font-mono focus:border-[#FC4C02] focus:outline-none"
+                    className="w-full rounded-lg border border-[#DCE7E2] bg-white px-3 py-2 text-xs font-bold text-[#142620] font-mono focus:border-[#059669] focus:outline-none"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={handleCalculateZones}
-                  className="mt-5 rounded-lg bg-[#242428] hover:bg-black text-white px-3.5 py-2 text-xs font-bold shadow-xs transition-all active:scale-95"
+                  className="mt-5 rounded-lg bg-[#142620] hover:bg-black text-white px-3.5 py-2 text-xs font-bold shadow-xs transition-all active:scale-95"
                 >
                   Recalcular Zonas
                 </button>
               </div>
 
               {/* Tabela de Zonas Editáveis */}
-              <div className="space-y-2 pt-2 border-t border-[#E5E5EA]">
+              <div className="space-y-2 pt-2 border-t border-[#DCE7E2]">
                 {[
                   { key: 'z1_recovery', label: 'Z1 - Regenerativo', color: 'text-emerald-700' },
                   { key: 'z2_aerobic', label: 'Z2 - Rodagem Aeróbica', color: 'text-sky-700' },
                   { key: 'z3_tempo', label: 'Z3 - Ritmo Maratona / Tempo', color: 'text-amber-700' },
                   { key: 'z4_threshold', label: 'Z4 - Limiar de Lactato', color: 'text-orange-600' },
-                  { key: 'z5_interval', label: 'Z5 - Tiros / VO2max', color: 'text-[#FC4C02]' },
+                  { key: 'z5_interval', label: 'Z5 - Tiros / VO2max', color: 'text-[#059669]' },
                 ].map((z) => (
                   <div key={z.key} className="flex items-center justify-between gap-3 text-xs">
                     <span className={`w-48 font-bold ${z.color}`}>{z.label}</span>
@@ -374,7 +374,7 @@ export function AthleteDetailModal({
                       type="text"
                       value={(zones as any)[z.key]}
                       onChange={(e) => setZones({ ...zones, [z.key]: e.target.value })}
-                      className="flex-1 rounded-lg border border-[#E5E5EA] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#242428] font-mono text-right focus:border-[#FC4C02] focus:outline-none"
+                      className="flex-1 rounded-lg border border-[#DCE7E2] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#142620] font-mono text-right focus:border-[#059669] focus:outline-none"
                     />
                   </div>
                 ))}
@@ -383,7 +383,7 @@ export function AthleteDetailModal({
               <button
                 type="button"
                 onClick={handleSaveZones}
-                className="w-full mt-2 flex items-center justify-center gap-2 rounded-lg bg-[#FC4C02] hover:bg-[#E34402] py-3 text-xs font-bold text-white shadow-xs transition-all active:scale-95"
+                className="w-full mt-2 flex items-center justify-center gap-2 rounded-lg bg-[#059669] hover:bg-[#047857] py-3 text-xs font-bold text-white shadow-xs transition-all active:scale-95"
               >
                 <Check className="h-4 w-4" />
                 {savedZonesSuccess ? '✓ Salvo e Sincronizado com os Treinos do Atleta!' : 'Salvar Novas Zonas do Aluno'}
@@ -395,14 +395,14 @@ export function AthleteDetailModal({
         {/* Conteúdo Aba 2: Formulário de Alteração de Cadastro */}
         {activeTab === 'cadastro' && (
           <form onSubmit={handleSaveProfile} className="mt-4 space-y-4">
-            <div className="rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] p-4 space-y-4">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#FC4C02] flex items-center gap-1.5">
+            <div className="rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] p-4 space-y-4">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#059669] flex items-center gap-1.5">
                 <User className="h-4 w-4" /> Informações Pessoais e Físicas
               </h4>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#242428] mb-1">
+                  <label className="block text-[11px] font-bold text-[#142620] mb-1">
                     Nome Completo
                   </label>
                   <input
@@ -410,13 +410,13 @@ export function AthleteDetailModal({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     required
-                    className="w-full rounded-lg border border-[#E5E5EA] bg-white px-3 py-2 text-xs text-[#242428] focus:border-[#FC4C02] focus:outline-none"
+                    className="w-full rounded-lg border border-[#DCE7E2] bg-white px-3 py-2 text-xs text-[#142620] focus:border-[#059669] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-[#242428] mb-1 flex items-center gap-1">
-                    <Scale className="h-3.5 w-3.5 text-[#FC4C02]" />
+                  <label className="block text-[11px] font-bold text-[#142620] mb-1 flex items-center gap-1">
+                    <Scale className="h-3.5 w-3.5 text-[#059669]" />
                     Peso Inicial (kg)
                   </label>
                   <input
@@ -427,26 +427,26 @@ export function AthleteDetailModal({
                     value={initialWeightKg}
                     onChange={(e) => setInitialWeightKg(e.target.value)}
                     placeholder="Ex: 68.5"
-                    className="w-full rounded-lg border border-[#E5E5EA] bg-white px-3 py-2 text-xs text-[#242428] focus:border-[#FC4C02] focus:outline-none font-mono"
+                    className="w-full rounded-lg border border-[#DCE7E2] bg-white px-3 py-2 text-xs text-[#142620] focus:border-[#059669] focus:outline-none font-mono"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-[#242428] mb-1 flex items-center gap-1">
-                    <Mail className="h-3 w-3 text-[#6D6D78]" /> E-mail
+                  <label className="block text-[11px] font-bold text-[#142620] mb-1 flex items-center gap-1">
+                    <Mail className="h-3 w-3 text-[#556B63]" /> E-mail
                   </label>
                   <input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    className="w-full rounded-lg border border-[#E5E5EA] bg-white px-3 py-2 text-xs text-[#242428] focus:border-[#FC4C02] focus:outline-none"
+                    className="w-full rounded-lg border border-[#DCE7E2] bg-white px-3 py-2 text-xs text-[#142620] focus:border-[#059669] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-[#242428] mb-1 flex items-center gap-1">
-                    <Phone className="h-3 w-3 text-[#6D6D78]" /> Telefone / WhatsApp
+                  <label className="block text-[11px] font-bold text-[#142620] mb-1 flex items-center gap-1">
+                    <Phone className="h-3 w-3 text-[#556B63]" /> Telefone / WhatsApp
                   </label>
                   <input
                     type="tel"
@@ -455,15 +455,15 @@ export function AthleteDetailModal({
                     value={phone}
                     onChange={(e) => setPhone(formatPhoneMask(e.target.value))}
                     placeholder="(11) 99999-9999"
-                    className="w-full rounded-lg border border-[#E5E5EA] bg-white px-3 py-2 text-xs text-[#242428] focus:border-[#FC4C02] focus:outline-none font-mono"
+                    className="w-full rounded-lg border border-[#DCE7E2] bg-white px-3 py-2 text-xs text-[#142620] focus:border-[#059669] focus:outline-none font-mono"
                   />
                 </div>
               </div>
 
               {/* Foto de Perfil (Upload do computador ou URL) */}
-              <div className="pt-3 border-t border-[#E5E5EA] space-y-2.5">
-                <label className="block text-[11px] font-bold text-[#242428] flex items-center gap-1">
-                  <Camera className="h-3.5 w-3.5 text-[#FC4C02]" /> Foto do Perfil
+              <div className="pt-3 border-t border-[#DCE7E2] space-y-2.5">
+                <label className="block text-[11px] font-bold text-[#142620] flex items-center gap-1">
+                  <Camera className="h-3.5 w-3.5 text-[#059669]" /> Foto do Perfil
                 </label>
 
                 <div className="flex flex-col sm:flex-row sm:items-center gap-3">
@@ -471,7 +471,7 @@ export function AthleteDetailModal({
                     <img
                       src={avatarUrl || athlete.avatarUrl}
                       alt={name}
-                      className="h-16 w-16 rounded-full object-cover ring-2 ring-[#FC4C02]/30 bg-white"
+                      className="h-16 w-16 rounded-full object-cover ring-2 ring-[#059669]/30 bg-white"
                     />
                   </div>
 
@@ -486,12 +486,12 @@ export function AthleteDetailModal({
                     <button
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex items-center gap-2 rounded-lg border border-[#FC4C02] bg-[#FFF2EC] hover:bg-[#FC4C02] hover:text-white px-3.5 py-2 text-xs font-bold text-[#FC4C02] transition-all active:scale-95"
+                      className="inline-flex items-center gap-2 rounded-lg border border-[#059669] bg-[#ECFDF5] hover:bg-[#059669] hover:text-white px-3.5 py-2 text-xs font-bold text-[#059669] transition-all active:scale-95"
                     >
                       <Upload className="h-3.5 w-3.5" />
                       Buscar Foto no Computador
                     </button>
-                    <p className="text-[10px] text-[#6D6D78]">
+                    <p className="text-[10px] text-[#556B63]">
                       Formatos JPG, PNG ou WebP. A imagem é otimizada automaticamente.
                     </p>
                   </div>
@@ -500,14 +500,14 @@ export function AthleteDetailModal({
             </div>
 
             {/* Metas Esportivas */}
-            <div className="rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] p-4 space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#242428] flex items-center gap-1.5">
-                <Target className="h-4 w-4 text-[#FC4C02]" /> Objetivos e Prova Alvo
+            <div className="rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] p-4 space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-[#142620] flex items-center gap-1.5">
+                <Target className="h-4 w-4 text-[#059669]" /> Objetivos e Prova Alvo
               </h4>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-bold text-[#242428] mb-1">
+                  <label className="block text-[11px] font-bold text-[#142620] mb-1">
                     Nome da Prova Alvo
                   </label>
                   <input
@@ -515,24 +515,24 @@ export function AthleteDetailModal({
                     value={targetRace}
                     onChange={(e) => setTargetRace(e.target.value)}
                     placeholder="Ex: Meia Maratona Internacional"
-                    className="w-full rounded-lg border border-[#E5E5EA] bg-white px-3 py-2 text-xs text-[#242428] focus:border-[#FC4C02] focus:outline-none"
+                    className="w-full rounded-lg border border-[#DCE7E2] bg-white px-3 py-2 text-xs text-[#142620] focus:border-[#059669] focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold text-[#242428] mb-1">
+                  <label className="block text-[11px] font-bold text-[#142620] mb-1">
                     Data da Prova
                   </label>
                   <input
                     type="date"
                     value={targetDate}
                     onChange={(e) => setTargetDate(e.target.value)}
-                    className="w-full rounded-lg border border-[#E5E5EA] bg-white px-3 py-2 text-xs text-[#242428] focus:border-[#FC4C02] focus:outline-none"
+                    className="w-full rounded-lg border border-[#DCE7E2] bg-white px-3 py-2 text-xs text-[#142620] focus:border-[#059669] focus:outline-none"
                   />
                 </div>
 
                 <div className="sm:col-span-3">
-                  <label className="block text-[11px] font-bold text-[#242428] mb-1">
+                  <label className="block text-[11px] font-bold text-[#142620] mb-1">
                     Distância / Meta de Tempo
                   </label>
                   <input
@@ -540,18 +540,18 @@ export function AthleteDetailModal({
                     value={targetDistance}
                     onChange={(e) => setTargetDistance(e.target.value)}
                     placeholder="Ex: 21km (Meta: Sub-1h50)"
-                    className="w-full rounded-lg border border-[#E5E5EA] bg-white px-3 py-2 text-xs text-[#242428] focus:border-[#FC4C02] focus:outline-none"
+                    className="w-full rounded-lg border border-[#DCE7E2] bg-white px-3 py-2 text-xs text-[#142620] focus:border-[#059669] focus:outline-none"
                   />
                 </div>
               </div>
             </div>
 
             {/* Conexão Garmin (via Intervals.icu) - Minimizada por padrão */}
-            <div className="rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] p-4 space-y-3">
+            <div className="rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#242428] flex items-center gap-1.5">
-                    <Watch className="h-4 w-4 text-[#FC4C02]" /> Conexão Garmin (via Intervals.icu)
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#142620] flex items-center gap-1.5">
+                    <Watch className="h-4 w-4 text-[#059669]" /> Conexão Garmin (via Intervals.icu)
                   </h4>
                   {intervalsApiKey && (
                     <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
@@ -563,7 +563,7 @@ export function AthleteDetailModal({
                 <button
                   type="button"
                   onClick={() => setIsGarminExpanded((prev) => !prev)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#E5E5EA] bg-white hover:border-[#FC4C02] hover:text-[#FC4C02] px-2.5 py-1.5 text-[11px] font-bold text-[#242428] transition-colors"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#DCE7E2] bg-white hover:border-[#059669] hover:text-[#059669] px-2.5 py-1.5 text-[11px] font-bold text-[#142620] transition-colors"
                 >
                   {isGarminExpanded ? (
                     <>
@@ -580,10 +580,10 @@ export function AthleteDetailModal({
               </div>
 
               {isGarminExpanded && (
-                <div className="space-y-3 pt-2 border-t border-[#E5E5EA]">
+                <div className="space-y-3 pt-2 border-t border-[#DCE7E2]">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-[11px] font-bold text-[#242428] mb-1">
+                      <label className="block text-[11px] font-bold text-[#142620] mb-1">
                         Athlete ID (Intervals.icu)
                       </label>
                       <input
@@ -591,12 +591,12 @@ export function AthleteDetailModal({
                         value={intervalsAthleteId}
                         onChange={(e) => setIntervalsAthleteId(e.target.value)}
                         placeholder="0 (própria conta) ou i12345"
-                        className="w-full rounded-lg border border-[#E5E5EA] bg-white px-3 py-2 text-xs text-[#242428] focus:border-[#FC4C02] focus:outline-none"
+                        className="w-full rounded-lg border border-[#DCE7E2] bg-white px-3 py-2 text-xs text-[#142620] focus:border-[#059669] focus:outline-none"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11px] font-bold text-[#242428] mb-1">
+                      <label className="block text-[11px] font-bold text-[#142620] mb-1">
                         API Key (Intervals.icu)
                       </label>
                       <input
@@ -604,12 +604,12 @@ export function AthleteDetailModal({
                         value={intervalsApiKey}
                         onChange={(e) => setIntervalsApiKey(e.target.value)}
                         placeholder="Cole a API Key do Intervals.icu"
-                        className="w-full rounded-lg border border-[#E5E5EA] bg-white px-3 py-2 text-xs text-[#242428] focus:border-[#FC4C02] focus:outline-none"
+                        className="w-full rounded-lg border border-[#DCE7E2] bg-white px-3 py-2 text-xs text-[#142620] focus:border-[#059669] focus:outline-none"
                       />
                     </div>
                   </div>
 
-                  <p className="text-[11px] text-[#6D6D78]">
+                  <p className="text-[11px] text-[#556B63]">
                     Gratuito: obtenha em <strong>intervals.icu → Settings → Developer Settings</strong> (e conecte o Garmin Connect em <strong>Settings → Connections</strong>).
                   </p>
                 </div>
@@ -619,7 +619,7 @@ export function AthleteDetailModal({
             {/* Botão de Salvar Cadastro */}
             <button
               type="submit"
-              className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#FC4C02] hover:bg-[#E34402] py-3 text-xs font-bold text-white shadow-xs transition-all active:scale-95"
+              className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#059669] hover:bg-[#047857] py-3 text-xs font-bold text-white shadow-xs transition-all active:scale-95"
             >
               <Save className="h-4 w-4" />
               {savedProfileSuccess ? '✓ Cadastro Atualizado com Sucesso!' : 'Salvar Alterações do Cadastro'}
@@ -650,14 +650,14 @@ export function AthleteDetailModal({
                   <p className="text-xs font-bold text-rose-700">
                     Tem certeza que deseja excluir o cadastro de {athlete.name}?
                   </p>
-                  <p className="text-[11px] text-[#6D6D78]">
+                  <p className="text-[11px] text-[#556B63]">
                     Esta ação é irreversível e excluirá todas as planilhas e feedbacks vinculados.
                   </p>
                   <div className="flex gap-2 pt-1">
                     <button
                       type="button"
                       onClick={() => setIsConfirmingDelete(false)}
-                      className="rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] px-3 py-1.5 text-xs font-semibold text-[#242428] hover:bg-slate-200"
+                      className="rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] px-3 py-1.5 text-xs font-semibold text-[#142620] hover:bg-slate-200"
                     >
                       Cancelar
                     </button>

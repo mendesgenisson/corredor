@@ -64,15 +64,15 @@ export function WorkoutFeedbackModal({ workout, onClose, onSave }: WorkoutFeedba
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4 backdrop-blur-xs transition-all animate-in fade-in">
-      <div className="w-full max-w-lg rounded-t-2xl sm:rounded-xl border border-[#E5E5EA] bg-white p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
-        <div className="flex items-center justify-between pb-4 border-b border-[#E5E5EA]">
+      <div className="w-full max-w-lg rounded-t-2xl sm:rounded-xl border border-[#DCE7E2] bg-white p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+        <div className="flex items-center justify-between pb-4 border-b border-[#DCE7E2]">
           <div>
-            <span className="text-[11px] font-bold text-[#FC4C02] uppercase tracking-wider">Registrar Atividade</span>
-            <h3 className="text-lg font-extrabold text-[#242428]">{workout.title}</h3>
+            <span className="text-[11px] font-bold text-[#059669] uppercase tracking-wider">Registrar Atividade</span>
+            <h3 className="text-lg font-extrabold text-[#142620]">{workout.title}</h3>
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-[#6D6D78] hover:bg-[#F7F7FA] hover:text-[#242428] transition-colors"
+            className="rounded-lg p-1.5 text-[#556B63] hover:bg-[#F6FAF8] hover:text-[#142620] transition-colors"
           >
             <X className="h-5 w-5" />
           </button>
@@ -81,9 +81,9 @@ export function WorkoutFeedbackModal({ workout, onClose, onSave }: WorkoutFeedba
         <form onSubmit={handleSubmit} className="mt-5 space-y-5">
           {/* Distância e Tempo */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] p-3.5">
-              <label className="flex items-center gap-1.5 text-xs font-semibold text-[#6D6D78]">
-                <Navigation className="h-3.5 w-3.5 text-[#FC4C02]" /> Distância (km)
+            <div className="rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] p-3.5">
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-[#556B63]">
+                <Navigation className="h-3.5 w-3.5 text-[#059669]" /> Distância (km)
               </label>
               <input
                 type="number"
@@ -91,15 +91,15 @@ export function WorkoutFeedbackModal({ workout, onClose, onSave }: WorkoutFeedba
                 min="0"
                 value={distanceKm}
                 onChange={(e) => setDistanceKm(e.target.value)}
-                className="mt-1.5 w-full bg-transparent text-xl font-black text-[#242428] focus:outline-none tabular-nums"
+                className="mt-1.5 w-full bg-transparent text-xl font-black text-[#142620] focus:outline-none tabular-nums"
                 placeholder="0.00"
                 required
               />
             </div>
 
-            <div className="rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] p-3.5">
-              <label className="flex items-center gap-1.5 text-xs font-semibold text-[#6D6D78]">
-                <Clock className="h-3.5 w-3.5 text-[#FC4C02]" /> Duração (minutos)
+            <div className="rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] p-3.5">
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-[#556B63]">
+                <Clock className="h-3.5 w-3.5 text-[#059669]" /> Duração (minutos)
               </label>
               <input
                 type="number"
@@ -107,7 +107,7 @@ export function WorkoutFeedbackModal({ workout, onClose, onSave }: WorkoutFeedba
                 min="1"
                 value={durationMinutes}
                 onChange={(e) => setDurationMinutes(e.target.value)}
-                className="mt-1.5 w-full bg-transparent text-xl font-black text-[#242428] focus:outline-none tabular-nums"
+                className="mt-1.5 w-full bg-transparent text-xl font-black text-[#142620] focus:outline-none tabular-nums"
                 placeholder="0"
                 required
               />
@@ -115,23 +115,23 @@ export function WorkoutFeedbackModal({ workout, onClose, onSave }: WorkoutFeedba
           </div>
 
           {/* Ritmo Médio Calculado */}
-          <div className="flex items-center justify-between rounded-lg bg-[#FFF2EC] border border-[#FC4C02]/25 px-4 py-3">
+          <div className="flex items-center justify-between rounded-lg bg-[#ECFDF5] border border-[#059669]/25 px-4 py-3">
             <div className="flex items-center gap-2">
-              <Flame className="h-5 w-5 text-[#FC4C02]" />
-              <span className="text-xs font-bold text-[#242428]">Ritmo Médio (Pace)</span>
+              <Flame className="h-5 w-5 text-[#059669]" />
+              <span className="text-xs font-bold text-[#142620]">Ritmo Médio (Pace)</span>
             </div>
-            <span className="text-base font-black text-[#FC4C02] font-mono tabular-nums">{calculatedPace}</span>
+            <span className="text-base font-black text-[#059669] font-mono tabular-nums">{calculatedPace}</span>
           </div>
 
           {/* Escala de Percepção de Esforço (Borg RPE 1-10) */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="text-xs font-bold text-[#242428]">
+              <label className="text-xs font-bold text-[#142620]">
                 Percepção Subjetiva de Esforço (Borg RPE)
               </label>
-              <span className="text-xs font-black text-[#FC4C02]">{rpeEffort} / 10</span>
+              <span className="text-xs font-black text-[#059669]">{rpeEffort} / 10</span>
             </div>
-            <p className="text-xs text-[#6D6D78] mb-2.5">
+            <p className="text-xs text-[#556B63] mb-2.5">
               {rpeDescriptions[rpeEffort]?.text}
             </p>
             <div className="grid grid-cols-10 gap-1">
@@ -144,8 +144,8 @@ export function WorkoutFeedbackModal({ workout, onClose, onSave }: WorkoutFeedba
                     onClick={() => setRpeEffort(num)}
                     className={`h-9 rounded-lg text-xs font-bold transition-all ${
                       isSelected
-                        ? 'bg-[#FC4C02] text-white shadow-sm scale-105'
-                        : 'bg-[#F7F7FA] border border-[#E5E5EA] text-[#6D6D78] hover:bg-slate-200 hover:text-[#242428]'
+                        ? 'bg-[#059669] text-white shadow-sm scale-105'
+                        : 'bg-[#F6FAF8] border border-[#DCE7E2] text-[#556B63] hover:bg-slate-200 hover:text-[#142620]'
                     }`}
                   >
                     {num}
@@ -156,8 +156,8 @@ export function WorkoutFeedbackModal({ workout, onClose, onSave }: WorkoutFeedba
           </div>
 
           {/* Dores ou desconfortos */}
-          <div className="rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] p-4">
-            <label className="flex items-center gap-1.5 text-xs font-bold text-[#242428] mb-2.5">
+          <div className="rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] p-4">
+            <label className="flex items-center gap-1.5 text-xs font-bold text-[#142620] mb-2.5">
               <AlertTriangle className="h-4 w-4 text-amber-500" /> Sentiu dores ou incômodos anormais?
             </label>
             <div className="grid grid-cols-4 gap-2">
@@ -176,7 +176,7 @@ export function WorkoutFeedbackModal({ workout, onClose, onSave }: WorkoutFeedba
                       ? item.key === 'none'
                         ? 'bg-emerald-600 border-emerald-600 text-white'
                         : 'bg-rose-600 border-rose-600 text-white'
-                      : 'bg-white border-[#E5E5EA] text-[#6D6D78] hover:text-[#242428]'
+                      : 'bg-white border-[#DCE7E2] text-[#556B63] hover:text-[#142620]'
                   }`}
                 >
                   {item.label}
@@ -191,7 +191,7 @@ export function WorkoutFeedbackModal({ workout, onClose, onSave }: WorkoutFeedba
                   value={painLocation}
                   onChange={(e) => setPainLocation(e.target.value)}
                   placeholder="Onde sentiu a dor? (Ex: Joelho direito, canela, tendão...)"
-                  className="w-full rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs text-[#242428] placeholder-slate-400 focus:outline-none focus:border-rose-500"
+                  className="w-full rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs text-[#142620] placeholder-slate-400 focus:outline-none focus:border-rose-500"
                   required
                 />
               </div>
@@ -200,7 +200,7 @@ export function WorkoutFeedbackModal({ workout, onClose, onSave }: WorkoutFeedba
 
           {/* Comentários ao Treinador */}
           <div>
-            <label className="block text-xs font-bold text-[#242428] mb-1">
+            <label className="block text-xs font-bold text-[#142620] mb-1">
               Feedback / Como você se sentiu hoje?
             </label>
             <textarea
@@ -208,7 +208,7 @@ export function WorkoutFeedbackModal({ workout, onClose, onSave }: WorkoutFeedba
               value={feedback}
               onChange={(e) => setFeedback(e.target.value)}
               placeholder="Ex: Treino fluiu bem, consegui manter 4:15 nos tiros. O vento estava contra na volta..."
-              className="w-full rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] p-3 text-xs text-[#242428] placeholder-slate-400 focus:border-[#FC4C02] focus:bg-white focus:outline-none transition-colors"
+              className="w-full rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] p-3 text-xs text-[#142620] placeholder-slate-400 focus:border-[#059669] focus:bg-white focus:outline-none transition-colors"
             />
           </div>
 
@@ -216,13 +216,13 @@ export function WorkoutFeedbackModal({ workout, onClose, onSave }: WorkoutFeedba
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 rounded-lg border border-[#E5E5EA] bg-white py-3 text-xs font-bold text-[#6D6D78] hover:bg-[#F7F7FA] hover:text-[#242428] transition-all"
+              className="flex-1 rounded-lg border border-[#DCE7E2] bg-white py-3 text-xs font-bold text-[#556B63] hover:bg-[#F6FAF8] hover:text-[#142620] transition-all"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="flex-[2] flex items-center justify-center gap-2 rounded-lg bg-[#FC4C02] hover:bg-[#E34402] py-3 text-xs font-bold text-white shadow-sm active:scale-[0.99] transition-all"
+              className="flex-[2] flex items-center justify-center gap-2 rounded-lg bg-[#059669] hover:bg-[#047857] py-3 text-xs font-bold text-white shadow-sm active:scale-[0.99] transition-all"
             >
               <CheckCircle2 className="h-4 w-4" />
               Salvar Atividade

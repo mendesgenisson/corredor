@@ -56,7 +56,7 @@ function formatDateBr(isoDate: string): string {
 function getLevelBadgeStyle(level: AthleteLevel): string {
   switch (level) {
     case 'Performance':
-      return 'bg-[#FC4C02] text-white border-[#FC4C02]';
+      return 'bg-[#059669] text-white border-[#059669]';
     case 'Avançado':
       return 'bg-emerald-50 text-emerald-700 border-emerald-200';
     case 'Intermediário':
@@ -443,18 +443,18 @@ export function StravaAnalyzerPanel({
   const badgeInfo = analysis ? getSourceBadgeInfo(analysis.source) : null;
 
   return (
-    <div className="rounded-xl border border-[#E5E5EA] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-4">
+    <div className="rounded-xl border border-[#DCE7E2] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-4">
       {/* Cabeçalho */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#FC4C02]">
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#059669]">
             <Sparkles className="h-3.5 w-3.5" />
             Inteligência Strava & Garmin • Diagnóstico Automático
           </span>
-          <h2 className="text-base font-extrabold text-[#242428] mt-0.5">
+          <h2 className="text-base font-extrabold text-[#142620] mt-0.5">
             Importar Histórico de Corridas e Definir Base com IA
           </h2>
-          <p className="text-xs text-[#6D6D78]">
+          <p className="text-xs text-[#556B63]">
             Importe gratuitamente o CSV do Strava/Garmin ou informe o link do perfil para classificar o nível e gerar a planilha base.
           </p>
         </div>
@@ -465,7 +465,7 @@ export function StravaAnalyzerPanel({
               key={days}
               type="button"
               onClick={() => handlePresetDays(days)}
-              className="rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] hover:border-[#FC4C02]/50 hover:text-[#FC4C02] px-2.5 py-1.5 text-[11px] font-bold text-[#242428] transition-colors"
+              className="rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] hover:border-[#059669]/50 hover:text-[#059669] px-2.5 py-1.5 text-[11px] font-bold text-[#142620] transition-colors"
             >
               {days} dias
             </button>
@@ -475,7 +475,7 @@ export function StravaAnalyzerPanel({
               <button
                 type="button"
                 onClick={() => handlePresetDays(365)}
-                className="rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] hover:border-[#FC4C02]/50 hover:text-[#FC4C02] px-2.5 py-1.5 text-[11px] font-bold text-[#242428] transition-colors"
+                className="rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] hover:border-[#059669]/50 hover:text-[#059669] px-2.5 py-1.5 text-[11px] font-bold text-[#142620] transition-colors"
               >
                 1 ano
               </button>
@@ -484,8 +484,8 @@ export function StravaAnalyzerPanel({
                 onClick={() => setUseAllCsvPeriod((prev) => !prev)}
                 className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
                   useAllCsvPeriod
-                    ? 'border-[#FC4C02] bg-[#FC4C02]/10 text-[#FC4C02]'
-                    : 'border-[#E5E5EA] bg-[#F7F7FA] text-[#242428] hover:border-[#FC4C02]/50'
+                    ? 'border-[#059669] bg-[#059669]/10 text-[#059669]'
+                    : 'border-[#DCE7E2] bg-[#F6FAF8] text-[#142620] hover:border-[#059669]/50'
                 }`}
               >
                 Todo o arquivo
@@ -496,7 +496,7 @@ export function StravaAnalyzerPanel({
       </div>
 
       {/* Seletor de Modo: CSV Grátis vs Garmin via Intervals.icu vs Link / API */}
-      <div className="flex flex-wrap gap-2 border-b border-[#E5E5EA] pb-3">
+      <div className="flex flex-wrap gap-2 border-b border-[#DCE7E2] pb-3">
         <button
           type="button"
           onClick={() => {
@@ -506,8 +506,8 @@ export function StravaAnalyzerPanel({
           }}
           className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors border ${
             inputMode === 'csv'
-              ? 'bg-[#FC4C02] text-white border-[#FC4C02] shadow-xs'
-              : 'bg-[#F7F7FA] text-[#6D6D78] border-[#E5E5EA] hover:text-[#242428]'
+              ? 'bg-[#059669] text-white border-[#059669] shadow-xs'
+              : 'bg-[#F6FAF8] text-[#556B63] border-[#DCE7E2] hover:text-[#142620]'
           }`}
         >
           <FileSpreadsheet className="h-3.5 w-3.5" />
@@ -524,8 +524,8 @@ export function StravaAnalyzerPanel({
           }}
           className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors border ${
             inputMode === 'intervals'
-              ? 'bg-[#FC4C02] text-white border-[#FC4C02] shadow-xs'
-              : 'bg-[#F7F7FA] text-[#6D6D78] border-[#E5E5EA] hover:text-[#242428]'
+              ? 'bg-[#059669] text-white border-[#059669] shadow-xs'
+              : 'bg-[#F6FAF8] text-[#556B63] border-[#DCE7E2] hover:text-[#142620]'
           }`}
         >
           <Watch className="h-3.5 w-3.5" />
@@ -542,8 +542,8 @@ export function StravaAnalyzerPanel({
           }}
           className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors border ${
             inputMode === 'link'
-              ? 'bg-[#FC4C02] text-white border-[#FC4C02] shadow-xs'
-              : 'bg-[#F7F7FA] text-[#6D6D78] border-[#E5E5EA] hover:text-[#242428]'
+              ? 'bg-[#059669] text-white border-[#059669] shadow-xs'
+              : 'bg-[#F6FAF8] text-[#556B63] border-[#DCE7E2] hover:text-[#142620]'
           }`}
         >
           <Link2 className="h-3.5 w-3.5" />
@@ -556,19 +556,19 @@ export function StravaAnalyzerPanel({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
           {inputMode === 'csv' ? (
             <div className="lg:col-span-5">
-              <label className="block text-[11px] font-bold text-[#6D6D78] uppercase tracking-wider mb-1">
+              <label className="block text-[11px] font-bold text-[#556B63] uppercase tracking-wider mb-1">
                 Arquivo CSV (Strava ou Garmin Connect)
               </label>
-              <label className="flex items-center justify-between gap-2 w-full rounded-lg border border-dashed border-[#FC4C02]/60 bg-[#F7F7FA] hover:bg-[#FC4C02]/5 px-3 py-2 text-xs cursor-pointer transition-colors">
+              <label className="flex items-center justify-between gap-2 w-full rounded-lg border border-dashed border-[#059669]/60 bg-[#F6FAF8] hover:bg-[#059669]/5 px-3 py-2 text-xs cursor-pointer transition-colors">
                 <span className="flex items-center gap-2 min-w-0">
-                  <Upload className="h-4 w-4 text-[#FC4C02] shrink-0" />
-                  <span className="truncate font-semibold text-[#242428]">
+                  <Upload className="h-4 w-4 text-[#059669] shrink-0" />
+                  <span className="truncate font-semibold text-[#142620]">
                     {csvFile
                       ? `${csvFile.name} (${formatFileSize(csvFile.size)})`
                       : 'Clique para selecionar activities.csv'}
                   </span>
                 </span>
-                <span className="shrink-0 rounded bg-white border border-[#E5E5EA] px-2 py-0.5 text-[10px] font-bold text-[#FC4C02]">
+                <span className="shrink-0 rounded bg-white border border-[#DCE7E2] px-2 py-0.5 text-[10px] font-bold text-[#059669]">
                   {csvFile ? 'Trocar' : 'Escolher'}
                 </span>
                 <input
@@ -587,7 +587,7 @@ export function StravaAnalyzerPanel({
           ) : inputMode === 'intervals' ? (
             <div className="lg:col-span-5 grid grid-cols-3 gap-2">
               <div className="col-span-1">
-                <label className="block text-[11px] font-bold text-[#6D6D78] uppercase tracking-wider mb-1">
+                <label className="block text-[11px] font-bold text-[#556B63] uppercase tracking-wider mb-1">
                   Athlete ID
                 </label>
                 <input
@@ -595,38 +595,38 @@ export function StravaAnalyzerPanel({
                   value={intervalsAthleteId}
                   onChange={(e) => setIntervalsAthleteId(e.target.value)}
                   placeholder="0 ou i12345"
-                  className="w-full rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] px-2.5 py-2 text-xs text-[#242428] placeholder-[#6D6D78] focus:border-[#FC4C02] focus:bg-white focus:outline-none transition-colors"
+                  className="w-full rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] px-2.5 py-2 text-xs text-[#142620] placeholder-[#556B63] focus:border-[#059669] focus:bg-white focus:outline-none transition-colors"
                 />
               </div>
               <div className="col-span-2">
-                <label className="block text-[11px] font-bold text-[#6D6D78] uppercase tracking-wider mb-1">
+                <label className="block text-[11px] font-bold text-[#556B63] uppercase tracking-wider mb-1">
                   API Key Intervals.icu
                 </label>
                 <div className="relative">
-                  <KeyRound className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#FC4C02]" />
+                  <KeyRound className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#059669]" />
                   <input
                     type="password"
                     value={intervalsApiKey}
                     onChange={(e) => setIntervalsApiKey(e.target.value)}
                     placeholder="Cole a API Key gratuita"
-                    className="w-full rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] pl-8 pr-3 py-2 text-xs text-[#242428] placeholder-[#6D6D78] focus:border-[#FC4C02] focus:bg-white focus:outline-none transition-colors"
+                    className="w-full rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] pl-8 pr-3 py-2 text-xs text-[#142620] placeholder-[#556B63] focus:border-[#059669] focus:bg-white focus:outline-none transition-colors"
                   />
                 </div>
               </div>
             </div>
           ) : (
             <div className="lg:col-span-5">
-              <label className="block text-[11px] font-bold text-[#6D6D78] uppercase tracking-wider mb-1">
+              <label className="block text-[11px] font-bold text-[#556B63] uppercase tracking-wider mb-1">
                 Link ou ID do Strava do Atleta
               </label>
               <div className="relative">
-                <Link2 className="absolute left-3 top-2.5 h-4 w-4 text-[#FC4C02]" />
+                <Link2 className="absolute left-3 top-2.5 h-4 w-4 text-[#059669]" />
                 <input
                   type="text"
                   value={stravaUrl}
                   onChange={(e) => setStravaUrl(e.target.value)}
                   placeholder="https://www.strava.com/athletes/123456 ou ID do atleta"
-                  className="w-full rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] pl-9 pr-3 py-2 text-xs text-[#242428] placeholder-[#6D6D78] focus:border-[#FC4C02] focus:bg-white focus:outline-none transition-colors"
+                  className="w-full rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] pl-9 pr-3 py-2 text-xs text-[#142620] placeholder-[#556B63] focus:border-[#059669] focus:bg-white focus:outline-none transition-colors"
                 />
               </div>
             </div>
@@ -634,11 +634,11 @@ export function StravaAnalyzerPanel({
 
           {/* Data Início */}
           <div className="lg:col-span-2">
-            <label className="block text-[11px] font-bold text-[#6D6D78] uppercase tracking-wider mb-1">
+            <label className="block text-[11px] font-bold text-[#556B63] uppercase tracking-wider mb-1">
               Data Início
             </label>
             <div className="relative">
-              <Calendar className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#6D6D78] pointer-events-none" />
+              <Calendar className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#556B63] pointer-events-none" />
               <input
                 type="date"
                 value={startDate}
@@ -647,18 +647,18 @@ export function StravaAnalyzerPanel({
                   setUseAllCsvPeriod(false);
                   setStartDate(e.target.value);
                 }}
-                className="w-full rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] disabled:opacity-50 pl-8 pr-2 py-2 text-xs text-[#242428] focus:border-[#FC4C02] focus:bg-white focus:outline-none transition-colors"
+                className="w-full rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] disabled:opacity-50 pl-8 pr-2 py-2 text-xs text-[#142620] focus:border-[#059669] focus:bg-white focus:outline-none transition-colors"
               />
             </div>
           </div>
 
           {/* Data Fim */}
           <div className="lg:col-span-2">
-            <label className="block text-[11px] font-bold text-[#6D6D78] uppercase tracking-wider mb-1">
+            <label className="block text-[11px] font-bold text-[#556B63] uppercase tracking-wider mb-1">
               Data Fim
             </label>
             <div className="relative">
-              <Calendar className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#6D6D78] pointer-events-none" />
+              <Calendar className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#556B63] pointer-events-none" />
               <input
                 type="date"
                 value={endDate}
@@ -667,20 +667,20 @@ export function StravaAnalyzerPanel({
                   setUseAllCsvPeriod(false);
                   setEndDate(e.target.value);
                 }}
-                className="w-full rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] disabled:opacity-50 pl-8 pr-2 py-2 text-xs text-[#242428] focus:border-[#FC4C02] focus:bg-white focus:outline-none transition-colors"
+                className="w-full rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] disabled:opacity-50 pl-8 pr-2 py-2 text-xs text-[#142620] focus:border-[#059669] focus:bg-white focus:outline-none transition-colors"
               />
             </div>
           </div>
 
           {/* Vincular ao Atleta */}
           <div className="lg:col-span-3">
-            <label className="block text-[11px] font-bold text-[#6D6D78] uppercase tracking-wider mb-1">
+            <label className="block text-[11px] font-bold text-[#556B63] uppercase tracking-wider mb-1">
               Vincular ao Atleta
             </label>
             <select
               value={effectiveAthleteId}
               onChange={(e) => setSelectedAthleteId(e.target.value)}
-              className="w-full rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] px-3 py-2 text-xs font-semibold text-[#242428] focus:border-[#FC4C02] focus:bg-white focus:outline-none transition-colors"
+              className="w-full rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] px-3 py-2 text-xs font-semibold text-[#142620] focus:border-[#059669] focus:bg-white focus:outline-none transition-colors"
             >
               {athletes.length === 0 ? (
                 <option value="">Nenhum atleta cadastrado</option>
@@ -696,14 +696,14 @@ export function StravaAnalyzerPanel({
         </div>
 
         {/* Seletor de Metodologia Científica da IA */}
-        <div className="rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] p-3.5 space-y-3">
+        <div className="rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] p-3.5 space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#242428]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#FC4C02]" />
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#142620]">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#059669]" />
               Metodologia Científica da IA
             </span>
 
-            <label className="inline-flex items-center gap-2 text-[11px] font-semibold text-[#242428] cursor-pointer select-none">
+            <label className="inline-flex items-center gap-2 text-[11px] font-semibold text-[#142620] cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={includeStrengthPlyo}
@@ -712,9 +712,9 @@ export function StravaAnalyzerPanel({
                   setIncludeStrengthPlyo(checked);
                   recalculateIfAnalyzed(trainingMethod, periodizationPhase, checked, cycleWeek);
                 }}
-                className="h-3.5 w-3.5 accent-[#FC4C02] rounded"
+                className="h-3.5 w-3.5 accent-[#059669] rounded"
               />
-              <Dumbbell className="h-3.5 w-3.5 text-[#FC4C02]" />
+              <Dumbbell className="h-3.5 w-3.5 text-[#059669]" />
               Incluir 2x/semana Força + Pliometria (Durabilidade)
             </label>
           </div>
@@ -757,31 +757,31 @@ export function StravaAnalyzerPanel({
                   }}
                   className={`text-left rounded-lg border p-2.5 transition-all ${
                     active
-                      ? 'border-[#FC4C02] bg-[#FFF2EC] shadow-xs'
-                      : 'border-[#E5E5EA] bg-white hover:border-[#FC4C02]/40'
+                      ? 'border-[#059669] bg-[#ECFDF5] shadow-xs'
+                      : 'border-[#DCE7E2] bg-white hover:border-[#059669]/40'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1.5">
-                    <span className="text-xs font-extrabold text-[#242428]">{item.title}</span>
+                    <span className="text-xs font-extrabold text-[#142620]">{item.title}</span>
                     <span
                       className={`rounded-full px-2 py-0.5 text-[9px] font-bold shrink-0 ${
                         active
-                          ? 'bg-[#FC4C02] text-white'
-                          : 'bg-[#F7F7FA] text-[#6D6D78] border border-[#E5E5EA]'
+                          ? 'bg-[#059669] text-white'
+                          : 'bg-[#F6FAF8] text-[#556B63] border border-[#DCE7E2]'
                       }`}
                     >
                       {item.badge}
                     </span>
                   </div>
-                  <p className="text-[10px] text-[#6D6D78] mt-1 leading-snug">{item.desc}</p>
+                  <p className="text-[10px] text-[#556B63] mt-1 leading-snug">{item.desc}</p>
                 </button>
               );
             })}
           </div>
 
           {trainingMethod === 'pyramidal_to_polarized' && (
-            <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-[#E5E5EA]">
-              <span className="text-[11px] font-bold text-[#6D6D78]">Fase do Bloco 80/20:</span>
+            <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-[#DCE7E2]">
+              <span className="text-[11px] font-bold text-[#556B63]">Fase do Bloco 80/20:</span>
               <button
                 type="button"
                 onClick={() => {
@@ -790,8 +790,8 @@ export function StravaAnalyzerPanel({
                 }}
                 className={`rounded-md px-2.5 py-1 text-[11px] font-bold border transition-colors ${
                   periodizationPhase === 'pyramidal_base'
-                    ? 'bg-[#FC4C02] text-white border-[#FC4C02]'
-                    : 'bg-white text-[#242428] border-[#E5E5EA]'
+                    ? 'bg-[#059669] text-white border-[#059669]'
+                    : 'bg-white text-[#142620] border-[#DCE7E2]'
                 }`}
               >
                 Fase 1: Bloco Piramidal (80/15/5)
@@ -804,8 +804,8 @@ export function StravaAnalyzerPanel({
                 }}
                 className={`rounded-md px-2.5 py-1 text-[11px] font-bold border transition-colors ${
                   periodizationPhase === 'polarized_peak'
-                    ? 'bg-[#FC4C02] text-white border-[#FC4C02]'
-                    : 'bg-white text-[#242428] border-[#E5E5EA]'
+                    ? 'bg-[#059669] text-white border-[#059669]'
+                    : 'bg-white text-[#142620] border-[#DCE7E2]'
                 }`}
               >
                 Fase 2: Bloco Polarizado &lt;12 sem (80/3/17)
@@ -817,14 +817,14 @@ export function StravaAnalyzerPanel({
         {/* Dica / Opção OAuth Token + Botão Analisar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
           {inputMode === 'csv' ? (
-            <p className="text-[11px] text-[#6D6D78] leading-snug">
-              <strong className="text-[#242428]">Como exportar grátis:</strong> no{' '}
+            <p className="text-[11px] text-[#556B63] leading-snug">
+              <strong className="text-[#142620]">Como exportar grátis:</strong> no{' '}
               <strong>Garmin Connect</strong> (Atividades → Todas → Exportar CSV) ou no{' '}
-              <strong>Strava</strong> (Minha conta → Baixar seu arquivo → <code className="text-[#FC4C02]">activities.csv</code>).
+              <strong>Strava</strong> (Minha conta → Baixar seu arquivo → <code className="text-[#059669]">activities.csv</code>).
             </p>
           ) : inputMode === 'intervals' ? (
-            <p className="text-[11px] text-[#6D6D78] leading-snug">
-              <strong className="text-[#242428]">Sincronização Garmin grátis:</strong> conecte seu Garmin em{' '}
+            <p className="text-[11px] text-[#556B63] leading-snug">
+              <strong className="text-[#142620]">Sincronização Garmin grátis:</strong> conecte seu Garmin em{' '}
               <strong>intervals.icu → Settings → Connections</strong> e gere sua chave em{' '}
               <strong>Developer Settings</strong>.
             </p>
@@ -832,9 +832,9 @@ export function StravaAnalyzerPanel({
             <button
               type="button"
               onClick={() => setShowTokenInput((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#6D6D78] hover:text-[#242428] transition-colors self-start"
+              className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#556B63] hover:text-[#142620] transition-colors self-start"
             >
-              <KeyRound className="h-3.5 w-3.5 text-[#FC4C02]" />
+              <KeyRound className="h-3.5 w-3.5 text-[#059669]" />
               Usar Token OAuth da API do Strava (opcional)
               {showTokenInput ? (
                 <ChevronUp className="h-3.5 w-3.5" />
@@ -847,7 +847,7 @@ export function StravaAnalyzerPanel({
           <button
             type="submit"
             disabled={isLoading}
-            className="shrink-0 flex items-center justify-center gap-2 rounded-lg bg-[#FC4C02] hover:bg-[#E34402] disabled:opacity-60 px-5 py-2.5 text-xs font-bold text-white shadow-sm active:scale-95 transition-all"
+            className="shrink-0 flex items-center justify-center gap-2 rounded-lg bg-[#059669] hover:bg-[#047857] disabled:opacity-60 px-5 py-2.5 text-xs font-bold text-white shadow-sm active:scale-95 transition-all"
           >
             {isLoading ? (
               <>
@@ -868,17 +868,17 @@ export function StravaAnalyzerPanel({
         </div>
 
         {inputMode === 'link' && showTokenInput && (
-          <div className="rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] p-3 space-y-2">
+          <div className="rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] p-3 space-y-2">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2">
               <input
                 type="password"
                 value={accessToken}
                 onChange={(e) => setAccessToken(e.target.value)}
                 placeholder="Cole o Access Token OAuth do Strava (escopo activity:read)"
-                className="flex-1 rounded-lg border border-[#E5E5EA] bg-white px-3 py-1.5 text-xs text-[#242428] placeholder-[#6D6D78] focus:border-[#FC4C02] focus:outline-none"
+                className="flex-1 rounded-lg border border-[#DCE7E2] bg-white px-3 py-1.5 text-xs text-[#142620] placeholder-[#556B63] focus:border-[#059669] focus:outline-none"
               />
             </div>
-            <p className="text-[11px] text-[#6D6D78]">
+            <p className="text-[11px] text-[#556B63]">
               Sem Token OAuth, a plataforma executa em <strong>modo demonstração / simulação</strong> com base determinística pelo link/ID informado, pois a API oficial do Strava exige autorização OAuth do atleta para ler o histórico privado de atividades.
             </p>
           </div>
@@ -910,7 +910,7 @@ export function StravaAnalyzerPanel({
 
       {/* Resultados da Análise IA */}
       {analysis && badgeInfo && (
-        <div className="rounded-xl border border-[#E5E5EA] bg-[#F7F7FA] p-4 space-y-4">
+        <div className="rounded-xl border border-[#DCE7E2] bg-[#F6FAF8] p-4 space-y-4">
           {/* Topo do Resultado */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -924,8 +924,8 @@ export function StravaAnalyzerPanel({
                 <Activity className="h-3 w-3" />
                 {badgeInfo.label}
               </span>
-              <span className="text-xs font-semibold text-[#6D6D78]">
-                Origem: <strong className="text-[#242428]">{analysis.stravaIdentifier}</strong> •{' '}
+              <span className="text-xs font-semibold text-[#556B63]">
+                Origem: <strong className="text-[#142620]">{analysis.stravaIdentifier}</strong> •{' '}
                 {formatDateBr(analysis.periodStart)} até {formatDateBr(analysis.periodEnd)}
               </span>
             </div>
@@ -933,7 +933,7 @@ export function StravaAnalyzerPanel({
             <button
               type="button"
               onClick={() => setAnalysis(null)}
-              className="rounded-lg p-1 text-[#6D6D78] hover:bg-white hover:text-[#242428] transition-colors"
+              className="rounded-lg p-1 text-[#556B63] hover:bg-white hover:text-[#142620] transition-colors"
               title="Limpar análise"
             >
               <X className="h-4 w-4" />
@@ -941,10 +941,10 @@ export function StravaAnalyzerPanel({
           </div>
 
           {/* Card de Classificação IA */}
-          <div className="rounded-xl border border-[#E5E5EA] bg-white p-4 space-y-3">
+          <div className="rounded-xl border border-[#DCE7E2] bg-white p-4 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <span className="text-xs font-bold uppercase tracking-wider text-[#6D6D78]">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#556B63]">
                   Nível Definido pela IA:
                 </span>
                 <span
@@ -957,32 +957,32 @@ export function StravaAnalyzerPanel({
               </div>
 
               <div className="flex flex-wrap items-center gap-3 text-xs">
-                <span className="rounded-lg bg-[#F7F7FA] border border-[#E5E5EA] px-2.5 py-1 font-bold text-[#242428]">
-                  VDOT: <strong className="text-[#FC4C02]">{analysis.paceZones.vdot}</strong>
+                <span className="rounded-lg bg-[#F6FAF8] border border-[#DCE7E2] px-2.5 py-1 font-bold text-[#142620]">
+                  VDOT: <strong className="text-[#059669]">{analysis.paceZones.vdot}</strong>
                 </span>
-                <span className="rounded-lg bg-[#F7F7FA] border border-[#E5E5EA] px-2.5 py-1 font-bold text-[#242428]">
+                <span className="rounded-lg bg-[#F6FAF8] border border-[#DCE7E2] px-2.5 py-1 font-bold text-[#142620]">
                   5K Estimado: <strong className="font-mono">{analysis.estimated5kTime}</strong>
                 </span>
-                <span className="rounded-lg bg-[#F7F7FA] border border-[#E5E5EA] px-2.5 py-1 font-bold text-[#242428]">
+                <span className="rounded-lg bg-[#F6FAF8] border border-[#DCE7E2] px-2.5 py-1 font-bold text-[#142620]">
                   Consistência: <strong className="text-emerald-600">{analysis.consistencyScore}%</strong>
                 </span>
               </div>
             </div>
 
-            <p className="text-xs leading-relaxed text-[#242428]">{analysis.levelRationale}</p>
-            <div className="rounded-lg border border-[#FC4C02]/25 bg-[#FFF2EC]/50 px-3 py-2 text-[11px] text-[#242428]">
-              <strong className="text-[#FC4C02]">Decisão da Arquitetura Híbrida:</strong>{' '}
+            <p className="text-xs leading-relaxed text-[#142620]">{analysis.levelRationale}</p>
+            <div className="rounded-lg border border-[#059669]/25 bg-[#ECFDF5]/50 px-3 py-2 text-[11px] text-[#142620]">
+              <strong className="text-[#059669]">Decisão da Arquitetura Híbrida:</strong>{' '}
               {analysis.resolvedReason}
             </div>
           </div>
 
           {/* Ciclo de Carga 3:1 (4 Semanas) */}
-          <div className="rounded-lg border border-[#E5E5EA] bg-white p-3.5 space-y-2.5">
+          <div className="rounded-lg border border-[#DCE7E2] bg-white p-3.5 space-y-2.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#6D6D78]">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#556B63]">
                 Trava Matemática de Progressão • Ciclo 3:1 (clique para simular semana)
               </span>
-              <span className="text-[10px] font-semibold text-[#6D6D78]">
+              <span className="text-[10px] font-semibold text-[#556B63]">
                 3 semanas de construção + 1 semana de recuperação (Deload)
               </span>
             </div>
@@ -1008,26 +1008,26 @@ export function StravaAnalyzerPanel({
                       active
                         ? isDeload
                           ? 'border-emerald-500 bg-emerald-50 shadow-xs'
-                          : 'border-[#FC4C02] bg-[#FFF2EC] shadow-xs'
-                        : 'border-[#E5E5EA] bg-[#F7F7FA] hover:border-[#FC4C02]/40'
+                          : 'border-[#059669] bg-[#ECFDF5] shadow-xs'
+                        : 'border-[#DCE7E2] bg-[#F6FAF8] hover:border-[#059669]/40'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <span className="text-xs font-extrabold text-[#242428]">{wk.label}</span>
+                      <span className="text-xs font-extrabold text-[#142620]">{wk.label}</span>
                       <span
                         className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
                           isDeload
                             ? 'bg-emerald-100 text-emerald-700'
-                            : 'bg-white text-[#FC4C02] border border-[#FC4C02]/30'
+                            : 'bg-white text-[#059669] border border-[#059669]/30'
                         }`}
                       >
                         {isDeload ? 'Deload -28%' : `${Math.round(wk.loadFactor * 100)}%`}
                       </span>
                     </div>
-                    <strong className="text-sm font-black text-[#242428] tabular-nums block mt-0.5">
+                    <strong className="text-sm font-black text-[#142620] tabular-nums block mt-0.5">
                       {wk.targetVolumeKm} km/sem
                     </strong>
-                    <span className="text-[10px] text-[#6D6D78] block">{wk.focus}</span>
+                    <span className="text-[10px] text-[#556B63] block">{wk.focus}</span>
                   </button>
                 );
               })}
@@ -1036,48 +1036,48 @@ export function StravaAnalyzerPanel({
 
           {/* Grid de 6 Estatísticas */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-            <div className="rounded-lg border border-[#E5E5EA] bg-white p-3">
-              <span className="text-[10px] font-bold uppercase text-[#6D6D78] block">Atividades</span>
-              <strong className="text-base font-black text-[#242428] tabular-nums">
+            <div className="rounded-lg border border-[#DCE7E2] bg-white p-3">
+              <span className="text-[10px] font-bold uppercase text-[#556B63] block">Atividades</span>
+              <strong className="text-base font-black text-[#142620] tabular-nums">
                 {analysis.totalActivities}
               </strong>
             </div>
-            <div className="rounded-lg border border-[#E5E5EA] bg-white p-3">
-              <span className="text-[10px] font-bold uppercase text-[#6D6D78] block">Volume Total</span>
-              <strong className="text-base font-black text-[#242428] tabular-nums">
+            <div className="rounded-lg border border-[#DCE7E2] bg-white p-3">
+              <span className="text-[10px] font-bold uppercase text-[#556B63] block">Volume Total</span>
+              <strong className="text-base font-black text-[#142620] tabular-nums">
                 {analysis.totalDistanceKm} km
               </strong>
             </div>
-            <div className="rounded-lg border border-[#E5E5EA] bg-white p-3">
-              <span className="text-[10px] font-bold uppercase text-[#6D6D78] block">Média Semanal</span>
-              <strong className="text-base font-black text-[#FC4C02] tabular-nums">
+            <div className="rounded-lg border border-[#DCE7E2] bg-white p-3">
+              <span className="text-[10px] font-bold uppercase text-[#556B63] block">Média Semanal</span>
+              <strong className="text-base font-black text-[#059669] tabular-nums">
                 {analysis.weeklyAvgKm} km/sem
               </strong>
             </div>
-            <div className="rounded-lg border border-[#E5E5EA] bg-white p-3">
-              <span className="text-[10px] font-bold uppercase text-[#6D6D78] block">Frequência</span>
-              <strong className="text-base font-black text-[#242428] tabular-nums">
+            <div className="rounded-lg border border-[#DCE7E2] bg-white p-3">
+              <span className="text-[10px] font-bold uppercase text-[#556B63] block">Frequência</span>
+              <strong className="text-base font-black text-[#142620] tabular-nums">
                 {analysis.weeklyFrequency}x /sem
               </strong>
             </div>
-            <div className="rounded-lg border border-[#E5E5EA] bg-white p-3">
-              <span className="text-[10px] font-bold uppercase text-[#6D6D78] block">Maior Longão</span>
-              <strong className="text-base font-black text-[#242428] tabular-nums">
+            <div className="rounded-lg border border-[#DCE7E2] bg-white p-3">
+              <span className="text-[10px] font-bold uppercase text-[#556B63] block">Maior Longão</span>
+              <strong className="text-base font-black text-[#142620] tabular-nums">
                 {analysis.longestRunKm} km
               </strong>
             </div>
-            <div className="rounded-lg border border-[#E5E5EA] bg-white p-3">
-              <span className="text-[10px] font-bold uppercase text-[#6D6D78] block">Pace Médio</span>
-              <strong className="text-base font-black text-[#FC4C02] tabular-nums">
+            <div className="rounded-lg border border-[#DCE7E2] bg-white p-3">
+              <span className="text-[10px] font-bold uppercase text-[#556B63] block">Pace Médio</span>
+              <strong className="text-base font-black text-[#059669] tabular-nums">
                 {analysis.avgPaceFormatted}
               </strong>
             </div>
           </div>
 
           {/* Distribuição 80/20 & Tetos Rígidos Jack Daniels */}
-          <div className="rounded-lg border border-[#E5E5EA] bg-white p-3.5 space-y-3">
+          <div className="rounded-lg border border-[#DCE7E2] bg-white p-3.5 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#6D6D78]">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#556B63]">
                 Distribuição Semanal de Intensidade &amp; Tetos Rígidos (Jack Daniels)
               </span>
               {analysis.includeStrengthPlyo && (
@@ -1089,7 +1089,7 @@ export function StravaAnalyzerPanel({
             </div>
 
             <div className="space-y-1.5">
-              <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-[#F7F7FA] border border-[#E5E5EA]">
+              <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-[#F6FAF8] border border-[#DCE7E2]">
                 <div
                   className="bg-emerald-500 h-full"
                   style={{ width: `${analysis.intensityDistribution.lowPct}%` }}
@@ -1101,7 +1101,7 @@ export function StravaAnalyzerPanel({
                   title={`Moderada / Sub-limiar / T: ${analysis.intensityDistribution.moderatePct}%`}
                 />
                 <div
-                  className="bg-[#FC4C02] h-full"
+                  className="bg-[#059669] h-full"
                   style={{ width: `${analysis.intensityDistribution.highPct}%` }}
                   title={`Alta intensidade (I / R / VO2máx): ${analysis.intensityDistribution.highPct}%`}
                 />
@@ -1109,28 +1109,28 @@ export function StravaAnalyzerPanel({
 
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="inline-flex items-center gap-1 font-semibold text-[#242428]">
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#142620]">
                     <span className="h-2 w-2 rounded-full bg-emerald-500" />
                     Baixa (E): {analysis.intensityDistribution.lowPct}%
                   </span>
-                  <span className="inline-flex items-center gap-1 font-semibold text-[#242428]">
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#142620]">
                     <span className="h-2 w-2 rounded-full bg-amber-400" />
                     Sub-T / Limiar: {analysis.intensityDistribution.moderatePct}%
                   </span>
-                  <span className="inline-flex items-center gap-1 font-semibold text-[#242428]">
-                    <span className="h-2 w-2 rounded-full bg-[#FC4C02]" />
+                  <span className="inline-flex items-center gap-1 font-semibold text-[#142620]">
+                    <span className="h-2 w-2 rounded-full bg-[#059669]" />
                     Alta (VO2/R): {analysis.intensityDistribution.highPct}%
                   </span>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold text-[#6D6D78]">
-                  <span className="rounded bg-[#F7F7FA] border border-[#E5E5EA] px-2 py-0.5">
+                <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold text-[#556B63]">
+                  <span className="rounded bg-[#F6FAF8] border border-[#DCE7E2] px-2 py-0.5">
                     Teto T (10%): &le; {analysis.volumeCaps.thresholdMaxKm} km
                   </span>
-                  <span className="rounded bg-[#F7F7FA] border border-[#E5E5EA] px-2 py-0.5">
+                  <span className="rounded bg-[#F6FAF8] border border-[#DCE7E2] px-2 py-0.5">
                     Teto I (8%): &le; {analysis.volumeCaps.intervalMaxKm} km
                   </span>
-                  <span className="rounded bg-[#F7F7FA] border border-[#E5E5EA] px-2 py-0.5">
+                  <span className="rounded bg-[#F6FAF8] border border-[#DCE7E2] px-2 py-0.5">
                     Teto R (5%): &le; {analysis.volumeCaps.repetitionMaxKm} km
                   </span>
                 </div>
@@ -1139,40 +1139,40 @@ export function StravaAnalyzerPanel({
           </div>
 
           {/* Barra de Zonas Jack Daniels + Sub-Limiar Norueguês */}
-          <div className="rounded-lg border border-[#E5E5EA] bg-white p-3">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#6D6D78] block mb-2">
+          <div className="rounded-lg border border-[#DCE7E2] bg-white p-3">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#556B63] block mb-2">
               Zonas Exatas Jack Daniels (VDOT {analysis.paceZones.vdot}) &amp; Sub-Limiar Norueguês
             </span>
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-[11px]">
-              <div className="rounded bg-[#F7F7FA] px-2.5 py-1.5 border border-[#E5E5EA]">
-                <span className="font-bold text-[#6D6D78] block">Z1 Recup.</span>
-                <strong className="font-mono text-[#242428]">{analysis.paceZones.z1_recovery}</strong>
+              <div className="rounded bg-[#F6FAF8] px-2.5 py-1.5 border border-[#DCE7E2]">
+                <span className="font-bold text-[#556B63] block">Z1 Recup.</span>
+                <strong className="font-mono text-[#142620]">{analysis.paceZones.z1_recovery}</strong>
               </div>
-              <div className="rounded bg-[#F7F7FA] px-2.5 py-1.5 border border-[#E5E5EA]">
+              <div className="rounded bg-[#F6FAF8] px-2.5 py-1.5 border border-[#DCE7E2]">
                 <span className="font-bold text-sky-700 block">Z2 Leve (E)</span>
-                <strong className="font-mono text-[#242428]">{analysis.paceZones.z2_aerobic}</strong>
+                <strong className="font-mono text-[#142620]">{analysis.paceZones.z2_aerobic}</strong>
               </div>
-              <div className="rounded bg-[#F7F7FA] px-2.5 py-1.5 border border-[#E5E5EA]">
+              <div className="rounded bg-[#F6FAF8] px-2.5 py-1.5 border border-[#DCE7E2]">
                 <span className="font-bold text-emerald-700 block">Z3 Marat. (M)</span>
-                <strong className="font-mono text-[#242428]">{analysis.paceZones.z3_tempo}</strong>
+                <strong className="font-mono text-[#142620]">{analysis.paceZones.z3_tempo}</strong>
               </div>
-              <div className="rounded bg-[#FFF2EC] px-2.5 py-1.5 border border-[#FC4C02]/30">
-                <span className="font-bold text-[#FC4C02] block">Sub-T Norueguês</span>
-                <strong className="font-mono text-[#242428]">
+              <div className="rounded bg-[#ECFDF5] px-2.5 py-1.5 border border-[#059669]/30">
+                <span className="font-bold text-[#059669] block">Sub-T Norueguês</span>
+                <strong className="font-mono text-[#142620]">
                   {analysis.paceZones.sub_threshold || analysis.paceZones.z3_tempo}
                 </strong>
               </div>
-              <div className="rounded bg-[#F7F7FA] px-2.5 py-1.5 border border-[#E5E5EA]">
+              <div className="rounded bg-[#F6FAF8] px-2.5 py-1.5 border border-[#DCE7E2]">
                 <span className="font-bold text-amber-700 block">Z4 Limiar (T)</span>
-                <strong className="font-mono text-[#242428]">{analysis.paceZones.z4_threshold}</strong>
+                <strong className="font-mono text-[#142620]">{analysis.paceZones.z4_threshold}</strong>
               </div>
-              <div className="rounded bg-[#F7F7FA] px-2.5 py-1.5 border border-[#E5E5EA]">
-                <span className="font-bold text-[#FC4C02] block">Z5 Intervalo (I)</span>
-                <strong className="font-mono text-[#242428]">{analysis.paceZones.z5_interval}</strong>
+              <div className="rounded bg-[#F6FAF8] px-2.5 py-1.5 border border-[#DCE7E2]">
+                <span className="font-bold text-[#059669] block">Z5 Intervalo (I)</span>
+                <strong className="font-mono text-[#142620]">{analysis.paceZones.z5_interval}</strong>
               </div>
-              <div className="rounded bg-[#F7F7FA] px-2.5 py-1.5 border border-[#E5E5EA]">
+              <div className="rounded bg-[#F6FAF8] px-2.5 py-1.5 border border-[#DCE7E2]">
                 <span className="font-bold text-rose-700 block">Repetição (R)</span>
-                <strong className="font-mono text-[#242428]">
+                <strong className="font-mono text-[#142620]">
                   {analysis.paceZones.r_repetition || analysis.paceZones.z5_interval}
                 </strong>
               </div>
@@ -1180,26 +1180,26 @@ export function StravaAnalyzerPanel({
           </div>
 
           {/* Tabela Colapsável de Atividades Encontradas */}
-          <div className="rounded-lg border border-[#E5E5EA] bg-white overflow-hidden">
+          <div className="rounded-lg border border-[#DCE7E2] bg-white overflow-hidden">
             <button
               type="button"
               onClick={() => setShowActivitiesTable((prev) => !prev)}
-              className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-bold text-[#242428] hover:bg-[#F7F7FA] transition-colors"
+              className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-bold text-[#142620] hover:bg-[#F6FAF8] transition-colors"
             >
               <span>
                 Histórico Capturado ({analysis.activities.length} corridas • {analysis.totalElevationM}m ganho de elevação)
               </span>
               {showActivitiesTable ? (
-                <ChevronUp className="h-4 w-4 text-[#6D6D78]" />
+                <ChevronUp className="h-4 w-4 text-[#556B63]" />
               ) : (
-                <ChevronDown className="h-4 w-4 text-[#6D6D78]" />
+                <ChevronDown className="h-4 w-4 text-[#556B63]" />
               )}
             </button>
 
             {showActivitiesTable && (
-              <div className="max-h-60 overflow-y-auto border-t border-[#E5E5EA]">
+              <div className="max-h-60 overflow-y-auto border-t border-[#DCE7E2]">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#F7F7FA] text-[10px] uppercase text-[#6D6D78] sticky top-0">
+                  <thead className="bg-[#F6FAF8] text-[10px] uppercase text-[#556B63] sticky top-0">
                     <tr>
                       <th className="px-3 py-2 font-bold">Data</th>
                       <th className="px-3 py-2 font-bold">Atividade</th>
@@ -1209,15 +1209,15 @@ export function StravaAnalyzerPanel({
                       <th className="px-3 py-2 font-bold">Elevação</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E5E5EA]">
+                  <tbody className="divide-y divide-[#DCE7E2]">
                     {analysis.activities.map((act) => (
-                      <tr key={act.id} className="hover:bg-[#F7F7FA]/70">
-                        <td className="px-3 py-2 font-mono text-[#6D6D78]">{formatDateBr(act.date)}</td>
-                        <td className="px-3 py-2 font-semibold text-[#242428]">{act.name}</td>
-                        <td className="px-3 py-2 font-bold text-[#242428] tabular-nums">{act.distanceKm} km</td>
-                        <td className="px-3 py-2 text-[#6D6D78] tabular-nums">{act.movingTimeMinutes} min</td>
-                        <td className="px-3 py-2 font-bold text-[#FC4C02] font-mono">{act.avgPaceFormatted}</td>
-                        <td className="px-3 py-2 text-[#6D6D78] tabular-nums">{act.elevationGainM} m</td>
+                      <tr key={act.id} className="hover:bg-[#F6FAF8]/70">
+                        <td className="px-3 py-2 font-mono text-[#556B63]">{formatDateBr(act.date)}</td>
+                        <td className="px-3 py-2 font-semibold text-[#142620]">{act.name}</td>
+                        <td className="px-3 py-2 font-bold text-[#142620] tabular-nums">{act.distanceKm} km</td>
+                        <td className="px-3 py-2 text-[#556B63] tabular-nums">{act.movingTimeMinutes} min</td>
+                        <td className="px-3 py-2 font-bold text-[#059669] font-mono">{act.avgPaceFormatted}</td>
+                        <td className="px-3 py-2 text-[#556B63] tabular-nums">{act.elevationGainM} m</td>
                       </tr>
                     ))}
                   </tbody>
@@ -1228,7 +1228,7 @@ export function StravaAnalyzerPanel({
 
           {/* Base de Treinos Recomendada pela IA */}
           <div className="space-y-2.5">
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#242428]">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#142620]">
               Base de Treinos Sugerida pela IA ({analysis.recommendedWorkouts.length} sessões semanais)
             </h3>
 
@@ -1236,19 +1236,19 @@ export function StravaAnalyzerPanel({
               {analysis.recommendedWorkouts.map((rec, index) => (
                 <div
                   key={index}
-                  className="rounded-lg border border-[#E5E5EA] bg-white p-3 space-y-1.5"
+                  className="rounded-lg border border-[#DCE7E2] bg-white p-3 space-y-1.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold uppercase text-[#FC4C02]">
+                    <span className="text-[10px] font-bold uppercase text-[#059669]">
                       {rec.dayLabel}
                     </span>
-                    <span className="rounded bg-[#F7F7FA] border border-[#E5E5EA] px-2 py-0.5 text-[10px] font-bold text-[#242428]">
+                    <span className="rounded bg-[#F6FAF8] border border-[#DCE7E2] px-2 py-0.5 text-[10px] font-bold text-[#142620]">
                       ~{rec.estimatedDistanceKm} km
                     </span>
                   </div>
-                  <p className="text-xs font-bold text-[#242428]">{rec.title}</p>
-                  <p className="text-[11px] text-[#6D6D78] leading-snug">
-                    <strong className="text-[#242428]">Principal:</strong> {rec.blocks.main}
+                  <p className="text-xs font-bold text-[#142620]">{rec.title}</p>
+                  <p className="text-[11px] text-[#556B63] leading-snug">
+                    <strong className="text-[#142620]">Principal:</strong> {rec.blocks.main}
                   </p>
                 </div>
               ))}
@@ -1256,11 +1256,11 @@ export function StravaAnalyzerPanel({
           </div>
 
           {/* Botões de Ação para Aplicar ao Atleta */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[#E5E5EA]">
-            <div className="text-xs text-[#6D6D78]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-[#DCE7E2]">
+            <div className="text-xs text-[#556B63]">
               {selectedAthlete ? (
                 <span>
-                  Atleta selecionado: <strong className="text-[#242428]">{selectedAthlete.name}</strong>
+                  Atleta selecionado: <strong className="text-[#142620]">{selectedAthlete.name}</strong>
                 </span>
               ) : (
                 <span className="text-rose-600 font-semibold">
@@ -1274,9 +1274,9 @@ export function StravaAnalyzerPanel({
                 type="button"
                 disabled={!selectedAthlete}
                 onClick={handleSaveLevelAndZones}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E5EA] bg-white hover:border-[#FC4C02] hover:text-[#FC4C02] disabled:opacity-50 px-4 py-2 text-xs font-bold text-[#242428] transition-all"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE7E2] bg-white hover:border-[#059669] hover:text-[#059669] disabled:opacity-50 px-4 py-2 text-xs font-bold text-[#142620] transition-all"
               >
-                <UserCheck className="h-4 w-4 text-[#FC4C02]" />
+                <UserCheck className="h-4 w-4 text-[#059669]" />
                 Salvar Nível e Zonas no Atleta
               </button>
 
@@ -1284,7 +1284,7 @@ export function StravaAnalyzerPanel({
                 type="button"
                 disabled={!selectedAthlete}
                 onClick={handleApplyTrainingBase}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#FC4C02] hover:bg-[#E34402] disabled:opacity-50 px-4 py-2 text-xs font-bold text-white shadow-sm active:scale-95 transition-all"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] disabled:opacity-50 px-4 py-2 text-xs font-bold text-white shadow-sm active:scale-95 transition-all"
               >
                 <PlusCircle className="h-4 w-4" />
                 Aplicar Base de Treinos na Planilha

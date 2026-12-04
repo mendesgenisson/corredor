@@ -1,10 +1,11 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f7f7fa;
-  --foreground: #242428;
-  --strava-orange: #fc4c02;
-  --strava-orange-hover: #e34402;
+  --background: #f6faf8;
+  --foreground: #142620;
+  --brand-primary: #059669;
+  --brand-primary-hover: #047857;
+  --brand-forest: #064e3b;
 }
 
 @theme inline {

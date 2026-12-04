@@ -1,5 +1,5 @@
 // PaceRun Service Worker - Cache de Treinos e Recursos Offline
-const CACHE_NAME = 'pacerun-cache-v3';
+const CACHE_NAME = 'pacerun-cache-v5';
 const isLocalhost =
   self.location.hostname === 'localhost' ||
   self.location.hostname === '127.0.0.1';

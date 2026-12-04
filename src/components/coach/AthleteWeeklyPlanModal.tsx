@@ -37,7 +37,7 @@ function formatShortBr(isoDate: string): string {
 function getWorkoutBadge(type: string) {
   switch (type) {
     case 'intervalado':
-      return { label: 'Tiros / Intervalado', cls: 'bg-[#FFF2EC] text-[#FC4C02] border-[#FC4C02]/30' };
+      return { label: 'Tiros / Intervalado', cls: 'bg-[#ECFDF5] text-[#059669] border-[#059669]/30' };
     case 'longao':
       return { label: 'Longão', cls: 'bg-amber-50 text-amber-700 border-amber-200' };
     case 'tempo_run':
@@ -49,7 +49,7 @@ function getWorkoutBadge(type: string) {
     case 'forca':
       return { label: 'Fortalecimento', cls: 'bg-purple-50 text-purple-700 border-purple-200' };
     default:
-      return { label: 'Descanso', cls: 'bg-slate-100 text-[#6D6D78] border-[#E5E5EA]' };
+      return { label: 'Descanso', cls: 'bg-slate-100 text-[#556B63] border-[#DCE7E2]' };
   }
 }
 
@@ -158,24 +158,24 @@ export function AthleteWeeklyPlanModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-6 backdrop-blur-xs">
-      <div className="w-full max-w-3xl rounded-xl border border-[#E5E5EA] bg-white shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div className="w-full max-w-3xl rounded-xl border border-[#DCE7E2] bg-white shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
         {/* Cabeçalho */}
-        <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-[#E5E5EA] bg-white">
+        <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-[#DCE7E2] bg-white">
           <div className="flex items-center gap-3 min-w-0">
             <img
               src={athlete.avatarUrl}
               alt={athlete.name}
-              className="h-12 w-12 rounded-full object-cover ring-2 ring-[#FC4C02]/30 shrink-0"
+              className="h-12 w-12 rounded-full object-cover ring-2 ring-[#059669]/30 shrink-0"
             />
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-base font-black text-[#242428] truncate">{athlete.name}</h3>
+                <h3 className="text-base font-black text-[#142620] truncate">{athlete.name}</h3>
                 {athlete.athleteLevel && (
-                  <span className="rounded-full bg-[#FC4C02]/10 px-2.5 py-0.5 text-[10px] font-bold text-[#FC4C02]">
+                  <span className="rounded-full bg-[#059669]/10 px-2.5 py-0.5 text-[10px] font-bold text-[#059669]">
                     {athlete.athleteLevel}
                   </span>
                 )}
-                <span className="rounded bg-[#F7F7FA] border border-[#E5E5EA] px-2 py-0.5 text-[10px] font-bold text-[#242428] tabular-nums">
+                <span className="rounded bg-[#F6FAF8] border border-[#DCE7E2] px-2 py-0.5 text-[10px] font-bold text-[#142620] tabular-nums">
                   VDOT {athlete.paceZones.vdot}
                 </span>
                 {activeMethodLabel && (
@@ -194,18 +194,18 @@ export function AthleteWeeklyPlanModal({
                   </span>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-[#6D6D78] mt-0.5">
-                <span className="inline-flex items-center gap-1 font-semibold text-[#242428]">
-                  <Calendar className="h-3.5 w-3.5 text-[#FC4C02]" />
+              <div className="flex flex-wrap items-center gap-2 text-xs text-[#556B63] mt-0.5">
+                <span className="inline-flex items-center gap-1 font-semibold text-[#142620]">
+                  <Calendar className="h-3.5 w-3.5 text-[#059669]" />
                   Treino da Semana ({weekRangeLabel})
                 </span>
                 <span>•</span>
                 <span>
-                  <strong className="text-[#FC4C02] tabular-nums">{weekWorkouts.length}</strong> treinos
+                  <strong className="text-[#059669] tabular-nums">{weekWorkouts.length}</strong> treinos
                 </span>
                 <span>•</span>
                 <span>
-                  Volume planejado: <strong className="text-[#242428] tabular-nums">{totalPlannedKm} km</strong>
+                  Volume planejado: <strong className="text-[#142620] tabular-nums">{totalPlannedKm} km</strong>
                 </span>
               </div>
             </div>
@@ -214,20 +214,20 @@ export function AthleteWeeklyPlanModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-[#6D6D78] hover:bg-[#F7F7FA] hover:text-[#242428] transition-colors shrink-0"
+            className="rounded-lg p-1.5 text-[#556B63] hover:bg-[#F6FAF8] hover:text-[#142620] transition-colors shrink-0"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Barra de Sincronização com Garmin (via Intervals.icu) */}
-        <div className="px-6 py-3 border-b border-[#E5E5EA] bg-[#FFF2EC]/40 space-y-2.5">
+        <div className="px-6 py-3 border-b border-[#DCE7E2] bg-[#ECFDF5]/40 space-y-2.5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs text-[#242428]">
-              <Watch className="h-4 w-4 text-[#FC4C02] shrink-0" />
+            <div className="flex items-center gap-2 text-xs text-[#142620]">
+              <Watch className="h-4 w-4 text-[#059669] shrink-0" />
               <span>
                 <strong>Sincronizar com Relógio Garmin</strong>{' '}
-                <span className="text-[#6D6D78]">(via Intervals.icu)</span>
+                <span className="text-[#556B63]">(via Intervals.icu)</span>
               </span>
             </div>
 
@@ -235,9 +235,9 @@ export function AthleteWeeklyPlanModal({
               <button
                 type="button"
                 onClick={() => setShowKeyForm((prev) => !prev)}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#E5E5EA] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#6D6D78] hover:text-[#242428] transition-colors"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#DCE7E2] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#556B63] hover:text-[#142620] transition-colors"
               >
-                <KeyRound className="h-3 w-3 text-[#FC4C02]" />
+                <KeyRound className="h-3 w-3 text-[#059669]" />
                 {athlete.intervalsApiKey ? 'Configurar chave' : 'Inserir chave'}
               </button>
 
@@ -253,7 +253,7 @@ export function AthleteWeeklyPlanModal({
                   }
                   void exportWeekToGarmin(id, key, false);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#FC4C02] hover:bg-[#E34402] disabled:opacity-50 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs active:scale-95 transition-all"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] disabled:opacity-50 px-3.5 py-1.5 text-xs font-bold text-white shadow-xs active:scale-95 transition-all"
               >
                 {isExporting ? (
                   <>
@@ -271,10 +271,10 @@ export function AthleteWeeklyPlanModal({
           </div>
 
           {showKeyForm && (
-            <div className="rounded-lg border border-[#E5E5EA] bg-white p-3 space-y-2">
+            <div className="rounded-lg border border-[#DCE7E2] bg-white p-3 space-y-2">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div>
-                  <label className="block text-[10px] font-bold uppercase text-[#6D6D78] mb-1">
+                  <label className="block text-[10px] font-bold uppercase text-[#556B63] mb-1">
                     Athlete ID
                   </label>
                   <input
@@ -282,11 +282,11 @@ export function AthleteWeeklyPlanModal({
                     value={intervalsAthleteId}
                     onChange={(e) => setIntervalsAthleteId(e.target.value)}
                     placeholder="0 ou i12345"
-                    className="w-full rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] px-2.5 py-1.5 text-xs text-[#242428] focus:border-[#FC4C02] focus:bg-white focus:outline-none"
+                    className="w-full rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] px-2.5 py-1.5 text-xs text-[#142620] focus:border-[#059669] focus:bg-white focus:outline-none"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-[10px] font-bold uppercase text-[#6D6D78] mb-1">
+                  <label className="block text-[10px] font-bold uppercase text-[#556B63] mb-1">
                     API Key (Intervals.icu)
                   </label>
                   <div className="flex gap-2">
@@ -295,7 +295,7 @@ export function AthleteWeeklyPlanModal({
                       value={intervalsApiKey}
                       onChange={(e) => setIntervalsApiKey(e.target.value)}
                       placeholder="Cole a API Key de Settings → Developer Settings"
-                      className="flex-1 rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] px-2.5 py-1.5 text-xs text-[#242428] focus:border-[#FC4C02] focus:bg-white focus:outline-none"
+                      className="flex-1 rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] px-2.5 py-1.5 text-xs text-[#142620] focus:border-[#059669] focus:bg-white focus:outline-none"
                     />
                     <button
                       type="button"
@@ -303,14 +303,14 @@ export function AthleteWeeklyPlanModal({
                       onClick={() =>
                         void exportWeekToGarmin(intervalsAthleteId, intervalsApiKey, true)
                       }
-                      className="shrink-0 rounded-lg bg-[#FC4C02] hover:bg-[#E34402] disabled:opacity-50 px-3 py-1.5 text-xs font-bold text-white transition-colors"
+                      className="shrink-0 rounded-lg bg-[#059669] hover:bg-[#047857] disabled:opacity-50 px-3 py-1.5 text-xs font-bold text-white transition-colors"
                     >
                       Salvar e Enviar
                     </button>
                   </div>
                 </div>
               </div>
-              <p className="text-[10px] text-[#6D6D78]">
+              <p className="text-[10px] text-[#556B63]">
                 No Intervals.icu (gratuito), conecte o Garmin Connect em <strong>Settings → Connections</strong> e copie sua API Key em <strong>Developer Settings</strong>.
               </p>
             </div>
@@ -332,7 +332,7 @@ export function AthleteWeeklyPlanModal({
         </div>
 
         {/* Lista dos 7 dias */}
-        <div className="p-5 overflow-y-auto bg-[#F7F7FA] space-y-3">
+        <div className="p-5 overflow-y-auto bg-[#F6FAF8] space-y-3">
           {weekDays.map((day) => {
             const workout = weekWorkouts.find((w) => w.scheduledDate === day.date);
 
@@ -340,20 +340,20 @@ export function AthleteWeeklyPlanModal({
               return (
                 <div
                   key={day.date}
-                  className="rounded-xl border border-dashed border-[#E5E5EA] bg-white/80 px-4 py-3 flex items-center justify-between gap-3"
+                  className="rounded-xl border border-dashed border-[#DCE7E2] bg-white/80 px-4 py-3 flex items-center justify-between gap-3"
                 >
                   <div className="flex items-center gap-3">
                     <div className="w-16 shrink-0">
-                      <span className="text-xs font-extrabold text-[#242428] block">{day.label}</span>
-                      <span className="text-[11px] font-mono text-[#6D6D78]">{formatShortBr(day.date)}</span>
+                      <span className="text-xs font-extrabold text-[#142620] block">{day.label}</span>
+                      <span className="text-[11px] font-mono text-[#556B63]">{formatShortBr(day.date)}</span>
                     </div>
-                    <span className="text-xs font-medium text-[#6D6D78]">Dia livre / Descanso</span>
+                    <span className="text-xs font-medium text-[#556B63]">Dia livre / Descanso</span>
                   </div>
 
                   <button
                     type="button"
                     onClick={() => onPrescribeForDate(athlete.id, day.date)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] hover:border-[#FC4C02] hover:text-[#FC4C02] px-2.5 py-1.5 text-[11px] font-bold text-[#242428] transition-colors"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] hover:border-[#059669] hover:text-[#059669] px-2.5 py-1.5 text-[11px] font-bold text-[#142620] transition-colors"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Prescrever
@@ -368,15 +368,15 @@ export function AthleteWeeklyPlanModal({
             return (
               <div
                 key={day.date}
-                className="rounded-xl border border-[#E5E5EA] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] space-y-3"
+                className="rounded-xl border border-[#DCE7E2] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] space-y-3"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex items-start gap-3">
-                    <div className="w-16 shrink-0 rounded-lg bg-[#FFF2EC] border border-[#FC4C02]/20 py-1.5 text-center">
-                      <span className="text-[10px] font-bold uppercase text-[#FC4C02] block">
+                    <div className="w-16 shrink-0 rounded-lg bg-[#ECFDF5] border border-[#059669]/20 py-1.5 text-center">
+                      <span className="text-[10px] font-bold uppercase text-[#059669] block">
                         {day.label}
                       </span>
-                      <span className="text-xs font-black text-[#242428] font-mono">
+                      <span className="text-xs font-black text-[#142620] font-mono">
                         {formatShortBr(day.date)}
                       </span>
                     </div>
@@ -389,13 +389,13 @@ export function AthleteWeeklyPlanModal({
                           {badge.label}
                         </span>
                         {workout.estimatedDistanceKm > 0 && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#242428]">
-                            <Footprints className="h-3 w-3 text-[#FC4C02]" />
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#142620]">
+                            <Footprints className="h-3 w-3 text-[#059669]" />
                             ~{workout.estimatedDistanceKm} km
                           </span>
                         )}
                       </div>
-                      <h4 className="text-sm font-extrabold text-[#242428] mt-1">{workout.title}</h4>
+                      <h4 className="text-sm font-extrabold text-[#142620] mt-1">{workout.title}</h4>
                     </div>
                   </div>
 
@@ -422,36 +422,36 @@ export function AthleteWeeklyPlanModal({
 
                 {/* 3 Blocos */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
-                  <div className="rounded-lg bg-[#F7F7FA] border border-[#E5E5EA] p-2.5">
+                  <div className="rounded-lg bg-[#F6FAF8] border border-[#DCE7E2] p-2.5">
                     <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase text-amber-700 mb-1">
                       <Wind className="h-3 w-3" />
                       Aquecimento
                     </span>
-                    <p className="text-[11px] text-[#242428] leading-snug">{workout.blocks.warmup}</p>
+                    <p className="text-[11px] text-[#142620] leading-snug">{workout.blocks.warmup}</p>
                   </div>
 
-                  <div className="rounded-lg bg-[#FFF2EC]/50 border border-[#FC4C02]/20 p-2.5">
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase text-[#FC4C02] mb-1">
+                  <div className="rounded-lg bg-[#ECFDF5]/50 border border-[#059669]/20 p-2.5">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase text-[#059669] mb-1">
                       <Flame className="h-3 w-3" />
                       Principal
                     </span>
-                    <p className="text-[11px] text-[#242428] font-medium leading-snug">
+                    <p className="text-[11px] text-[#142620] font-medium leading-snug">
                       {workout.blocks.main}
                     </p>
                   </div>
 
-                  <div className="rounded-lg bg-[#F7F7FA] border border-[#E5E5EA] p-2.5">
+                  <div className="rounded-lg bg-[#F6FAF8] border border-[#DCE7E2] p-2.5">
                     <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase text-emerald-700 mb-1">
                       <ShieldAlert className="h-3 w-3" />
                       Desaquecimento
                     </span>
-                    <p className="text-[11px] text-[#242428] leading-snug">{workout.blocks.cooldown}</p>
+                    <p className="text-[11px] text-[#142620] leading-snug">{workout.blocks.cooldown}</p>
                   </div>
                 </div>
 
                 {workout.coachNotes && (
-                  <p className="text-[11px] text-[#6D6D78] bg-[#F7F7FA] rounded-lg px-3 py-2 border border-[#E5E5EA]">
-                    <strong className="text-[#242428]">Observação:</strong> {workout.coachNotes}
+                  <p className="text-[11px] text-[#556B63] bg-[#F6FAF8] rounded-lg px-3 py-2 border border-[#DCE7E2]">
+                    <strong className="text-[#142620]">Observação:</strong> {workout.coachNotes}
                   </p>
                 )}
               </div>

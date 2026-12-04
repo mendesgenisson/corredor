@@ -7,7 +7,7 @@ import { syncWorkoutTextWithZones } from '@/lib/vdot';
 import { AthleteView } from '@/components/athlete/AthleteView';
 import { CoachView } from '@/components/coach/CoachView';
 import { LoginScreen } from '@/components/auth/LoginScreen';
-import { Flame, Smartphone, Laptop, Users, Database, RefreshCw, Watch, CheckCircle2, LogOut, Loader2 } from 'lucide-react';
+import { Smartphone, Laptop, Users, Database, RefreshCw, Watch, CheckCircle2, LogOut, Loader2 } from 'lucide-react';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import { formatIsoDateLocal } from '@/lib/weekUtils';
 import { mergeGarminRunsIntoWorkouts } from '@/lib/garminSync';
@@ -577,8 +577,8 @@ export default function Home() {
 
   if (authState === 'checking') {
     return (
-      <div className="min-h-screen bg-[#F7F7FA] flex flex-col items-center justify-center gap-3 text-[#6D6D78]">
-        <Loader2 className="h-7 w-7 animate-spin text-[#FC4C02]" />
+      <div className="min-h-screen bg-[#F6FAF8] flex flex-col items-center justify-center gap-3 text-[#556B63]">
+        <Loader2 className="h-7 w-7 animate-spin text-[#059669]" />
         <span className="text-xs font-semibold">Verificando sessão...</span>
       </div>
     );
@@ -589,20 +589,22 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F7FA] text-[#242428] flex flex-col">
+    <div className="min-h-screen bg-[#F6FAF8] text-[#142620] flex flex-col">
       {/* Top Header Global - Estilo Strava */}
-      <header className="sticky top-0 z-40 border-b border-[#E5E5EA] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+      <header className="sticky top-0 z-40 border-b border-[#DCE7E2] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 h-14">
           {/* Logo */}
           <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FC4C02] text-white shadow-sm">
-              <Flame className="h-5 w-5 fill-white/20" />
-            </div>
+            <img
+              src="/icons/icon-192.png"
+              alt="PaceRun"
+              className="h-8 w-8 rounded-lg object-cover shadow-sm"
+            />
             <div className="flex items-baseline gap-2">
-              <span className="text-lg font-black tracking-tight text-[#242428]">
-                PACE<span className="text-[#FC4C02]">RUN</span>
+              <span className="text-lg font-black tracking-tight text-[#142620]">
+                PACE<span className="text-[#059669]">RUN</span>
               </span>
-              <span className="hidden sm:inline-block text-[11px] text-[#6D6D78] font-medium">
+              <span className="hidden sm:inline-block text-[11px] text-[#556B63] font-medium">
                 Assessoria Esportiva
               </span>
             </div>
@@ -611,15 +613,15 @@ export default function Home() {
           {/* Switcher de Visão (Atleta PWA vs Treinador) */}
           <div className="flex items-center gap-3 h-full">
             {role === 'athlete' && athletes.length > 1 && (
-              <div className="hidden sm:flex items-center gap-1.5 rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] px-2.5 py-1.5 text-xs">
-                <Users className="h-3.5 w-3.5 text-[#6D6D78]" />
+              <div className="hidden sm:flex items-center gap-1.5 rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] px-2.5 py-1.5 text-xs">
+                <Users className="h-3.5 w-3.5 text-[#556B63]" />
                 <select
                   value={selectedAthleteId}
                   onChange={(e) => setSelectedAthleteId(e.target.value)}
-                  className="bg-transparent text-xs font-semibold text-[#242428] focus:outline-none cursor-pointer"
+                  className="bg-transparent text-xs font-semibold text-[#142620] focus:outline-none cursor-pointer"
                 >
                   {athletes.map((a) => (
-                    <option key={a.id} value={a.id} className="bg-white text-[#242428]">
+                    <option key={a.id} value={a.id} className="bg-white text-[#142620]">
                       {a.name}
                     </option>
                   ))}
@@ -632,8 +634,8 @@ export default function Home() {
                 onClick={() => setRole('athlete')}
                 className={`flex items-center gap-1.5 h-full px-3 text-xs font-bold border-b-2 transition-colors ${
                   role === 'athlete'
-                    ? 'border-[#FC4C02] text-[#FC4C02]'
-                    : 'border-transparent text-[#6D6D78] hover:text-[#242428]'
+                    ? 'border-[#059669] text-[#059669]'
+                    : 'border-transparent text-[#556B63] hover:text-[#142620]'
                 }`}
               >
                 <Smartphone className="h-3.5 w-3.5" />
@@ -644,8 +646,8 @@ export default function Home() {
                 onClick={() => setRole('coach')}
                 className={`flex items-center gap-1.5 h-full px-3 text-xs font-bold border-b-2 transition-colors ${
                   role === 'coach'
-                    ? 'border-[#FC4C02] text-[#FC4C02]'
-                    : 'border-transparent text-[#6D6D78] hover:text-[#242428]'
+                    ? 'border-[#059669] text-[#059669]'
+                    : 'border-transparent text-[#556B63] hover:text-[#142620]'
                 }`}
               >
                 <Laptop className="h-3.5 w-3.5" />
@@ -658,7 +660,7 @@ export default function Home() {
                 type="button"
                 disabled={isSyncingGarmin}
                 onClick={() => void syncGarminActivities(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#FC4C02]/30 bg-[#FFF2EC] hover:bg-[#FC4C02] hover:text-white disabled:opacity-60 px-2.5 py-1.5 text-[11px] font-bold text-[#FC4C02] transition-all shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#059669]/30 bg-[#ECFDF5] hover:bg-[#059669] hover:text-white disabled:opacity-60 px-2.5 py-1.5 text-[11px] font-bold text-[#059669] transition-all shrink-0"
                 title="Buscar atividades recentes do Garmin (via Intervals.icu)"
               >
                 <Watch className={`h-3.5 w-3.5 ${isSyncingGarmin ? 'animate-spin' : ''}`} />
@@ -672,7 +674,7 @@ export default function Home() {
               <button
                 type="button"
                 onClick={() => void handleSignOut()}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 px-2.5 py-1.5 text-[11px] font-bold text-[#6D6D78] transition-colors shrink-0"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 px-2.5 py-1.5 text-[11px] font-bold text-[#556B63] transition-colors shrink-0"
                 title={userEmail ? `Sair (${userEmail})` : 'Sair'}
               >
                 <LogOut className="h-3.5 w-3.5" />
@@ -704,7 +706,7 @@ export default function Home() {
               onUpdateWorkout={handleUpdateWorkout}
             />
           ) : (
-            <div className="mx-auto max-w-md p-8 text-center text-sm text-[#6D6D78]">
+            <div className="mx-auto max-w-md p-8 text-center text-sm text-[#556B63]">
               Nenhum atleta cadastrado no momento.
             </div>
           )
@@ -722,11 +724,11 @@ export default function Home() {
       </main>
 
       {/* Footer discreto com status do banco */}
-      <footer className="border-t border-[#E5E5EA] bg-white py-4 px-4 text-xs text-[#6D6D78]">
+      <footer className="border-t border-[#DCE7E2] bg-white py-4 px-4 text-xs text-[#556B63]">
         <div className="mx-auto flex max-w-5xl flex-col sm:flex-row items-center justify-between gap-2">
           <span>PaceRun © 2026 • Assessoria de Corrida &amp; PWA</span>
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E5EA] bg-[#F7F7FA] px-2.5 py-1 text-[11px] font-semibold">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE7E2] bg-[#F6FAF8] px-2.5 py-1 text-[11px] font-semibold">
               <span
                 className={`h-2 w-2 rounded-full ${
                   dbStatus === 'connected'
@@ -738,7 +740,7 @@ export default function Home() {
                     : 'bg-slate-400'
                 }`}
               />
-              <Database className="h-3 w-3 text-[#6D6D78]" />
+              <Database className="h-3 w-3 text-[#556B63]" />
               {dbStatus === 'connected'
                 ? 'Supabase Conectado (nuvem)'
                 : dbStatus === 'connecting'
@@ -753,10 +755,10 @@ export default function Home() {
                 type="button"
                 disabled={isSyncingManual}
                 onClick={() => void syncWithSupabase(true)}
-                className="inline-flex items-center gap-1 rounded-full border border-[#E5E5EA] bg-white hover:border-[#FC4C02] hover:text-[#FC4C02] disabled:opacity-50 px-2.5 py-1 text-[11px] font-bold text-[#242428] transition-colors"
+                className="inline-flex items-center gap-1 rounded-full border border-[#DCE7E2] bg-white hover:border-[#059669] hover:text-[#059669] disabled:opacity-50 px-2.5 py-1 text-[11px] font-bold text-[#142620] transition-colors"
                 title="Forçar sincronização delta com a nuvem"
               >
-                <RefreshCw className={`h-3 w-3 ${isSyncingManual ? 'animate-spin text-[#FC4C02]' : ''}`} />
+                <RefreshCw className={`h-3 w-3 ${isSyncingManual ? 'animate-spin text-[#059669]' : ''}`} />
                 Sincronizar
               </button>
             )}

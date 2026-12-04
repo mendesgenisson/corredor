@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { getSupabaseClient } from '@/lib/supabase';
-import { Flame, Lock, Mail, Eye, EyeOff, Loader2, AlertCircle, ShieldCheck } from 'lucide-react';
+import { Lock, Mail, Eye, EyeOff, Loader2, AlertCircle, ShieldCheck } from 'lucide-react';
 
 export function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -51,39 +51,41 @@ export function LoginScreen() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F7FA] flex flex-col items-center justify-center px-4 py-8">
+    <div className="min-h-screen bg-[#F6FAF8] flex flex-col items-center justify-center px-4 py-8">
       <div className="w-full max-w-sm space-y-6">
         {/* Marca */}
         <div className="flex flex-col items-center text-center space-y-2">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#FC4C02] text-white shadow-md">
-            <Flame className="h-7 w-7 fill-white/20" />
-          </div>
+          <img
+            src="/icons/icon-192.png"
+            alt="PaceRun"
+            className="h-14 w-14 rounded-2xl object-cover shadow-md border border-[#DCE7E2]"
+          />
           <div>
-            <h1 className="text-2xl font-black tracking-tight text-[#242428]">
-              PACE<span className="text-[#FC4C02]">RUN</span>
+            <h1 className="text-2xl font-black tracking-tight text-[#142620]">
+              PACE<span className="text-[#059669]">RUN</span>
             </h1>
-            <p className="text-xs text-[#6D6D78] font-medium">
+            <p className="text-xs text-[#556B63] font-medium">
               Acesso Privado • Treinamento &amp; Garmin Sync
             </p>
           </div>
         </div>
 
         {/* Card de Login */}
-        <div className="rounded-xl border border-[#E5E5EA] bg-white p-6 shadow-[0_4px_16px_rgba(0,0,0,0.05)] space-y-4">
+        <div className="rounded-xl border border-[#DCE7E2] bg-white p-6 shadow-[0_4px_16px_rgba(0,0,0,0.05)] space-y-4">
           <div className="space-y-1">
-            <h2 className="text-base font-extrabold text-[#242428]">Entrar na sua conta</h2>
-            <p className="text-xs text-[#6D6D78]">
+            <h2 className="text-base font-extrabold text-[#142620]">Entrar na sua conta</h2>
+            <p className="text-xs text-[#556B63]">
               Use o e-mail e a senha cadastrados no Supabase Auth.
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3.5">
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#6D6D78] mb-1">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#556B63] mb-1">
                 E-mail
               </label>
               <div className="relative">
-                <Mail className="absolute left-3 top-2.5 h-4 w-4 text-[#6D6D78]" />
+                <Mail className="absolute left-3 top-2.5 h-4 w-4 text-[#556B63]" />
                 <input
                   type="email"
                   autoComplete="email"
@@ -91,17 +93,17 @@ export function LoginScreen() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="seu@email.com"
                   required
-                  className="w-full rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] pl-9 pr-3 py-2.5 text-xs text-[#242428] placeholder-[#6D6D78] focus:border-[#FC4C02] focus:bg-white focus:outline-none transition-colors"
+                  className="w-full rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] pl-9 pr-3 py-2.5 text-xs text-[#142620] placeholder-[#556B63] focus:border-[#059669] focus:bg-white focus:outline-none transition-colors"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#6D6D78] mb-1">
+              <label className="block text-[11px] font-bold uppercase tracking-wider text-[#556B63] mb-1">
                 Senha
               </label>
               <div className="relative">
-                <Lock className="absolute left-3 top-2.5 h-4 w-4 text-[#6D6D78]" />
+                <Lock className="absolute left-3 top-2.5 h-4 w-4 text-[#556B63]" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
@@ -109,12 +111,12 @@ export function LoginScreen() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   required
-                  className="w-full rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] pl-9 pr-10 py-2.5 text-xs text-[#242428] placeholder-[#6D6D78] focus:border-[#FC4C02] focus:bg-white focus:outline-none transition-colors"
+                  className="w-full rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] pl-9 pr-10 py-2.5 text-xs text-[#142620] placeholder-[#556B63] focus:border-[#059669] focus:bg-white focus:outline-none transition-colors"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-2.5 top-2 p-0.5 text-[#6D6D78] hover:text-[#242428]"
+                  className="absolute right-2.5 top-2 p-0.5 text-[#556B63] hover:text-[#142620]"
                   tabIndex={-1}
                 >
                   {showPassword ? (
@@ -136,7 +138,7 @@ export function LoginScreen() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#FC4C02] hover:bg-[#E34402] disabled:opacity-60 py-2.5 text-xs font-bold text-white shadow-sm active:scale-95 transition-all"
+              className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#059669] hover:bg-[#047857] disabled:opacity-60 py-2.5 text-xs font-bold text-white shadow-sm active:scale-95 transition-all"
             >
               {isLoading ? (
                 <>
@@ -150,7 +152,7 @@ export function LoginScreen() {
           </form>
         </div>
 
-        <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#6D6D78]">
+        <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#556B63]">
           <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
           <span>Sessão protegida via Supabase Auth + RLS</span>
         </div>

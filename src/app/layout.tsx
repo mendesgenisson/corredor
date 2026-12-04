@@ -23,13 +23,13 @@ export const metadata: Metadata = {
     title: "PaceRun",
   },
   icons: {
-    icon: "/icons/icon.svg",
+    icon: "/icons/icon-192.png",
     apple: "/icons/icon-192.png",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#FC4C02",
+  themeColor: "#064E3B",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -46,7 +46,7 @@ export default function RootLayout({
       lang="pt-BR"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#F7F7FA] text-[#242428] font-sans selection:bg-[#FC4C02] selection:text-white">
+      <body className="min-h-full flex flex-col bg-[#F6FAF8] text-[#142620] font-sans selection:bg-[#059669] selection:text-white">
         <div className="flex-1 flex flex-col">
           {children}
         </div>

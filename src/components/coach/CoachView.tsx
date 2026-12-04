@@ -66,9 +66,9 @@ export function CoachView({
       {/* Top Bar com Estatísticas Rápidas */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span className="text-[11px] font-bold text-[#FC4C02] uppercase tracking-wider">Painel do Treinador</span>
-          <h1 className="text-2xl font-black text-[#242428] tracking-tight">Gestão da Assessoria</h1>
-          <p className="text-xs text-[#6D6D78] mt-0.5">Acompanhamento de atletas e prescrição de planilhas</p>
+          <span className="text-[11px] font-bold text-[#059669] uppercase tracking-wider">Painel do Treinador</span>
+          <h1 className="text-2xl font-black text-[#142620] tracking-tight">Gestão da Assessoria</h1>
+          <p className="text-xs text-[#556B63] mt-0.5">Acompanhamento de atletas e prescrição de planilhas</p>
         </div>
 
         <button
@@ -77,7 +77,7 @@ export function CoachView({
             setPrescribeInitialDate(undefined);
             setIsPrescribeOpen(true);
           }}
-          className="flex items-center justify-center gap-2 rounded-lg bg-[#FC4C02] hover:bg-[#E34402] px-5 py-2.5 text-xs font-bold text-white shadow-sm active:scale-95 transition-all"
+          className="flex items-center justify-center gap-2 rounded-lg bg-[#059669] hover:bg-[#047857] px-5 py-2.5 text-xs font-bold text-white shadow-sm active:scale-95 transition-all"
         >
           <Plus className="h-4 w-4" />
           Prescrever Novo Treino
@@ -86,32 +86,32 @@ export function CoachView({
 
       {/* Cards de Métricas do Treinador */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="rounded-xl border border-[#E5E5EA] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
-          <div className="flex items-center justify-between text-[#6D6D78] mb-2">
+        <div className="rounded-xl border border-[#DCE7E2] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+          <div className="flex items-center justify-between text-[#556B63] mb-2">
             <span className="text-xs font-semibold">Atletas Ativos</span>
             <Users className="h-4 w-4 text-sky-600" />
           </div>
-          <span className="text-2xl font-black text-[#242428] tabular-nums">{totalAthletes}</span>
+          <span className="text-2xl font-black text-[#142620] tabular-nums">{totalAthletes}</span>
         </div>
 
-        <div className="rounded-xl border border-[#E5E5EA] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
-          <div className="flex items-center justify-between text-[#6D6D78] mb-2">
+        <div className="rounded-xl border border-[#DCE7E2] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+          <div className="flex items-center justify-between text-[#556B63] mb-2">
             <span className="text-xs font-semibold">Treinos Prescritos</span>
-            <Calendar className="h-4 w-4 text-[#FC4C02]" />
+            <Calendar className="h-4 w-4 text-[#059669]" />
           </div>
-          <span className="text-2xl font-black text-[#242428] tabular-nums">{workouts.length}</span>
+          <span className="text-2xl font-black text-[#142620] tabular-nums">{workouts.length}</span>
         </div>
 
-        <div className="rounded-xl border border-[#E5E5EA] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
-          <div className="flex items-center justify-between text-[#6D6D78] mb-2">
+        <div className="rounded-xl border border-[#DCE7E2] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+          <div className="flex items-center justify-between text-[#556B63] mb-2">
             <span className="text-xs font-semibold">Treinos Concluídos</span>
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
           </div>
-          <span className="text-2xl font-black text-[#242428] tabular-nums">{completedWorkouts}</span>
+          <span className="text-2xl font-black text-[#142620] tabular-nums">{completedWorkouts}</span>
         </div>
 
-        <div className="rounded-xl border border-[#E5E5EA] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
-          <div className="flex items-center justify-between text-[#6D6D78] mb-2">
+        <div className="rounded-xl border border-[#DCE7E2] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+          <div className="flex items-center justify-between text-[#556B63] mb-2">
             <span className="text-xs font-semibold">Alertas de Dor</span>
             <AlertTriangle className="h-4 w-4 text-rose-600" />
           </div>
@@ -128,21 +128,21 @@ export function CoachView({
       />
 
       {/* Lista de Atletas */}
-      <div className="rounded-xl border border-[#E5E5EA] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-4">
+      <div className="rounded-xl border border-[#DCE7E2] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <h2 className="text-base font-extrabold text-[#242428] flex items-center gap-2">
-            <Users className="h-4 w-4 text-[#FC4C02]" />
+          <h2 className="text-base font-extrabold text-[#142620] flex items-center gap-2">
+            <Users className="h-4 w-4 text-[#059669]" />
             Alunos Matriculados
           </h2>
 
           <div className="relative w-full sm:w-72">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#6D6D78]" />
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#556B63]" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Buscar atleta ou prova..."
-              className="w-full rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] pl-9 pr-3 py-2 text-xs text-[#242428] placeholder-[#6D6D78] focus:border-[#FC4C02] focus:bg-white focus:outline-none transition-colors"
+              className="w-full rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] pl-9 pr-3 py-2 text-xs text-[#142620] placeholder-[#556B63] focus:border-[#059669] focus:bg-white focus:outline-none transition-colors"
             />
           </div>
         </div>
@@ -155,7 +155,7 @@ export function CoachView({
             return (
               <div
                 key={a.id}
-                className="rounded-xl border border-[#E5E5EA] bg-white p-4 hover:border-[#FC4C02]/50 hover:shadow-md transition-all flex flex-col justify-between"
+                className="rounded-xl border border-[#DCE7E2] bg-white p-4 hover:border-[#059669]/50 hover:shadow-md transition-all flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
@@ -163,18 +163,18 @@ export function CoachView({
                       <img
                         src={a.avatarUrl}
                         alt={a.name}
-                        className="h-11 w-11 rounded-full object-cover ring-2 ring-[#FC4C02]/20"
+                        className="h-11 w-11 rounded-full object-cover ring-2 ring-[#059669]/20"
                       />
                       <div>
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <h3 className="text-sm font-bold text-[#242428]">{a.name}</h3>
+                          <h3 className="text-sm font-bold text-[#142620]">{a.name}</h3>
                           {a.athleteLevel && (
-                            <span className="rounded-full bg-[#FC4C02]/10 px-2 py-0.5 text-[10px] font-bold text-[#FC4C02]">
+                            <span className="rounded-full bg-[#059669]/10 px-2 py-0.5 text-[10px] font-bold text-[#059669]">
                               {a.athleteLevel}
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-[#6D6D78] font-mono">{a.phone}</p>
+                        <p className="text-[11px] text-[#556B63] font-mono">{a.phone}</p>
                       </div>
                     </div>
                     {hasPain && (
@@ -184,25 +184,25 @@ export function CoachView({
                     )}
                   </div>
 
-                  <div className="mt-3 rounded-lg bg-[#F7F7FA] border border-[#E5E5EA] p-2.5 space-y-2 text-xs">
-                    <div className="flex items-center gap-1.5 text-[#242428] font-medium">
-                      <Trophy className="h-3.5 w-3.5 text-[#FC4C02] shrink-0" />
+                  <div className="mt-3 rounded-lg bg-[#F6FAF8] border border-[#DCE7E2] p-2.5 space-y-2 text-xs">
+                    <div className="flex items-center gap-1.5 text-[#142620] font-medium">
+                      <Trophy className="h-3.5 w-3.5 text-[#059669] shrink-0" />
                       <span className="truncate">{a.targetRace}</span>
                     </div>
-                    <div className="grid grid-cols-3 divide-x divide-[#E5E5EA] text-center pt-1.5 border-t border-[#E5E5EA]">
+                    <div className="grid grid-cols-3 divide-x divide-[#DCE7E2] text-center pt-1.5 border-t border-[#DCE7E2]">
                       <div>
-                        <span className="text-[9px] uppercase font-semibold text-[#6D6D78] block">VDOT</span>
-                        <strong className="text-xs text-[#FC4C02] tabular-nums">{a.paceZones.vdot}</strong>
+                        <span className="text-[9px] uppercase font-semibold text-[#556B63] block">VDOT</span>
+                        <strong className="text-xs text-[#059669] tabular-nums">{a.paceZones.vdot}</strong>
                       </div>
                       <div>
-                        <span className="text-[9px] uppercase font-semibold text-[#6D6D78] block">Peso</span>
-                        <strong className="text-xs text-[#242428] tabular-nums">
+                        <span className="text-[9px] uppercase font-semibold text-[#556B63] block">Peso</span>
+                        <strong className="text-xs text-[#142620] tabular-nums">
                           {a.initialWeightKg !== undefined ? `${a.initialWeightKg}kg` : '--'}
                         </strong>
                       </div>
                       <div>
-                        <span className="text-[9px] uppercase font-semibold text-[#6D6D78] block">5k</span>
-                        <strong className="text-xs text-[#242428] font-mono">{a.personalRecords['5k'] || '--:--'}</strong>
+                        <span className="text-[9px] uppercase font-semibold text-[#556B63] block">5k</span>
+                        <strong className="text-xs text-[#142620] font-mono">{a.personalRecords['5k'] || '--:--'}</strong>
                       </div>
                     </div>
                   </div>
@@ -211,13 +211,13 @@ export function CoachView({
                 <div className="mt-3.5 flex gap-1.5">
                   <button
                     onClick={() => setSelectedAthleteIdForDetail(a.id)}
-                    className="flex-1 rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] py-2 px-2 text-[11px] font-bold text-[#242428] hover:bg-slate-200/70 transition-all text-center"
+                    className="flex-1 rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] py-2 px-2 text-[11px] font-bold text-[#142620] hover:bg-slate-200/70 transition-all text-center"
                   >
                     Ficha / Zonas
                   </button>
                   <button
                     onClick={() => setSelectedAthleteIdForWeek(a.id)}
-                    className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg border border-[#FC4C02]/30 bg-[#FFF2EC] py-2 px-2 text-[11px] font-bold text-[#FC4C02] hover:bg-[#FC4C02]/15 transition-all text-center"
+                    className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg border border-[#059669]/30 bg-[#ECFDF5] py-2 px-2 text-[11px] font-bold text-[#059669] hover:bg-[#059669]/15 transition-all text-center"
                     title="Ver o treino semanal do aluno"
                   >
                     <Calendar className="h-3.5 w-3.5 shrink-0" />
@@ -225,7 +225,7 @@ export function CoachView({
                   </button>
                   <button
                     onClick={() => handleOpenPrescribeForAthlete(a.id)}
-                    className="rounded-lg bg-[#FC4C02] hover:bg-[#E34402] px-2.5 py-2 text-white transition-all active:scale-95 shrink-0"
+                    className="rounded-lg bg-[#059669] hover:bg-[#047857] px-2.5 py-2 text-white transition-all active:scale-95 shrink-0"
                     title="Prescrever treino para este atleta"
                   >
                     <Plus className="h-4 w-4" />
@@ -238,15 +238,15 @@ export function CoachView({
       </div>
 
       {/* Feed Recente de Treinos Executados - Estilo Strava Feed */}
-      <div className="rounded-xl border border-[#E5E5EA] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-3">
-        <h2 className="text-base font-extrabold text-[#242428] flex items-center gap-2">
-          <Activity className="h-4 w-4 text-[#FC4C02]" />
+      <div className="rounded-xl border border-[#DCE7E2] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-3">
+        <h2 className="text-base font-extrabold text-[#142620] flex items-center gap-2">
+          <Activity className="h-4 w-4 text-[#059669]" />
           Feed de Atividades dos Alunos
         </h2>
 
         <div className="space-y-2.5">
           {workouts.filter((w) => w.status === 'completed' && w.log).length === 0 ? (
-            <p className="text-xs text-[#6D6D78] py-4 text-center">
+            <p className="text-xs text-[#556B63] py-4 text-center">
               Nenhuma atividade registrada pelos alunos nesta semana ainda.
             </p>
           ) : (
@@ -257,38 +257,38 @@ export function CoachView({
                 return (
                   <div
                     key={w.id}
-                    className="rounded-lg border border-[#E5E5EA] bg-[#F7F7FA] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3">
                       <img
                         src={athlete?.avatarUrl}
                         alt={athlete?.name}
-                        className="h-10 w-10 rounded-full object-cover ring-1 ring-[#E5E5EA]"
+                        className="h-10 w-10 rounded-full object-cover ring-1 ring-[#DCE7E2]"
                       />
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-[#242428]">{athlete?.name}</span>
-                          <span className="text-[10px] text-[#6D6D78]">• {w.scheduledDate}</span>
+                          <span className="text-xs font-bold text-[#142620]">{athlete?.name}</span>
+                          <span className="text-[10px] text-[#556B63]">• {w.scheduledDate}</span>
                         </div>
-                        <p className="text-xs text-[#FC4C02] font-bold">{w.title}</p>
+                        <p className="text-xs text-[#059669] font-bold">{w.title}</p>
                         {w.log?.athleteFeedback && (
-                          <p className="text-xs text-[#6D6D78] italic mt-0.5">"{w.log.athleteFeedback}"</p>
+                          <p className="text-xs text-[#556B63] italic mt-0.5">"{w.log.athleteFeedback}"</p>
                         )}
                       </div>
                     </div>
 
-                    <div className="flex items-center divide-x divide-[#E5E5EA] bg-white rounded-lg border border-[#E5E5EA] px-3 py-1.5 text-center">
+                    <div className="flex items-center divide-x divide-[#DCE7E2] bg-white rounded-lg border border-[#DCE7E2] px-3 py-1.5 text-center">
                       <div className="pr-3">
-                        <span className="text-[9px] uppercase text-[#6D6D78] block font-semibold">Distância</span>
-                        <span className="text-xs font-black text-[#242428] tabular-nums">{w.log?.distanceKm} km</span>
+                        <span className="text-[9px] uppercase text-[#556B63] block font-semibold">Distância</span>
+                        <span className="text-xs font-black text-[#142620] tabular-nums">{w.log?.distanceKm} km</span>
                       </div>
                       <div className="px-3">
-                        <span className="text-[9px] uppercase text-[#6D6D78] block font-semibold">Pace</span>
-                        <span className="text-xs font-black text-[#FC4C02] tabular-nums">{w.log?.avgPace}</span>
+                        <span className="text-[9px] uppercase text-[#556B63] block font-semibold">Pace</span>
+                        <span className="text-xs font-black text-[#059669] tabular-nums">{w.log?.avgPace}</span>
                       </div>
                       <div className="pl-3">
-                        <span className="text-[9px] uppercase text-[#6D6D78] block font-semibold">RPE</span>
-                        <span className="text-xs font-black text-[#242428] tabular-nums">{w.log?.rpeEffort}/10</span>
+                        <span className="text-[9px] uppercase text-[#556B63] block font-semibold">RPE</span>
+                        <span className="text-xs font-black text-[#142620] tabular-nums">{w.log?.rpeEffort}/10</span>
                       </div>
                     </div>
                   </div>
