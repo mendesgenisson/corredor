@@ -1,5 +1,5 @@
 // PaceRun Service Worker - Cache de Treinos e Recursos Offline
-const CACHE_NAME = 'pacerun-cache-v2';
+const CACHE_NAME = 'pacerun-cache-v3';
 const isLocalhost =
   self.location.hostname === 'localhost' ||
   self.location.hostname === '127.0.0.1';
@@ -41,6 +41,11 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (isLocalhost || event.request.method !== 'GET') {
+    return;
+  }
+
+  const requestUrl = new URL(event.request.url);
+  if (requestUrl.origin !== self.location.origin || requestUrl.pathname.startsWith('/api/')) {
     return;
   }
 
