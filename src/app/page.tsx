@@ -1,16 +1,23 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { UserRole, AthleteProfile, Workout, PaceZones, StravaActivity } from '@/types';
 import { MOCK_ATHLETES, MOCK_WORKOUTS } from '@/lib/mockData';
 import { syncWorkoutTextWithZones } from '@/lib/vdot';
 import { AthleteView } from '@/components/athlete/AthleteView';
 import { CoachView } from '@/components/coach/CoachView';
 import { LoginScreen } from '@/components/auth/LoginScreen';
-import { Smartphone, Laptop, Users, Database, RefreshCw, Watch, CheckCircle2, LogOut, Loader2 } from 'lucide-react';
+import { BiometricLockScreen } from '@/components/auth/BiometricLockScreen';
+import { Smartphone, Laptop, Users, Database, RefreshCw, Watch, CheckCircle2, LogOut, Loader2, Fingerprint } from 'lucide-react';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import { formatIsoDateLocal } from '@/lib/weekUtils';
 import { mergeGarminRunsIntoWorkouts } from '@/lib/garminSync';
+import {
+  disableBiometricLock,
+  isBiometricEnabled,
+  isBiometricSupported,
+  registerBiometricLock,
+} from '@/lib/biometricLock';
 import {
   deleteAthleteInSupabase,
   replaceAthletePendingWorkoutsInSupabase,
@@ -28,6 +35,7 @@ const STORAGE_KEY_SYNC_CHECKED_AT = 'pacerun_sync_checked_at_v2';
 const STORAGE_KEY_GARMIN_SYNC_AT = 'pacerun_garmin_sync_at_v2';
 const SYNC_COOLDOWN_MS = 60_000;
 const GARMIN_SYNC_COOLDOWN_MS = 5 * 60 * 1000;
+const BIOMETRIC_IDLE_LOCK_MS = 2 * 60 * 1000;
 
 type DbStatus = 'local' | 'connecting' | 'connected' | 'error';
 type AuthState = 'checking' | 'unauthenticated' | 'authenticated';
@@ -45,49 +53,103 @@ export default function Home() {
   const [isSyncingManual, setIsSyncingManual] = useState(false);
   const [isSyncingGarmin, setIsSyncingGarmin] = useState(false);
   const [garminSyncNotice, setGarminSyncNotice] = useState<string | null>(null);
+  const [biometricSupported, setBiometricSupported] = useState(false);
+  const [biometricEnabled, setBiometricEnabled] = useState(false);
+  const [isBiometricLocked, setIsBiometricLocked] = useState(false);
+  const [isTogglingBiometric, setIsTogglingBiometric] = useState(false);
+  const hiddenAtRef = useRef<number | null>(null);
 
   useEffect(() => {
+    let active = true;
+    const enabled = isBiometricEnabled();
+    setBiometricEnabled(enabled);
+
+    void isBiometricSupported().then((supported) => {
+      if (active) setBiometricSupported(supported);
+    });
+
     const supabase = getSupabaseClient();
     if (!supabase) {
+      if (enabled) setIsBiometricLocked(true);
       setAuthState('authenticated');
-      return;
+      return () => {
+        active = false;
+      };
     }
 
-    let mounted = true;
-
     supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
+      if (!active) return;
       if (data.session) {
         setUserEmail(data.session.user?.email || null);
+        if (isBiometricEnabled()) {
+          setIsBiometricLocked(true);
+        }
         setAuthState('authenticated');
       } else {
         setUserEmail(null);
+        setIsBiometricLocked(false);
         setAuthState('unauthenticated');
       }
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!mounted) return;
+      if (!active) return;
       if (session) {
         setUserEmail(session.user?.email || null);
         setAuthState('authenticated');
       } else {
         setUserEmail(null);
+        setIsBiometricLocked(false);
         setAuthState('unauthenticated');
       }
     });
 
     return () => {
-      mounted = false;
+      active = false;
       listener.subscription.unsubscribe();
     };
   }, []);
 
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAtRef.current = Date.now();
+        return;
+      }
+      if (document.visibilityState === 'visible') {
+        const hiddenAt = hiddenAtRef.current;
+        hiddenAtRef.current = null;
+        if (
+          hiddenAt !== null &&
+          authState === 'authenticated' &&
+          biometricEnabled &&
+          Date.now() - hiddenAt >= BIOMETRIC_IDLE_LOCK_MS
+        ) {
+          setIsBiometricLocked(true);
+        }
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [authState, biometricEnabled]);
+
   const handleSignOut = async () => {
+    setIsBiometricLocked(false);
     const supabase = getSupabaseClient();
     if (supabase) {
       await supabase.auth.signOut();
     }
+  };
+
+  const handleBiometricFallback = async () => {
+    disableBiometricLock();
+    setBiometricEnabled(false);
+    setIsBiometricLocked(false);
+    await handleSignOut();
   };
 
   const markCheckedNow = () => {
@@ -575,6 +637,29 @@ export default function Home() {
     markCheckedNow();
   };
 
+  const handleToggleBiometric = async () => {
+    if (biometricEnabled) {
+      disableBiometricLock();
+      setBiometricEnabled(false);
+      setIsBiometricLocked(false);
+      showNotice('Bloqueio por biometria desativado neste aparelho.');
+      return;
+    }
+
+    setIsTogglingBiometric(true);
+    try {
+      const result = await registerBiometricLock(userEmail);
+      if (result.ok) {
+        setBiometricEnabled(true);
+        showNotice('Biometria ativada! Ao reabrir o app no celular, sua digital será solicitada.');
+      } else {
+        showNotice(result.error || 'Não foi possível ativar a biometria neste aparelho.');
+      }
+    } finally {
+      setIsTogglingBiometric(false);
+    }
+  };
+
   if (authState === 'checking') {
     return (
       <div className="min-h-screen bg-[#F6FAF8] flex flex-col items-center justify-center gap-3 text-[#556B63]">
@@ -586,6 +671,16 @@ export default function Home() {
 
   if (authState === 'unauthenticated') {
     return <LoginScreen />;
+  }
+
+  if (authState === 'authenticated' && isBiometricLocked) {
+    return (
+      <BiometricLockScreen
+        userEmail={userEmail}
+        onUnlocked={() => setIsBiometricLocked(false)}
+        onFallbackToPassword={() => void handleBiometricFallback()}
+      />
+    );
   }
 
   return (
@@ -670,6 +765,29 @@ export default function Home() {
               </button>
             )}
 
+            {biometricSupported && (
+              <button
+                type="button"
+                disabled={isTogglingBiometric}
+                onClick={() => void handleToggleBiometric()}
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition-colors shrink-0 disabled:opacity-60 ${
+                  biometricEnabled
+                    ? 'border-[#059669]/40 bg-[#ECFDF5] text-[#059669] hover:bg-[#059669] hover:text-white'
+                    : 'border-[#DCE7E2] bg-[#F6FAF8] text-[#556B63] hover:border-[#059669]/40 hover:text-[#059669]'
+                }`}
+                title={
+                  biometricEnabled
+                    ? 'Biometria ativa neste aparelho (clique para desativar)'
+                    : 'Ativar desbloqueio por digital neste aparelho'
+                }
+              >
+                <Fingerprint className={`h-3.5 w-3.5 ${isTogglingBiometric ? 'animate-pulse' : ''}`} />
+                <span className="hidden md:inline">
+                  {biometricEnabled ? 'Biometria On' : 'Biometria'}
+                </span>
+              </button>
+            )}
+
             {isSupabaseConfigured() && (
               <button
                 type="button"
@@ -749,6 +867,29 @@ export default function Home() {
                 ? 'Erro ao conectar Supabase (usando cache local)'
                 : 'Modo Local (sem banco na nuvem)'}
             </span>
+
+            {biometricSupported && (
+              <button
+                type="button"
+                disabled={isTogglingBiometric}
+                onClick={() => void handleToggleBiometric()}
+                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition-colors shrink-0 disabled:opacity-60 ${
+                  biometricEnabled
+                    ? 'border-[#059669]/40 bg-[#ECFDF5] text-[#059669] hover:bg-[#059669] hover:text-white'
+                    : 'border-[#DCE7E2] bg-[#F6FAF8] text-[#556B63] hover:border-[#059669]/40 hover:text-[#059669]'
+                }`}
+                title={
+                  biometricEnabled
+                    ? 'Biometria ativa neste aparelho (clique para desativar)'
+                    : 'Ativar desbloqueio por digital neste aparelho'
+                }
+              >
+                <Fingerprint className={`h-3.5 w-3.5 ${isTogglingBiometric ? 'animate-pulse' : ''}`} />
+                <span className="hidden md:inline">
+                  {biometricEnabled ? 'Biometria On' : 'Biometria'}
+                </span>
+              </button>
+            )}
 
             {isSupabaseConfigured() && (
               <button
