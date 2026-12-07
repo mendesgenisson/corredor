@@ -63,6 +63,28 @@ export default function Home() {
   const [isTogglingBiometric, setIsTogglingBiometric] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const hiddenAtRef = useRef<number | null>(null);
+  const coachHistoryPushedRef = useRef(false);
+
+  // Botão "Voltar" do Android no Painel Treinador volta para Visão Atleta
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (role === 'coach' && !coachHistoryPushedRef.current) {
+      window.history.pushState({ pacerunRole: 'coach' }, '');
+      coachHistoryPushedRef.current = true;
+    }
+
+    const handlePopState = () => {
+      if (role === 'coach') {
+        coachHistoryPushedRef.current = false;
+        setRole('athlete');
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [role]);
 
   useEffect(() => {
     let active = true;

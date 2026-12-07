@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AthleteProfile, Workout, WorkoutLog } from '@/types';
 import { 
   Flame, 
@@ -51,6 +51,28 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkou
   const [isSendingToGarmin, setIsSendingToGarmin] = useState(false);
   const [isImportingGarmin, setIsImportingGarmin] = useState(false);
   const [garminCardMsg, setGarminCardMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const planHistoryPushedRef = useRef(false);
+
+  // Botão "Voltar" do Android na aba Planilha retorna para Início em vez de fechar o app
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (activeBottomTab === 'plan' && !planHistoryPushedRef.current) {
+      window.history.pushState({ pacerunTab: 'plan' }, '');
+      planHistoryPushedRef.current = true;
+    }
+
+    const handlePopState = () => {
+      if (activeBottomTab === 'plan' && !runnerWorkout && !editingWorkout) {
+        planHistoryPushedRef.current = false;
+        setActiveBottomTab('feed');
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [activeBottomTab, runnerWorkout, editingWorkout]);
 
   const todayIso = formatIsoDateLocal(new Date());
   const athleteWorkouts = workouts.filter((w) => w.athleteId === athlete.id);

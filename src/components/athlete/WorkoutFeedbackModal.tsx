@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Workout, WorkoutLog } from '@/types';
 import { X, CheckCircle2, AlertTriangle, Flame, Clock, Navigation } from 'lucide-react';
 
@@ -24,6 +24,40 @@ export function WorkoutFeedbackModal({ workout, onClose, onSave }: WorkoutFeedba
   );
   const [painLocation, setPainLocation] = useState<string>(existingLog?.painLocation ?? '');
   const [feedback, setFeedback] = useState<string>(existingLog?.athleteFeedback ?? '');
+  const historyPushedRef = useRef(false);
+  const ignoreNextPopRef = useRef(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (!historyPushedRef.current) {
+      window.history.pushState({ pacerunOverlay: 'feedback' }, '');
+      historyPushedRef.current = true;
+    }
+
+    const handlePopState = () => {
+      if (ignoreNextPopRef.current) {
+        ignoreNextPopRef.current = false;
+        return;
+      }
+      if (!historyPushedRef.current) return;
+      historyPushedRef.current = false;
+      onClose();
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [onClose]);
+
+  const handleCloseClean = () => {
+    if (historyPushedRef.current && typeof window !== 'undefined') {
+      historyPushedRef.current = false;
+      ignoreNextPopRef.current = true;
+      window.history.back();
+    }
+    onClose();
+  };
 
   const dist = parseFloat(distanceKm.replace(',', '.'));
   const dur = parseFloat(durationMinutes.replace(',', '.'));
@@ -69,6 +103,11 @@ export function WorkoutFeedbackModal({ workout, onClose, onSave }: WorkoutFeedba
       painLocation: painLevel !== 'none' ? painLocation : undefined,
       athleteFeedback: feedback,
     };
+    if (historyPushedRef.current && typeof window !== 'undefined') {
+      historyPushedRef.current = false;
+      ignoreNextPopRef.current = true;
+      window.history.back();
+    }
     onSave(newLog);
   };
 
@@ -81,7 +120,8 @@ export function WorkoutFeedbackModal({ workout, onClose, onSave }: WorkoutFeedba
             <h3 className="text-lg font-extrabold text-[#142620]">{workout.title}</h3>
           </div>
           <button
-            onClick={onClose}
+            type="button"
+            onClick={handleCloseClean}
             className="rounded-lg p-1.5 text-[#556B63] hover:bg-[#F6FAF8] hover:text-[#142620] transition-colors"
           >
             <X className="h-5 w-5" />
@@ -225,7 +265,7 @@ export function WorkoutFeedbackModal({ workout, onClose, onSave }: WorkoutFeedba
           <div className="flex gap-2 pt-2">
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleCloseClean}
               className="flex-1 rounded-lg border border-[#DCE7E2] bg-white py-3 text-xs font-bold text-[#556B63] hover:bg-[#F6FAF8] hover:text-[#142620] transition-all"
             >
               Cancelar

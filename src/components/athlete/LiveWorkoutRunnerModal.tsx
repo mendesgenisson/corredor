@@ -123,6 +123,10 @@ export function LiveWorkoutRunnerModal({
   const lastAnnouncedKmRef = useRef(0);
   const elapsedRef = useRef(0);
   elapsedRef.current = elapsedSeconds;
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  const historyPushedRef = useRef(false);
+  const ignoreNextPopRef = useRef(false);
 
   const speak = useCallback(
     (text: string) => {
@@ -379,6 +383,59 @@ export function LiveWorkoutRunnerModal({
     speak('Treino finalizado. Confira e salve seu resultado.');
   };
 
+  const cleanupHistoryAndClose = useCallback(() => {
+    stopGpsWatch();
+    void releaseWakeLock();
+    if (historyPushedRef.current && typeof window !== 'undefined') {
+      historyPushedRef.current = false;
+      ignoreNextPopRef.current = true;
+      window.history.back();
+    }
+    onClose();
+  }, [onClose, releaseWakeLock, stopGpsWatch]);
+
+  // Intercepta o botão "Voltar" do Android para fechar o modo corrida em vez de sair do app
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (!historyPushedRef.current) {
+      window.history.pushState({ pacerunOverlay: 'runner' }, '');
+      historyPushedRef.current = true;
+    }
+
+    const handlePopState = () => {
+      if (ignoreNextPopRef.current) {
+        ignoreNextPopRef.current = false;
+        return;
+      }
+      if (!historyPushedRef.current) return;
+
+      const currentPhase = phaseRef.current;
+      if (currentPhase === 'review') {
+        setPhase('paused');
+        window.history.pushState({ pacerunOverlay: 'runner' }, '');
+        return;
+      }
+
+      if (currentPhase === 'running' || currentPhase === 'paused') {
+        const ok = window.confirm('Deseja cancelar o treino em andamento sem salvar?');
+        if (!ok) {
+          window.history.pushState({ pacerunOverlay: 'runner' }, '');
+          return;
+        }
+      }
+
+      historyPushedRef.current = false;
+      stopGpsWatch();
+      void releaseWakeLock();
+      onClose();
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [onClose, releaseWakeLock, stopGpsWatch]);
+
   const handleConfirmSave = (e: React.FormEvent) => {
     e.preventDefault();
     const finalDist = Math.max(0, Number(manualDistanceKm.replace(',', '.')) || 0);
@@ -408,6 +465,11 @@ export function LiveWorkoutRunnerModal({
         `Treino executado ao vivo no PaceRun (${formatClock(Math.round(finalSeconds))}).`,
     };
 
+    if (historyPushedRef.current && typeof window !== 'undefined') {
+      historyPushedRef.current = false;
+      ignoreNextPopRef.current = true;
+      window.history.back();
+    }
     onComplete(log);
   };
 
@@ -416,9 +478,7 @@ export function LiveWorkoutRunnerModal({
       const ok = window.confirm('Deseja cancelar o treino em andamento sem salvar?');
       if (!ok) return;
     }
-    stopGpsWatch();
-    void releaseWakeLock();
-    onClose();
+    cleanupHistoryAndClose();
   };
 
   return (
