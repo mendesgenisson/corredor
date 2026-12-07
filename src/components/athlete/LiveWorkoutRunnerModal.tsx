@@ -16,6 +16,8 @@ import {
   Zap,
   Wind,
   Timer,
+  AlertTriangle,
+  RefreshCw,
 } from 'lucide-react';
 
 interface LiveWorkoutRunnerModalProps {
@@ -101,6 +103,8 @@ export function LiveWorkoutRunnerModal({
   const [distanceMeters, setDistanceMeters] = useState(0);
   const [gpsStatus, setGpsStatus] = useState<'idle' | 'searching' | 'locked' | 'unavailable'>('idle');
   const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
+  const [isCheckingGps, setIsCheckingGps] = useState(false);
+  const [gpsPrompt, setGpsPrompt] = useState<{ title: string; message: string } | null>(null);
   const [currentStepIdx, setCurrentStepIdx] = useState(0);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
 
@@ -256,9 +260,57 @@ export function LiveWorkoutRunnerModal({
   const avgPaceText = formatPaceFromTotals(distanceKm, elapsedSeconds);
   const currentStep = steps[currentStepIdx] || steps[0];
 
-  const handleStart = () => {
+  const startWorkoutNow = useCallback(() => {
+    setGpsPrompt(null);
     setPhase('running');
     speak(`Iniciando treino. ${currentStep.label}.`);
+  }, [currentStep.label, speak]);
+
+  const handleStart = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setGpsStatus('unavailable');
+      setGpsPrompt({
+        title: 'GPS indisponível neste aparelho',
+        message:
+          'Este navegador não oferece suporte a GPS. Você pode continuar no modo cronômetro e informar a distância ao finalizar.',
+      });
+      return;
+    }
+
+    setIsCheckingGps(true);
+    setGpsStatus('searching');
+    setGpsPrompt(null);
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setIsCheckingGps(false);
+        setGpsAccuracy(Math.round(pos.coords.accuracy));
+        setGpsStatus('locked');
+        startWorkoutNow();
+      },
+      (err) => {
+        setIsCheckingGps(false);
+        setGpsStatus('unavailable');
+        if (err.code === 1) {
+          setGpsPrompt({
+            title: 'Permissão de GPS desativada',
+            message:
+              'Para medir sua distância e ritmo em tempo real, ative a permissão de Localização para o PaceRun (ou ligue o GPS na barra rápida do celular) e toque em "Ativar GPS / Tentar Novamente".',
+          });
+        } else {
+          setGpsPrompt({
+            title: 'GPS do celular desativado ou sem sinal',
+            message:
+              'Não foi possível obter sinal de GPS. Arraste a barra superior do seu Samsung para ativar "Local" (GPS) e toque em "Ativar GPS / Tentar Novamente", ou continue apenas com cronômetro.',
+          });
+        }
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 6000,
+        maximumAge: 5000,
+      }
+    );
   };
 
   const handlePauseToggle = () => {
@@ -485,16 +537,61 @@ export function LiveWorkoutRunnerModal({
             )}
           </div>
 
+          {/* Aviso se o GPS estiver desativado ao iniciar */}
+          {gpsPrompt && phase === 'ready' && (
+            <div className="rounded-xl border border-amber-300/60 bg-amber-50 text-[#142620] p-4 space-y-3 shadow-lg">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <h4 className="text-xs font-extrabold text-amber-900">
+                    {gpsPrompt.title}
+                  </h4>
+                  <p className="text-[11px] text-amber-900/90 leading-relaxed">
+                    {gpsPrompt.message}
+                  </p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={isCheckingGps}
+                  onClick={handleStart}
+                  className="flex items-center justify-center gap-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] disabled:opacity-60 py-2.5 px-3 text-xs font-extrabold text-white transition-colors"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${isCheckingGps ? 'animate-spin' : ''}`} />
+                  Ativar GPS / Tentar Novamente
+                </button>
+                <button
+                  type="button"
+                  onClick={startWorkoutNow}
+                  className="flex items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-white hover:bg-amber-100/70 py-2.5 px-3 text-xs font-bold text-amber-900 transition-colors"
+                >
+                  Continuar sem GPS
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Controles de Execução */}
           <div className="space-y-2.5 pb-4">
             {phase === 'ready' ? (
               <button
                 type="button"
+                disabled={isCheckingGps}
                 onClick={handleStart}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#10B981] hover:bg-[#059669] py-4 text-base font-black text-white shadow-lg transition-all active:scale-[0.99]"
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-70 py-4 text-base font-black text-white shadow-lg transition-all active:scale-[0.99]"
               >
-                <Play className="h-5 w-5 fill-white" />
-                INICIAR TREINO AGORA
+                {isCheckingGps ? (
+                  <>
+                    <RefreshCw className="h-5 w-5 animate-spin" />
+                    VERIFICANDO GPS...
+                  </>
+                ) : (
+                  <>
+                    <Play className="h-5 w-5 fill-white" />
+                    INICIAR TREINO AGORA
+                  </>
+                )}
               </button>
             ) : (
               <div className="grid grid-cols-2 gap-3">

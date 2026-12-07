@@ -353,6 +353,18 @@ export async function upsertWorkoutInSupabase(workout: Workout): Promise<boolean
   return upsertWorkoutsInSupabase([workout]);
 }
 
+export async function deleteWorkoutInSupabase(workoutId: string): Promise<boolean> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return false;
+
+  const { error } = await supabase.from('workouts').delete().eq('id', workoutId);
+  if (error) {
+    console.warn('Erro ao excluir treino no Supabase:', error.message);
+    return false;
+  }
+  return true;
+}
+
 export async function replaceAthletePendingWorkoutsInSupabase(
   athleteId: string,
   newWorkouts: Workout[]

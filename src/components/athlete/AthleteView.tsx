@@ -17,7 +17,8 @@ import {
   Play,
   Watch,
   RefreshCw,
-  XCircle
+  XCircle,
+  Trash2
 } from 'lucide-react';
 import { WorkoutFeedbackModal } from './WorkoutFeedbackModal';
 import { HealthSyncCard } from './HealthSyncCard';
@@ -32,10 +33,11 @@ interface AthleteViewProps {
   athlete: AthleteProfile;
   workouts: Workout[];
   onUpdateWorkout: (workout: Workout) => void;
+  onDeleteWorkout?: (workoutId: string) => void;
   onSyncActivities?: () => Promise<void> | void;
 }
 
-export function AthleteView({ athlete, workouts, onUpdateWorkout, onSyncActivities }: AthleteViewProps) {
+export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkout, onSyncActivities }: AthleteViewProps) {
   const [weekOffset, setWeekOffset] = useState<number>(0);
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -149,6 +151,29 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onSyncActiviti
     onUpdateWorkout(updated);
     setIsModalOpen(false);
     setRunnerWorkout(null);
+  };
+
+  const handleDeleteCompletedWorkout = () => {
+    if (!currentWorkout) return;
+    const isAdHocRun =
+      currentWorkout.id.startsWith('wk-free-') || currentWorkout.id.startsWith('wk-garmin-');
+
+    const msg = isAdHocRun
+      ? `Excluir permanentemente a atividade "${currentWorkout.title}"?`
+      : `Excluir o registro realizado de "${currentWorkout.title}"? A prescrição da planilha será mantida como pendente.`;
+
+    if (!window.confirm(msg)) return;
+
+    if (isAdHocRun && onDeleteWorkout) {
+      onDeleteWorkout(currentWorkout.id);
+    } else {
+      const { log: _removedLog, ...rest } = currentWorkout;
+      void _removedLog;
+      onUpdateWorkout({
+        ...rest,
+        status: 'pending',
+      });
+    }
   };
 
   const handleStartFreeRun = () => {
@@ -656,14 +681,24 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onSyncActiviti
                 </>
               ) : (
                 <div className="space-y-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsModalOpen(true)}
-                    className="w-full flex items-center justify-center gap-2 rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] py-3 text-xs font-bold text-[#142620] hover:bg-slate-200/70 transition-all active:scale-[0.99]"
-                  >
-                    <CheckCircle2 className="h-4 w-4 text-[#059669]" />
-                    Editar Dados do Treino
-                  </button>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsModalOpen(true)}
+                      className="flex items-center justify-center gap-1.5 rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] py-2.5 px-3 text-xs font-bold text-[#142620] hover:bg-slate-200/70 transition-all active:scale-[0.99]"
+                    >
+                      <CheckCircle2 className="h-4 w-4 text-[#059669]" />
+                      Editar Dados
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDeleteCompletedWorkout}
+                      className="flex items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 py-2.5 px-3 text-xs font-bold text-rose-700 hover:bg-rose-600 hover:text-white transition-all active:scale-[0.99]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Excluir Realizado
+                    </button>
+                  </div>
                   <button
                     type="button"
                     onClick={handleStartFreeRun}

@@ -23,6 +23,7 @@ import {
 } from '@/lib/biometricLock';
 import {
   deleteAthleteInSupabase,
+  deleteWorkoutInSupabase,
   replaceAthletePendingWorkoutsInSupabase,
   syncAllFromSupabaseDelta,
   upsertAthleteInSupabase,
@@ -441,6 +442,22 @@ export default function Home() {
       return next;
     });
     void upsertWorkoutInSupabase(updated);
+    markCheckedNow();
+  };
+
+  const handleDeleteWorkout = (workoutId: string) => {
+    setWorkouts((prev) => {
+      const next = prev.filter((w) => w.id !== workoutId);
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(STORAGE_KEY_WORKOUTS, JSON.stringify(next));
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      return next;
+    });
+    void deleteWorkoutInSupabase(workoutId);
     markCheckedNow();
   };
 
@@ -870,6 +887,7 @@ export default function Home() {
               athlete={currentAthlete}
               workouts={workouts}
               onUpdateWorkout={handleUpdateWorkout}
+              onDeleteWorkout={handleDeleteWorkout}
               onSyncActivities={() => syncGarminActivities(true)}
             />
           ) : (
