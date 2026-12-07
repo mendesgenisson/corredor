@@ -8,7 +8,8 @@ import { AthleteView } from '@/components/athlete/AthleteView';
 import { CoachView } from '@/components/coach/CoachView';
 import { LoginScreen } from '@/components/auth/LoginScreen';
 import { BiometricLockScreen } from '@/components/auth/BiometricLockScreen';
-import { Smartphone, Laptop, Users, Database, RefreshCw, Watch, CheckCircle2, LogOut, Loader2, Fingerprint, Menu, X } from 'lucide-react';
+import { HealthSyncCard } from '@/components/athlete/HealthSyncCard';
+import { Smartphone, Laptop, Users, Database, RefreshCw, Watch, CheckCircle2, LogOut, Loader2, Fingerprint, Menu, X, HeartPulse } from 'lucide-react';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import { formatIsoDateLocal } from '@/lib/weekUtils';
 import { mergeGarminRunsIntoWorkouts } from '@/lib/garminSync';
@@ -62,8 +63,31 @@ export default function Home() {
   const [isBiometricLocked, setIsBiometricLocked] = useState(false);
   const [isTogglingBiometric, setIsTogglingBiometric] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isHealthModalOpen, setIsHealthModalOpen] = useState(false);
   const hiddenAtRef = useRef<number | null>(null);
   const coachHistoryPushedRef = useRef(false);
+  const healthHistoryPushedRef = useRef(false);
+
+  // Botão "Voltar" do Android no modal Saúde & Wearables fecha o modal
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (isHealthModalOpen && !healthHistoryPushedRef.current) {
+      window.history.pushState({ pacerunOverlay: 'health' }, '');
+      healthHistoryPushedRef.current = true;
+    }
+
+    const handlePopState = () => {
+      if (isHealthModalOpen) {
+        healthHistoryPushedRef.current = false;
+        setIsHealthModalOpen(false);
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+  }, [isHealthModalOpen]);
 
   // Botão "Voltar" do Android no Painel Treinador volta para Visão Atleta
   useEffect(() => {
@@ -875,6 +899,25 @@ export default function Home() {
                   Sincronização &amp; Configurações
                 </span>
 
+                {currentAthlete && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMenuOpen(false);
+                      setIsHealthModalOpen(true);
+                    }}
+                    className="w-full flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-bold text-[#142620] hover:bg-[#F6FAF8] transition-colors"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <HeartPulse className="h-4 w-4 text-[#059669]" />
+                      Saúde &amp; Wearables
+                    </span>
+                    <span className="rounded-full bg-[#F6FAF8] border border-[#DCE7E2] px-2 py-0.5 text-[10px] font-semibold text-[#556B63]">
+                      Health
+                    </span>
+                  </button>
+                )}
+
                 {currentAthlete?.intervalsApiKey && (
                   <button
                     type="button"
@@ -1001,6 +1044,34 @@ export default function Home() {
           />
         )}
       </main>
+
+      {/* Modal Saúde & Wearables (aberto pelo menu ☰) */}
+      {isHealthModalOpen && currentAthlete && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-3 sm:p-4 backdrop-blur-xs"
+          onClick={() => setIsHealthModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-md space-y-2"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setIsHealthModalOpen(false)}
+                className="inline-flex items-center gap-1 rounded-full bg-white/95 border border-[#DCE7E2] px-3 py-1 text-xs font-bold text-[#142620] shadow-sm hover:text-[#059669]"
+              >
+                <X className="h-3.5 w-3.5" />
+                Fechar
+              </button>
+            </div>
+            <HealthSyncCard
+              athlete={currentAthlete}
+              onSyncActivities={() => syncGarminActivities(true)}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Footer discreto com status do banco */}
       <footer

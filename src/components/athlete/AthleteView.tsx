@@ -25,7 +25,6 @@ import {
   Pencil
 } from 'lucide-react';
 import { WorkoutFeedbackModal } from './WorkoutFeedbackModal';
-import { HealthSyncCard } from './HealthSyncCard';
 import { LiveWorkoutRunnerModal } from './LiveWorkoutRunnerModal';
 import {
   formatIsoDateLocal,
@@ -397,9 +396,6 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkou
           </div>
         )}
       </div>
-
-      {/* Card Saúde & Wearables (Health Connect / Apple HealthKit) */}
-      <HealthSyncCard athlete={athlete} onSyncActivities={onSyncActivities} />
 
       {activeBottomTab === 'feed' ? (
         /* ABA INÍCIO: FEED DE ATIVIDADES REALIZADAS */
