@@ -104,7 +104,8 @@ export function LiveWorkoutRunnerModal({
   const [gpsStatus, setGpsStatus] = useState<'idle' | 'searching' | 'locked' | 'unavailable'>('idle');
   const [gpsAccuracy, setGpsAccuracy] = useState<number | null>(null);
   const [isCheckingGps, setIsCheckingGps] = useState(false);
-  const [gpsPrompt, setGpsPrompt] = useState<{ title: string; message: string } | null>(null);
+  const [gpsAttemptCount, setGpsAttemptCount] = useState(0);
+  const [gpsPrompt, setGpsPrompt] = useState<{ title: string; message: string; steps?: string[] } | null>(null);
   const [currentStepIdx, setCurrentStepIdx] = useState(0);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
 
@@ -266,7 +267,7 @@ export function LiveWorkoutRunnerModal({
     speak(`Iniciando treino. ${currentStep.label}.`);
   }, [currentStep.label, speak]);
 
-  const handleStart = () => {
+  const handleStart = useCallback(async () => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       setGpsStatus('unavailable');
       setGpsPrompt({
@@ -279,7 +280,16 @@ export function LiveWorkoutRunnerModal({
 
     setIsCheckingGps(true);
     setGpsStatus('searching');
-    setGpsPrompt(null);
+
+    let permState: PermissionState | null = null;
+    try {
+      if (navigator.permissions && typeof navigator.permissions.query === 'function') {
+        const perm = await navigator.permissions.query({ name: 'geolocation' });
+        permState = perm.state;
+      }
+    } catch {
+      permState = null;
+    }
 
     navigator.geolocation.getCurrentPosition(
       (pos) => {
@@ -291,17 +301,29 @@ export function LiveWorkoutRunnerModal({
       (err) => {
         setIsCheckingGps(false);
         setGpsStatus('unavailable');
-        if (err.code === 1) {
+        setGpsAttemptCount((c) => c + 1);
+
+        if (err.code === 1 || permState === 'denied') {
           setGpsPrompt({
-            title: 'Permissão de GPS desativada',
+            title: 'Permissão de localização bloqueada no Android',
             message:
-              'Para medir sua distância e ritmo em tempo real, ative a permissão de Localização para o PaceRun (ou ligue o GPS na barra rápida do celular) e toque em "Ativar GPS / Tentar Novamente".',
+              'Por segurança, o Android exige que você libere o GPS manualmente. Assim que voltar para o PaceRun, o app detecta sozinho:',
+            steps: [
+              'Arraste o topo da tela do Samsung e ligue o ícone "Local" (GPS).',
+              'Atalho rápido: segure o ícone do PaceRun na tela inicial → ⓘ (Info) → Permissões → Local → Permitir durante o uso.',
+              'Volte para o PaceRun — o GPS será detectado automaticamente!',
+            ],
           });
         } else {
           setGpsPrompt({
-            title: 'GPS do celular desativado ou sem sinal',
+            title: 'GPS do celular desligado ou sem sinal',
             message:
-              'Não foi possível obter sinal de GPS. Arraste a barra superior do seu Samsung para ativar "Local" (GPS) e toque em "Ativar GPS / Tentar Novamente", ou continue apenas com cronômetro.',
+              'Ligue o Local no celular e volte para esta tela — o PaceRun detecta automaticamente:',
+            steps: [
+              'Arraste o topo da tela do Samsung para baixo e ative o botão "Local" (GPS).',
+              'Se estiver em ambiente fechado, aproxime-se de uma janela ou área aberta.',
+              'Ao voltar para o app, ele verifica o GPS sozinho (ou toque em "Continuar sem GPS").',
+            ],
           });
         }
       },
@@ -311,7 +333,26 @@ export function LiveWorkoutRunnerModal({
         maximumAge: 5000,
       }
     );
-  };
+  }, [startWorkoutNow]);
+
+  // Re-verifica automaticamente o GPS quando o usuário volta das Configurações / barra rápida
+  useEffect(() => {
+    if (phase !== 'ready' || !gpsPrompt || isCheckingGps) return;
+    if (typeof document === 'undefined') return;
+
+    const handleReturnToApp = () => {
+      if (document.visibilityState === 'visible') {
+        void handleStart();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleReturnToApp);
+    window.addEventListener('focus', handleReturnToApp);
+    return () => {
+      document.removeEventListener('visibilitychange', handleReturnToApp);
+      window.removeEventListener('focus', handleReturnToApp);
+    };
+  }, [phase, gpsPrompt, isCheckingGps, handleStart]);
 
   const handlePauseToggle = () => {
     if (phase === 'running') {
@@ -542,24 +583,36 @@ export function LiveWorkoutRunnerModal({
             <div className="rounded-xl border border-amber-300/60 bg-amber-50 text-[#142620] p-4 space-y-3 shadow-lg">
               <div className="flex items-start gap-2.5">
                 <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <h4 className="text-xs font-extrabold text-amber-900">
                     {gpsPrompt.title}
                   </h4>
                   <p className="text-[11px] text-amber-900/90 leading-relaxed">
                     {gpsPrompt.message}
                   </p>
+                  {gpsPrompt.steps && gpsPrompt.steps.length > 0 && (
+                    <ol className="list-decimal pl-4 space-y-1 text-[11px] text-amber-950 font-medium">
+                      {gpsPrompt.steps.map((s, i) => (
+                        <li key={i}>{s}</li>
+                      ))}
+                    </ol>
+                  )}
+                  {gpsAttemptCount > 1 && (
+                    <p className="text-[10px] font-bold text-amber-800">
+                      Verificado novamente ({gpsAttemptCount}x) — ainda sem sinal/permissão de GPS.
+                    </p>
+                  )}
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <button
                   type="button"
                   disabled={isCheckingGps}
-                  onClick={handleStart}
+                  onClick={() => void handleStart()}
                   className="flex items-center justify-center gap-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] disabled:opacity-60 py-2.5 px-3 text-xs font-extrabold text-white transition-colors"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${isCheckingGps ? 'animate-spin' : ''}`} />
-                  Ativar GPS / Tentar Novamente
+                  {isCheckingGps ? 'Verificando...' : 'Já ativei • Verificar GPS'}
                 </button>
                 <button
                   type="button"
@@ -578,7 +631,7 @@ export function LiveWorkoutRunnerModal({
               <button
                 type="button"
                 disabled={isCheckingGps}
-                onClick={handleStart}
+                onClick={() => void handleStart()}
                 className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#10B981] hover:bg-[#059669] disabled:opacity-70 py-4 text-base font-black text-white shadow-lg transition-all active:scale-[0.99]"
               >
                 {isCheckingGps ? (
