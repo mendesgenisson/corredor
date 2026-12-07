@@ -84,3 +84,43 @@ export function getAthleteActiveWeek(athleteWorkouts: Workout[]): WeekDayInfo[] 
   const monday = getMondayOfDate(parseIsoDateLocal(latestDateStr));
   return buildWeekDaysFromMonday(monday);
 }
+
+/**
+ * Retorna os 7 dias (Seg a Dom) da semana real atual deslocada em `weekOffset` semanas
+ * (0 = semana atual, -1 = semana passada, +1 = próxima semana).
+ */
+export function getWeekDaysWithOffset(weekOffset = 0, referenceDate = new Date()): WeekDayInfo[] {
+  const baseMonday = getMondayOfDate(referenceDate);
+  const shiftedMonday = new Date(
+    baseMonday.getFullYear(),
+    baseMonday.getMonth(),
+    baseMonday.getDate() + weekOffset * 7,
+    0,
+    0,
+    0,
+    0
+  );
+  return buildWeekDaysFromMonday(shiftedMonday);
+}
+
+export type DayVisualStatus = 'completed' | 'missed' | 'pending_today' | 'upcoming' | 'rest';
+
+/**
+ * Determina o status visual de um dia da planilha comparando com a data real de hoje:
+ * - completed: treino executado (verde)
+ * - missed: dia passado com treino prescrito não executado (vermelho)
+ * - pending_today: treino de hoje ainda não concluído
+ * - upcoming: treino futuro agendado
+ * - rest: descanso ou sem treino prescrito
+ */
+export function getWorkoutDayVisualStatus(
+  workout: Workout | undefined,
+  dateIso: string,
+  todayIso: string
+): DayVisualStatus {
+  if (workout?.status === 'completed') return 'completed';
+  if (!workout || workout.type === 'descanso') return 'rest';
+  if (workout.status === 'missed' || dateIso < todayIso) return 'missed';
+  if (dateIso === todayIso) return 'pending_today';
+  return 'upcoming';
+}

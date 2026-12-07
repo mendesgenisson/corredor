@@ -427,7 +427,10 @@ export default function Home() {
 
   const handleUpdateWorkout = (updated: Workout) => {
     setWorkouts((prev) => {
-      const next = prev.map((w) => (w.id === updated.id ? updated : w));
+      const exists = prev.some((w) => w.id === updated.id);
+      const next = exists
+        ? prev.map((w) => (w.id === updated.id ? updated : w))
+        : [updated, ...prev];
       if (typeof window !== 'undefined') {
         try {
           localStorage.setItem(STORAGE_KEY_WORKOUTS, JSON.stringify(next));

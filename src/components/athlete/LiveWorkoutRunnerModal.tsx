@@ -106,6 +106,7 @@ export function LiveWorkoutRunnerModal({
 
   // Campos da tela final de salvamento
   const [manualDistanceKm, setManualDistanceKm] = useState('');
+  const [manualDurationMin, setManualDurationMin] = useState('');
   const [rpeEffort, setRpeEffort] = useState(6);
   const [painLevel, setPainLevel] = useState<'none' | 'mild' | 'moderate' | 'severe'>('none');
   const [painLocation, setPainLocation] = useState('');
@@ -280,23 +281,23 @@ export function LiveWorkoutRunnerModal({
 
   const handleGoToReview = () => {
     setPhase('review');
-    const suggestedKm =
-      distanceKm >= 0.05
-        ? distanceKm.toFixed(2)
-        : workout.estimatedDistanceKm > 0
-          ? String(workout.estimatedDistanceKm)
-          : '0';
-    setManualDistanceKm(suggestedKm);
+    setManualDistanceKm(distanceKm.toFixed(2));
+    setManualDurationMin((elapsedSeconds / 60).toFixed(2));
     speak('Treino finalizado. Confira e salve seu resultado.');
   };
 
   const handleConfirmSave = (e: React.FormEvent) => {
     e.preventDefault();
     const finalDist = Math.max(0, Number(manualDistanceKm.replace(',', '.')) || 0);
-    const finalMins = Math.max(1, Math.round(elapsedSeconds / 60));
+    const parsedDurMin = Number(manualDurationMin.replace(',', '.'));
+    const finalMins =
+      Number.isFinite(parsedDurMin) && parsedDurMin > 0
+        ? Number(parsedDurMin.toFixed(2))
+        : Number((elapsedSeconds / 60).toFixed(2));
+    const finalSeconds = finalMins * 60;
     const finalPace =
-      finalDist > 0
-        ? formatPaceFromTotals(finalDist, Math.max(elapsedSeconds, finalMins * 60))
+      finalDist > 0 && finalSeconds > 0
+        ? formatPaceFromTotals(finalDist, finalSeconds)
         : '--:-- /km';
 
     const log: WorkoutLog = {
@@ -311,7 +312,7 @@ export function LiveWorkoutRunnerModal({
       painLocation: painLevel !== 'none' ? painLocation.trim() : undefined,
       athleteFeedback:
         feedback.trim() ||
-        `Treino executado ao vivo no PaceRun (${formatClock(elapsedSeconds)}).`,
+        `Treino executado ao vivo no PaceRun (${formatClock(Math.round(finalSeconds))}).`,
     };
 
     onComplete(log);
@@ -555,7 +556,7 @@ export function LiveWorkoutRunnerModal({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-bold uppercase text-[#556B63] mb-1">
-                  Distância (km)
+                  Distância Real (km)
                 </label>
                 <input
                   type="number"
@@ -570,16 +571,31 @@ export function LiveWorkoutRunnerModal({
 
               <div>
                 <label className="block text-[11px] font-bold uppercase text-[#556B63] mb-1">
-                  Pace Calculado
+                  Duração Real (min)
                 </label>
-                <div className="flex items-center gap-1.5 rounded-lg border border-[#DCE7E2] bg-[#ECFDF5] px-3 py-2 text-sm font-black font-mono text-[#059669]">
-                  <Timer className="h-4 w-4 shrink-0" />
-                  {formatPaceFromTotals(
-                    Number(manualDistanceKm.replace(',', '.')) || 0,
-                    Math.max(elapsedSeconds, 60)
-                  )}
-                </div>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  required
+                  value={manualDurationMin}
+                  onChange={(e) => setManualDurationMin(e.target.value)}
+                  className="w-full rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] px-3 py-2 text-sm font-bold text-[#142620] focus:border-[#059669] focus:bg-white focus:outline-none"
+                />
               </div>
+            </div>
+
+            <div className="flex items-center justify-between rounded-lg border border-[#DCE7E2] bg-[#ECFDF5] px-3.5 py-2.5">
+              <span className="text-[11px] font-bold uppercase text-[#556B63] flex items-center gap-1.5">
+                <Timer className="h-4 w-4 text-[#059669] shrink-0" />
+                Pace Médio Calculado
+              </span>
+              <span className="text-sm font-black font-mono text-[#059669]">
+                {formatPaceFromTotals(
+                  Number(manualDistanceKm.replace(',', '.')) || 0,
+                  (Number(manualDurationMin.replace(',', '.')) || 0) * 60
+                )}
+              </span>
             </div>
 
             <div>

@@ -11,17 +11,22 @@ interface WorkoutFeedbackModalProps {
 }
 
 export function WorkoutFeedbackModal({ workout, onClose, onSave }: WorkoutFeedbackModalProps) {
+  const existingLog = workout.log;
   const [distanceKm, setDistanceKm] = useState<string>(
-    workout.estimatedDistanceKm > 0 ? workout.estimatedDistanceKm.toString() : '5.0'
+    existingLog !== undefined ? String(existingLog.distanceKm) : ''
   );
-  const [durationMinutes, setDurationMinutes] = useState<string>('30');
-  const [rpeEffort, setRpeEffort] = useState<number>(7);
-  const [painLevel, setPainLevel] = useState<'none' | 'mild' | 'moderate' | 'severe'>('none');
-  const [painLocation, setPainLocation] = useState<string>('');
-  const [feedback, setFeedback] = useState<string>('');
+  const [durationMinutes, setDurationMinutes] = useState<string>(
+    existingLog !== undefined ? String(existingLog.durationMinutes) : ''
+  );
+  const [rpeEffort, setRpeEffort] = useState<number>(existingLog?.rpeEffort ?? 7);
+  const [painLevel, setPainLevel] = useState<'none' | 'mild' | 'moderate' | 'severe'>(
+    existingLog?.painLevel ?? 'none'
+  );
+  const [painLocation, setPainLocation] = useState<string>(existingLog?.painLocation ?? '');
+  const [feedback, setFeedback] = useState<string>(existingLog?.athleteFeedback ?? '');
 
-  const dist = parseFloat(distanceKm);
-  const dur = parseFloat(durationMinutes);
+  const dist = parseFloat(distanceKm.replace(',', '.'));
+  const dur = parseFloat(durationMinutes.replace(',', '.'));
   let calculatedPace = '--:-- /km';
 
   if (!isNaN(dist) && dist > 0 && !isNaN(dur) && dur > 0) {
@@ -29,7 +34,11 @@ export function WorkoutFeedbackModal({ workout, onClose, onSave }: WorkoutFeedba
     const secPerKm = totalSeconds / dist;
     const paceMins = Math.floor(secPerKm / 60);
     const paceSecs = Math.round(secPerKm % 60);
-    calculatedPace = `${paceMins}:${paceSecs < 10 ? '0' : ''}${paceSecs} /km`;
+    if (paceSecs === 60) {
+      calculatedPace = `${paceMins + 1}:00 /km`;
+    } else {
+      calculatedPace = `${paceMins}:${paceSecs < 10 ? '0' : ''}${paceSecs} /km`;
+    }
   }
 
   const rpeDescriptions: Record<number, { text: string }> = {
@@ -48,12 +57,13 @@ export function WorkoutFeedbackModal({ workout, onClose, onSave }: WorkoutFeedba
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const newLog: WorkoutLog = {
-      id: `log-${Date.now()}`,
+      id: existingLog?.id || `log-${Date.now()}`,
       workoutId: workout.id,
-      completedAt: new Date().toISOString(),
-      distanceKm: dist || 0,
-      durationMinutes: dur || 0,
+      completedAt: existingLog?.completedAt || new Date().toISOString(),
+      distanceKm: !isNaN(dist) && dist >= 0 ? Number(dist.toFixed(2)) : 0,
+      durationMinutes: !isNaN(dur) && dur >= 0 ? Number(dur.toFixed(2)) : 0,
       avgPace: calculatedPace,
+      avgHeartRate: existingLog?.avgHeartRate,
       rpeEffort,
       painLevel,
       painLocation: painLevel !== 'none' ? painLocation : undefined,
@@ -103,12 +113,12 @@ export function WorkoutFeedbackModal({ workout, onClose, onSave }: WorkoutFeedba
               </label>
               <input
                 type="number"
-                step="0.5"
-                min="1"
+                step="0.01"
+                min="0"
                 value={durationMinutes}
                 onChange={(e) => setDurationMinutes(e.target.value)}
                 className="mt-1.5 w-full bg-transparent text-xl font-black text-[#142620] focus:outline-none tabular-nums"
-                placeholder="0"
+                placeholder="0.00"
                 required
               />
             </div>

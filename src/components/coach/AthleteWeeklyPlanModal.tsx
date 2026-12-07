@@ -2,7 +2,11 @@
 
 import React, { useState } from 'react';
 import { AthleteProfile, Workout } from '@/types';
-import { getAthleteActiveWeek } from '@/lib/weekUtils';
+import {
+  formatIsoDateLocal,
+  getAthleteActiveWeek,
+  getWorkoutDayVisualStatus,
+} from '@/lib/weekUtils';
 import {
   X,
   Calendar,
@@ -71,6 +75,7 @@ export function AthleteWeeklyPlanModal({
   const [exportSuccess, setExportSuccess] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
 
+  const todayIso = formatIsoDateLocal(new Date());
   const athleteWorkouts = workouts.filter((w) => w.athleteId === athlete.id);
   const weekDays = getAthleteActiveWeek(athleteWorkouts);
 
@@ -363,17 +368,35 @@ export function AthleteWeeklyPlanModal({
             }
 
             const badge = getWorkoutBadge(workout.type);
-            const isDone = workout.status === 'completed';
+            const visualStatus = getWorkoutDayVisualStatus(workout, day.date, todayIso);
+            const isDone = visualStatus === 'completed';
+            const isMissed = visualStatus === 'missed';
 
             return (
               <div
                 key={day.date}
-                className="rounded-xl border border-[#DCE7E2] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] space-y-3"
+                className={`rounded-xl border bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)] space-y-3 ${
+                  isMissed
+                    ? 'border-rose-200'
+                    : isDone
+                      ? 'border-emerald-200'
+                      : 'border-[#DCE7E2]'
+                }`}
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex items-start gap-3">
-                    <div className="w-16 shrink-0 rounded-lg bg-[#ECFDF5] border border-[#059669]/20 py-1.5 text-center">
-                      <span className="text-[10px] font-bold uppercase text-[#059669] block">
+                    <div
+                      className={`w-16 shrink-0 rounded-lg border py-1.5 text-center ${
+                        isMissed
+                          ? 'bg-rose-50 border-rose-200'
+                          : 'bg-[#ECFDF5] border-[#059669]/20'
+                      }`}
+                    >
+                      <span
+                        className={`text-[10px] font-bold uppercase block ${
+                          isMissed ? 'text-rose-600' : 'text-[#059669]'
+                        }`}
+                      >
                         {day.label}
                       </span>
                       <span className="text-xs font-black text-[#142620] font-mono">
@@ -403,13 +426,20 @@ export function AthleteWeeklyPlanModal({
                     className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold self-start sm:self-center shrink-0 ${
                       isDone
                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                        : 'bg-amber-50 text-amber-700 border-amber-200'
+                        : isMissed
+                          ? 'bg-rose-50 text-rose-700 border-rose-200'
+                          : 'bg-amber-50 text-amber-700 border-amber-200'
                     }`}
                   >
                     {isDone ? (
                       <>
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         Concluído
+                      </>
+                    ) : isMissed ? (
+                      <>
+                        <AlertCircle className="h-3.5 w-3.5" />
+                        Não realizado
                       </>
                     ) : (
                       <>

@@ -7,6 +7,7 @@ import {
   Calendar, 
   CheckCircle2, 
   Trophy, 
+  ChevronLeft,
   ChevronRight, 
   Zap, 
   Wind, 
@@ -15,12 +16,17 @@ import {
   Info,
   Play,
   Watch,
-  RefreshCw
+  RefreshCw,
+  XCircle
 } from 'lucide-react';
 import { WorkoutFeedbackModal } from './WorkoutFeedbackModal';
 import { HealthSyncCard } from './HealthSyncCard';
 import { LiveWorkoutRunnerModal } from './LiveWorkoutRunnerModal';
-import { getAthleteActiveWeek } from '@/lib/weekUtils';
+import {
+  formatIsoDateLocal,
+  getWeekDaysWithOffset,
+  getWorkoutDayVisualStatus,
+} from '@/lib/weekUtils';
 
 interface AthleteViewProps {
   athlete: AthleteProfile;
@@ -30,25 +36,37 @@ interface AthleteViewProps {
 }
 
 export function AthleteView({ athlete, workouts, onUpdateWorkout, onSyncActivities }: AthleteViewProps) {
+  const [weekOffset, setWeekOffset] = useState<number>(0);
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isRunnerOpen, setIsRunnerOpen] = useState(false);
+  const [runnerWorkout, setRunnerWorkout] = useState<Workout | null>(null);
   const [showZones, setShowZones] = useState(false);
   const [isSendingToGarmin, setIsSendingToGarmin] = useState(false);
   const [isImportingGarmin, setIsImportingGarmin] = useState(false);
   const [garminCardMsg, setGarminCardMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
+  const todayIso = formatIsoDateLocal(new Date());
   const athleteWorkouts = workouts.filter((w) => w.athleteId === athlete.id);
-  const weekDays = getAthleteActiveWeek(athleteWorkouts);
+  const weekDays = getWeekDaysWithOffset(weekOffset);
+  const weekDatesSet = new Set(weekDays.map((d) => d.date));
 
   const firstWorkoutDay = weekDays.find((d) =>
     athleteWorkouts.some((w) => w.scheduledDate === d.date)
   );
-  const effectiveSelectedDate = weekDays.some((d) => d.date === selectedDate)
-    ? selectedDate
+  const defaultDateForWeek = weekDays.some((d) => d.date === todayIso)
+    ? todayIso
     : firstWorkoutDay?.date || weekDays[0]?.date || '';
 
+  const effectiveSelectedDate = weekDays.some((d) => d.date === selectedDate)
+    ? selectedDate
+    : defaultDateForWeek;
+
   const currentWorkout = athleteWorkouts.find((w) => w.scheduledDate === effectiveSelectedDate);
+  const currentWorkoutVisualStatus = getWorkoutDayVisualStatus(
+    currentWorkout,
+    effectiveSelectedDate,
+    todayIso
+  );
 
   const formatShortBr = (iso: string) => {
     const [, m, d] = iso.split('-');
@@ -108,24 +126,48 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onSyncActiviti
 
   const targetPace = currentWorkout ? getTargetPaceForWorkout(currentWorkout.type) : null;
 
-  const completedCount = workouts.filter((w) => w.status === 'completed' && w.athleteId === athlete.id).length;
-  const totalKm = workouts
-    .filter((w) => w.athleteId === athlete.id)
-    .reduce((acc, curr) => {
-      if (curr.log) return acc + curr.log.distanceKm;
-      return acc + (curr.status === 'completed' ? curr.estimatedDistanceKm : 0);
-    }, 0);
+  const weekWorkouts = athleteWorkouts.filter((w) => weekDatesSet.has(w.scheduledDate));
+  const scheduledNonRestCount = weekWorkouts.filter((w) => w.type !== 'descanso').length;
+  const completedCount = weekWorkouts.filter((w) => w.status === 'completed').length;
+  const totalKm = weekWorkouts.reduce((acc, curr) => {
+    if (curr.log) return acc + curr.log.distanceKm;
+    return acc + (curr.status === 'completed' ? curr.estimatedDistanceKm : 0);
+  }, 0);
 
   const handleSaveFeedback = (log: WorkoutLog) => {
-    if (!currentWorkout) return;
+    const targetWorkout = runnerWorkout ?? currentWorkout;
+    if (!targetWorkout) return;
     const updated: Workout = {
-      ...currentWorkout,
+      ...targetWorkout,
+      estimatedDistanceKm:
+        targetWorkout.estimatedDistanceKm > 0
+          ? targetWorkout.estimatedDistanceKm
+          : log.distanceKm,
       status: 'completed',
       log,
     };
     onUpdateWorkout(updated);
     setIsModalOpen(false);
-    setIsRunnerOpen(false);
+    setRunnerWorkout(null);
+  };
+
+  const handleStartFreeRun = () => {
+    const runDate = effectiveSelectedDate || todayIso;
+    const freeWorkout: Workout = {
+      id: `wk-free-${Date.now()}`,
+      athleteId: athlete.id,
+      scheduledDate: runDate,
+      title: 'Corrida Livre (PaceRun GPS)',
+      type: 'rodagem',
+      estimatedDistanceKm: 0,
+      blocks: {
+        warmup: '',
+        main: 'Corrida livre sem planilha — corra no seu ritmo e finalize quando desejar.',
+        cooldown: '',
+      },
+      status: 'pending',
+    };
+    setRunnerWorkout(freeWorkout);
   };
 
   const handleSendWorkoutToGarmin = async () => {
@@ -282,51 +324,120 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onSyncActiviti
       {/* Card Saúde & Wearables (Health Connect / Apple HealthKit) */}
       <HealthSyncCard athlete={athlete} onSyncActivities={onSyncActivities} />
 
-      {/* Calendário Semanal */}
-      <div className="rounded-xl border border-[#DCE7E2] bg-white p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
-        <div className="flex items-center justify-between px-1 mb-2.5">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-[#142620]">
-            <Calendar className="h-3.5 w-3.5 text-[#059669]" />
-            Treino da Semana ({weekRangeLabel})
+      {/* Calendário Semanal (acompanha data real + navegação de semanas) */}
+      <div className="rounded-xl border border-[#DCE7E2] bg-white p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-2.5">
+        <div className="flex items-center justify-between gap-2 px-0.5">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[#142620] min-w-0">
+            <Calendar className="h-3.5 w-3.5 text-[#059669] shrink-0" />
+            <span className="truncate">Semana ({weekRangeLabel})</span>
           </div>
-          <span className="text-[11px] font-semibold text-[#556B63]">
-            {completedCount}/7 concluídos
-          </span>
+
+          <div className="flex items-center gap-1 shrink-0">
+            {weekOffset !== 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setWeekOffset(0);
+                  setSelectedDate(todayIso);
+                }}
+                className="rounded-md border border-[#059669]/30 bg-[#ECFDF5] px-2 py-0.5 text-[10px] font-bold text-[#059669] hover:bg-[#059669] hover:text-white transition-colors"
+              >
+                Hoje
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setWeekOffset((w) => w - 1);
+                setSelectedDate('');
+              }}
+              className="rounded-md border border-[#DCE7E2] bg-[#F6FAF8] p-1 text-[#556B63] hover:text-[#142620] transition-colors"
+              title="Semana anterior"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setWeekOffset((w) => w + 1);
+                setSelectedDate('');
+              }}
+              className="rounded-md border border-[#DCE7E2] bg-[#F6FAF8] p-1 text-[#556B63] hover:text-[#142620] transition-colors"
+              title="Próxima semana"
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-7 gap-1.5">
           {weekDays.map((d) => {
             const isSelected = effectiveSelectedDate === d.date;
+            const isToday = d.date === todayIso;
             const dayWorkout = athleteWorkouts.find((w) => w.scheduledDate === d.date);
-            const isCompleted = dayWorkout?.status === 'completed';
-            const isRest = !dayWorkout || dayWorkout.type === 'descanso';
+            const visualStatus = getWorkoutDayVisualStatus(dayWorkout, d.date, todayIso);
+
+            let tileCls = 'bg-[#F6FAF8] text-[#142620] hover:bg-slate-200/70 border border-[#DCE7E2]';
+            let labelCls = 'text-[#556B63]';
+            let dotCls = 'bg-slate-300';
+
+            if (isSelected) {
+              if (visualStatus === 'missed') {
+                tileCls = 'bg-rose-600 text-white font-bold shadow-sm border border-rose-600';
+                labelCls = 'text-white/90';
+                dotCls = 'bg-white';
+              } else {
+                tileCls = 'bg-[#059669] text-white font-bold shadow-sm border border-[#059669]';
+                labelCls = 'text-white/90';
+                dotCls = visualStatus === 'rest' ? 'bg-white/50' : 'bg-white';
+              }
+            } else if (visualStatus === 'completed') {
+              tileCls = 'bg-emerald-50 text-emerald-900 border border-emerald-300 hover:bg-emerald-100/80';
+              labelCls = 'text-emerald-700';
+              dotCls = 'bg-emerald-500';
+            } else if (visualStatus === 'missed') {
+              tileCls = 'bg-rose-50 text-rose-800 border border-rose-300 hover:bg-rose-100/80';
+              labelCls = 'text-rose-600';
+              dotCls = 'bg-rose-500';
+            } else if (visualStatus === 'pending_today' || visualStatus === 'upcoming') {
+              dotCls = 'bg-[#059669]';
+            }
 
             return (
               <button
                 key={d.date}
+                type="button"
                 onClick={() => setSelectedDate(d.date)}
-                className={`flex flex-col items-center justify-center py-2 rounded-lg transition-all ${
-                  isSelected
-                    ? 'bg-[#059669] text-white font-bold shadow-sm'
-                    : 'bg-[#F6FAF8] text-[#142620] hover:bg-slate-200/70 border border-[#DCE7E2]'
+                className={`relative flex flex-col items-center justify-center py-2 rounded-lg transition-all ${tileCls} ${
+                  isToday && !isSelected ? 'ring-2 ring-[#059669]/45' : ''
                 }`}
               >
-                <span className={`text-[10px] uppercase font-semibold ${isSelected ? 'text-white/90' : 'text-[#556B63]'}`}>
+                <span className={`text-[10px] uppercase font-semibold ${labelCls}`}>
                   {d.label}
                 </span>
                 <span className="text-xs font-extrabold mt-0.5 tabular-nums">{d.dayNum}</span>
                 <div className="mt-1 h-1.5 w-1.5 rounded-full">
-                  {isCompleted ? (
-                    <div className={`h-1.5 w-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-emerald-500'}`} />
-                  ) : isRest ? (
-                    <div className={`h-1.5 w-1.5 rounded-full ${isSelected ? 'bg-white/50' : 'bg-slate-300'}`} />
-                  ) : (
-                    <div className={`h-1.5 w-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-[#059669]'}`} />
-                  )}
+                  <div className={`h-1.5 w-1.5 rounded-full ${dotCls}`} />
                 </div>
               </button>
             );
           })}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 px-0.5 text-[10px] text-[#556B63]">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              Executado
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="h-2 w-2 rounded-full bg-rose-500" />
+              Não realizado
+            </span>
+          </div>
+          <span className="font-semibold">
+            {completedCount}/{scheduledNonRestCount > 0 ? scheduledNonRestCount : 7} concluídos
+          </span>
         </div>
       </div>
 
@@ -351,10 +462,16 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onSyncActiviti
               )}
             </div>
 
-            {currentWorkout.status === 'completed' && (
+            {currentWorkoutVisualStatus === 'completed' && (
               <span className="flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-bold text-emerald-700 shrink-0">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 Concluído
+              </span>
+            )}
+            {currentWorkoutVisualStatus === 'missed' && (
+              <span className="flex items-center gap-1 rounded-full bg-rose-50 border border-rose-200 px-2.5 py-1 text-[11px] font-bold text-rose-700 shrink-0">
+                <XCircle className="h-3.5 w-3.5" />
+                Não realizado
               </span>
             )}
           </div>
@@ -469,13 +586,13 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onSyncActiviti
           )}
 
           {/* Ações do Treino: Executar no App (GPS), Enviar p/ Garmin ou Registrar Manualmente */}
-          {currentWorkout.type !== 'descanso' && (
+          {currentWorkout.type !== 'descanso' ? (
             <div className="space-y-2.5 pt-1">
               {currentWorkout.status !== 'completed' ? (
                 <>
                   <button
                     type="button"
-                    onClick={() => setIsRunnerOpen(true)}
+                    onClick={() => setRunnerWorkout(currentWorkout)}
                     className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#059669] hover:bg-[#047857] py-3 text-xs font-extrabold text-white shadow-sm transition-all active:scale-[0.99]"
                   >
                     <Play className="h-4 w-4 fill-white" />
@@ -505,6 +622,15 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onSyncActiviti
                     </button>
                   </div>
 
+                  <button
+                    type="button"
+                    onClick={handleStartFreeRun}
+                    className="w-full flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-[#059669]/40 bg-white hover:bg-[#ECFDF5]/60 py-2 text-[11px] font-bold text-[#059669] transition-colors"
+                  >
+                    <Play className="h-3 w-3" />
+                    Prefere correr sem planilha? Iniciar Corrida Livre (GPS)
+                  </button>
+
                   {garminCardMsg && (
                     <div
                       className={`rounded-lg border px-3 py-2.5 text-[11px] space-y-2 ${
@@ -529,22 +655,49 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onSyncActiviti
                   )}
                 </>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(true)}
-                  className="w-full flex items-center justify-center gap-2 rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] py-3 text-xs font-bold text-[#142620] hover:bg-slate-200/70 transition-all active:scale-[0.99]"
-                >
-                  <CheckCircle2 className="h-4 w-4 text-[#059669]" />
-                  Editar Dados do Treino
-                </button>
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(true)}
+                    className="w-full flex items-center justify-center gap-2 rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] py-3 text-xs font-bold text-[#142620] hover:bg-slate-200/70 transition-all active:scale-[0.99]"
+                  >
+                    <CheckCircle2 className="h-4 w-4 text-[#059669]" />
+                    Editar Dados do Treino
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleStartFreeRun}
+                    className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#059669] hover:bg-[#047857] py-2.5 text-xs font-extrabold text-white shadow-sm transition-all active:scale-[0.99]"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-white" />
+                    Iniciar Corrida Livre no App (GPS)
+                  </button>
+                </div>
               )}
             </div>
+          ) : (
+            <button
+              type="button"
+              onClick={handleStartFreeRun}
+              className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#059669] hover:bg-[#047857] py-3 text-xs font-extrabold text-white shadow-sm transition-all active:scale-[0.99]"
+            >
+              <Play className="h-4 w-4 fill-white" />
+              Iniciar Corrida Livre no App (GPS)
+            </button>
           )}
         </div>
       ) : (
-        <div className="rounded-xl border border-[#DCE7E2] bg-white p-8 text-center text-[#556B63]">
-          <Calendar className="mx-auto h-8 w-8 text-slate-300 mb-2" />
+        <div className="rounded-xl border border-[#DCE7E2] bg-white p-6 text-center text-[#556B63] space-y-3">
+          <Calendar className="mx-auto h-8 w-8 text-slate-300" />
           <p className="text-xs font-medium">Nenhum treino prescrito para este dia.</p>
+          <button
+            type="button"
+            onClick={handleStartFreeRun}
+            className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#059669] hover:bg-[#047857] py-3 text-xs font-extrabold text-white shadow-sm transition-all active:scale-[0.99]"
+          >
+            <Play className="h-4 w-4 fill-white" />
+            Iniciar Corrida Livre no App (GPS)
+          </button>
         </div>
       )}
 
@@ -556,12 +709,12 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onSyncActiviti
         />
       )}
 
-      {isRunnerOpen && currentWorkout && (
+      {runnerWorkout && (
         <LiveWorkoutRunnerModal
-          workout={currentWorkout}
-          targetPaceLabel={targetPace?.label}
-          targetPaceText={targetPace?.pace}
-          onClose={() => setIsRunnerOpen(false)}
+          workout={runnerWorkout}
+          targetPaceLabel={runnerWorkout.id === currentWorkout?.id ? targetPace?.label : undefined}
+          targetPaceText={runnerWorkout.id === currentWorkout?.id ? targetPace?.pace : undefined}
+          onClose={() => setRunnerWorkout(null)}
           onComplete={handleSaveFeedback}
         />
       )}
