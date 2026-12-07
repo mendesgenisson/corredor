@@ -22,25 +22,44 @@ import {
   Home,
   Clock,
   HeartPulse,
-  Pencil
+  Pencil,
+  Sparkles
 } from 'lucide-react';
 import { WorkoutFeedbackModal } from './WorkoutFeedbackModal';
 import { LiveWorkoutRunnerModal } from './LiveWorkoutRunnerModal';
 import {
+  buildWeekDaysFromMonday,
   formatIsoDateLocal,
   getWeekDaysWithOffset,
   getWorkoutDayVisualStatus,
 } from '@/lib/weekUtils';
+import { getNextWeekMonday } from '@/lib/nextWeekGenerator';
+
+export interface PublicFeedAthlete {
+  id: string;
+  name: string;
+  avatarUrl: string;
+}
 
 interface AthleteViewProps {
   athlete: AthleteProfile;
+  allAthletes?: PublicFeedAthlete[];
   workouts: Workout[];
   onUpdateWorkout: (workout: Workout) => void;
   onDeleteWorkout?: (workoutId: string) => void;
   onSyncActivities?: () => Promise<void> | void;
+  onGenerateNextWeek?: (targetMondayIso: string) => void;
 }
 
-export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkout, onSyncActivities }: AthleteViewProps) {
+export function AthleteView({
+  athlete,
+  allAthletes,
+  workouts,
+  onUpdateWorkout,
+  onDeleteWorkout,
+  onSyncActivities,
+  onGenerateNextWeek,
+}: AthleteViewProps) {
   const [activeBottomTab, setActiveBottomTab] = useState<'feed' | 'plan'>('feed');
   const [weekOffset, setWeekOffset] = useState<number>(0);
   const [selectedDate, setSelectedDate] = useState<string>('');
@@ -50,7 +69,24 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkou
   const [isSendingToGarmin, setIsSendingToGarmin] = useState(false);
   const [isImportingGarmin, setIsImportingGarmin] = useState(false);
   const [garminCardMsg, setGarminCardMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [sundayPromptDismissed, setSundayPromptDismissed] = useState(false);
   const planHistoryPushedRef = useRef(false);
+
+  const nowDate = new Date();
+  const isRealSunday = nowDate.getDay() === 0;
+  const nextWeekDays = buildWeekDaysFromMonday(getNextWeekMonday(nowDate));
+  const nextMondayIso = nextWeekDays[0].date;
+  const nextSundayIso = nextWeekDays[6].date;
+  const sundayDismissKey = `pacerun_sunday_prompt_dismissed_${athlete.id}_${nextMondayIso}`;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      setSundayPromptDismissed(localStorage.getItem(sundayDismissKey) === '1');
+    } catch {
+      setSundayPromptDismissed(false);
+    }
+  }, [sundayDismissKey]);
 
   // Botão "Voltar" do Android na aba Planilha retorna para Início em vez de fechar o app
   useEffect(() => {
@@ -94,6 +130,47 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkou
     currentWorkout,
     effectiveSelectedDate,
     todayIso
+  );
+
+  const nextWeekDatesSet = new Set(nextWeekDays.map((d) => d.date));
+  const nextWeekHasPlan = athleteWorkouts.some((w) => nextWeekDatesSet.has(w.scheduledDate));
+  const selectedDayInfo = weekDays.find((d) => d.date === effectiveSelectedDate);
+  const isViewingCurrentWeekSunday = weekOffset === 0 && selectedDayInfo?.dayOffset === 6;
+  const showSundayNextWeekPrompt =
+    Boolean(onGenerateNextWeek) &&
+    !nextWeekHasPlan &&
+    !sundayPromptDismissed &&
+    (isRealSunday || (activeBottomTab === 'plan' && isViewingCurrentWeekSunday));
+
+  const handleDismissSundayPrompt = () => {
+    setSundayPromptDismissed(true);
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(sundayDismissKey, '1');
+      } catch {
+        // ignora erro de quota
+      }
+    }
+  };
+
+  const handleConfirmGenerateNextWeek = (targetMondayIso: string, jumpToNextWeekOffset?: number) => {
+    if (!onGenerateNextWeek) return;
+    onGenerateNextWeek(targetMondayIso);
+    if (jumpToNextWeekOffset !== undefined) {
+      setWeekOffset(jumpToNextWeekOffset);
+    }
+    setSelectedDate(targetMondayIso);
+    setActiveBottomTab('plan');
+  };
+
+  const currentWeekDays = getWeekDaysWithOffset(0);
+  const currentWeekSet = new Set(currentWeekDays.map((d) => d.date));
+  const currentWeekCompleted = athleteWorkouts.filter(
+    (w) => currentWeekSet.has(w.scheduledDate) && w.status === 'completed'
+  );
+  const currentWeekCompletedKm = currentWeekCompleted.reduce(
+    (acc, w) => acc + (w.log?.distanceKm ?? w.estimatedDistanceKm ?? 0),
+    0
   );
 
   const formatShortBr = (iso: string) => {
@@ -222,7 +299,18 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkou
     setRunnerWorkout(freeWorkout);
   };
 
-  const completedFeed = [...athleteWorkouts]
+  // Feed compartilhado: exibe atividades concluídas de TODOS os usuários (você + amigos)
+  const feedAthletesById = new Map<string, PublicFeedAthlete>();
+  feedAthletesById.set(athlete.id, {
+    id: athlete.id,
+    name: athlete.name,
+    avatarUrl: athlete.avatarUrl,
+  });
+  (allAthletes || []).forEach((a) => {
+    feedAthletesById.set(a.id, a);
+  });
+
+  const completedFeed = [...workouts]
     .filter((w) => w.status === 'completed')
     .sort((a, b) => {
       const aTime = a.log?.completedAt || `${a.scheduledDate}T00:00:00Z`;
@@ -397,6 +485,51 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkou
         )}
       </div>
 
+      {/* Aviso Inteligente de Domingo: gerar planilha da próxima semana com base na semana anterior */}
+      {showSundayNextWeekPrompt && (
+        <div className="rounded-xl border border-[#059669]/35 bg-gradient-to-br from-[#ECFDF5] to-white p-4 shadow-xs space-y-3">
+          <div className="flex items-start gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#059669] text-white shrink-0 shadow-xs">
+              <Sparkles className="h-4 w-4" />
+            </div>
+            <div className="space-y-1 min-w-0">
+              <h3 className="text-xs font-extrabold text-[#142620]">
+                Domingo! Gerar planilha da próxima semana?
+              </h3>
+              <p className="text-[11px] text-[#556B63] leading-relaxed">
+                Deseja gerar a planilha de{' '}
+                <strong className="text-[#142620]">
+                  {formatShortBr(nextMondayIso)} a {formatShortBr(nextSundayIso)}
+                </strong>{' '}
+                com base nos{' '}
+                <strong className="text-[#059669]">
+                  {currentWeekCompleted.length} treino(s) ({currentWeekCompletedKm.toFixed(1)} km)
+                </strong>{' '}
+                realizados nesta semana?
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => handleConfirmGenerateNextWeek(nextMondayIso, 1)}
+              className="flex items-center justify-center gap-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] py-2 px-3 text-[11px] font-extrabold text-white shadow-xs transition-colors"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Sim, gerar planilha
+            </button>
+            <button
+              type="button"
+              onClick={handleDismissSundayPrompt}
+              className="rounded-lg border border-[#DCE7E2] bg-white hover:bg-[#F6FAF8] py-2 px-3 text-[11px] font-bold text-[#556B63] transition-colors"
+            >
+              Agora não
+            </button>
+          </div>
+        </div>
+      )}
+
       {activeBottomTab === 'feed' ? (
         /* ABA INÍCIO: FEED DE ATIVIDADES REALIZADAS */
         <section className="space-y-3">
@@ -453,6 +586,12 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkou
                 const dist = item.log?.distanceKm ?? item.estimatedDistanceKm ?? 0;
                 const dur = item.log?.durationMinutes ?? 0;
                 const pace = item.log?.avgPace || '--:-- /km';
+                const isOwnActivity = item.athleteId === athlete.id;
+                const author = feedAthletesById.get(item.athleteId) || {
+                  id: item.athleteId,
+                  name: 'Atleta PaceRun',
+                  avatarUrl: athlete.avatarUrl,
+                };
 
                 return (
                   <article
@@ -463,14 +602,21 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkou
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <img
-                          src={athlete.avatarUrl}
-                          alt={athlete.name}
+                          src={author.avatarUrl}
+                          alt={author.name}
                           className="h-9 w-9 rounded-full object-cover ring-1 ring-[#DCE7E2] shrink-0"
                         />
                         <div className="min-w-0">
-                          <p className="text-xs font-extrabold text-[#142620] truncate">
-                            {athlete.name}
-                          </p>
+                          <div className="flex items-center gap-1.5">
+                            <p className="text-xs font-extrabold text-[#142620] truncate">
+                              {author.name}
+                            </p>
+                            {isOwnActivity && (
+                              <span className="rounded-full bg-[#ECFDF5] border border-[#059669]/25 px-1.5 py-0.2 text-[9px] font-bold text-[#059669] shrink-0">
+                                Você
+                              </span>
+                            )}
+                          </div>
                           <p className="text-[11px] text-[#556B63]">
                             {formatDateFullBr(item.scheduledDate)}
                           </p>
@@ -545,25 +691,27 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkou
                       </div>
                     )}
 
-                    {/* Ações discretas */}
-                    <div className="flex items-center justify-end gap-2 pt-1 border-t border-[#DCE7E2]">
-                      <button
-                        type="button"
-                        onClick={() => setEditingWorkout(item)}
-                        className="inline-flex items-center gap-1 rounded-md border border-[#DCE7E2] bg-[#F6FAF8] hover:border-[#059669]/40 hover:text-[#059669] px-2.5 py-1 text-[11px] font-bold text-[#556B63] transition-colors"
-                      >
-                        <Pencil className="h-3 w-3" />
-                        Editar
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteCompletedWorkout(item)}
-                        className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-600 hover:text-white px-2.5 py-1 text-[11px] font-bold text-rose-700 transition-colors"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                        Excluir
-                      </button>
-                    </div>
+                    {/* Ações discretas (somente nas próprias atividades) */}
+                    {isOwnActivity && (
+                      <div className="flex items-center justify-end gap-2 pt-1 border-t border-[#DCE7E2]">
+                        <button
+                          type="button"
+                          onClick={() => setEditingWorkout(item)}
+                          className="inline-flex items-center gap-1 rounded-md border border-[#DCE7E2] bg-[#F6FAF8] hover:border-[#059669]/40 hover:text-[#059669] px-2.5 py-1 text-[11px] font-bold text-[#556B63] transition-colors"
+                        >
+                          <Pencil className="h-3 w-3" />
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCompletedWorkout(item)}
+                          className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-600 hover:text-white px-2.5 py-1 text-[11px] font-bold text-rose-700 transition-colors"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                          Excluir
+                        </button>
+                      </div>
+                    )}
                   </article>
                 );
               })}
@@ -949,6 +1097,16 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkou
         <div className="rounded-xl border border-[#DCE7E2] bg-white p-6 text-center text-[#556B63] space-y-3">
           <Calendar className="mx-auto h-8 w-8 text-slate-300" />
           <p className="text-xs font-medium">Nenhum treino prescrito para este dia.</p>
+          {onGenerateNextWeek && weekWorkouts.length === 0 && weekDays[0] && (
+            <button
+              type="button"
+              onClick={() => handleConfirmGenerateNextWeek(weekDays[0].date)}
+              className="w-full flex items-center justify-center gap-2 rounded-lg border border-[#059669]/35 bg-[#ECFDF5] hover:bg-[#059669] hover:text-white py-2.5 px-3 text-xs font-extrabold text-[#059669] transition-colors"
+            >
+              <Sparkles className="h-4 w-4" />
+              Gerar Planilha desta Semana (baseada na anterior)
+            </button>
+          )}
           <button
             type="button"
             onClick={() => handleStartFreeRun(false)}

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { UserRole, AthleteProfile, Workout, PaceZones, StravaActivity } from '@/types';
 import { MOCK_ATHLETES, MOCK_WORKOUTS } from '@/lib/mockData';
-import { syncWorkoutTextWithZones } from '@/lib/vdot';
+import { calculatePaceZonesFrom5k, syncWorkoutTextWithZones } from '@/lib/vdot';
 import { AthleteView } from '@/components/athlete/AthleteView';
 import { CoachView } from '@/components/coach/CoachView';
 import { LoginScreen } from '@/components/auth/LoginScreen';
@@ -13,6 +13,10 @@ import { Smartphone, Laptop, Users, Database, RefreshCw, Watch, CheckCircle2, Lo
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import { formatIsoDateLocal } from '@/lib/weekUtils';
 import { mergeGarminRunsIntoWorkouts } from '@/lib/garminSync';
+import {
+  generateNextWeekPlanFromPrevious,
+  getMondayFromIso,
+} from '@/lib/nextWeekGenerator';
 import {
   clearBiometricUnlockedInSession,
   disableBiometricLock,
@@ -42,6 +46,38 @@ const SYNC_COOLDOWN_MS = 60_000;
 const GARMIN_SYNC_COOLDOWN_MS = 5 * 60 * 1000;
 const BIOMETRIC_IDLE_LOCK_MS = 2 * 60 * 1000;
 
+function buildInitialsAvatar(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const initials =
+    parts.length >= 2
+      ? `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+      : (name.trim().slice(0, 2) || 'PR').toUpperCase();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160"><rect width="160" height="160" rx="80" fill="#064E3B"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ECFDF5" font-family="Arial,sans-serif" font-size="60" font-weight="800">${initials}</text></svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+function createDefaultAthleteForUser(
+  userId: string,
+  email: string,
+  fullName?: string | null
+): AthleteProfile {
+  const cleanName = fullName?.trim() || email.split('@')[0] || 'Novo Atleta';
+  return {
+    id: `ath-${userId.slice(0, 12)}`,
+    name: cleanName,
+    email: email.trim().toLowerCase(),
+    phone: '',
+    avatarUrl: buildInitialsAvatar(cleanName),
+    targetRace: 'Minha Próxima Prova 5k',
+    targetDate: '',
+    targetDistance: '5km',
+    personalRecords: {
+      '5k': '28:00',
+    },
+    paceZones: calculatePaceZonesFrom5k(28 * 60),
+  };
+}
+
 type DbStatus = 'local' | 'connecting' | 'connected' | 'error';
 type AuthState = 'checking' | 'unauthenticated' | 'authenticated';
 
@@ -50,6 +86,10 @@ export default function Home() {
     isSupabaseConfigured() ? 'checking' : 'authenticated'
   );
   const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [userFullName, setUserFullName] = useState<string | null>(null);
+  const [hasSyncedOnce, setHasSyncedOnce] = useState<boolean>(() => !isSupabaseConfigured());
+  const provisionedEmailRef = useRef<string | null>(null);
   const [role, setRole] = useState<UserRole>('athlete');
   const [athletes, setAthletes] = useState<AthleteProfile[]>(MOCK_ATHLETES);
   const [workouts, setWorkouts] = useState<Workout[]>(MOCK_WORKOUTS);
@@ -133,13 +173,20 @@ export default function Home() {
     supabase.auth.getSession().then(({ data }) => {
       if (!active) return;
       if (data.session) {
-        setUserEmail(data.session.user?.email || null);
+        const u = data.session.user;
+        setUserId(u?.id || null);
+        setUserEmail(u?.email || null);
+        setUserFullName(
+          typeof u?.user_metadata?.full_name === 'string' ? u.user_metadata.full_name : null
+        );
         if (isBiometricEnabled() && !isBiometricUnlockedInSession()) {
           setIsBiometricLocked(true);
         }
         setAuthState('authenticated');
       } else {
+        setUserId(null);
         setUserEmail(null);
+        setUserFullName(null);
         setIsBiometricLocked(false);
         clearBiometricUnlockedInSession();
         setAuthState('unauthenticated');
@@ -149,13 +196,20 @@ export default function Home() {
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       if (session) {
-        setUserEmail(session.user?.email || null);
+        const u = session.user;
+        setUserId(u?.id || null);
+        setUserEmail(u?.email || null);
+        setUserFullName(
+          typeof u?.user_metadata?.full_name === 'string' ? u.user_metadata.full_name : null
+        );
         if (event === 'SIGNED_IN') {
           markBiometricUnlockedInSession();
         }
         setAuthState('authenticated');
       } else {
+        setUserId(null);
         setUserEmail(null);
+        setUserFullName(null);
         setIsBiometricLocked(false);
         clearBiometricUnlockedInSession();
         setAuthState('unauthenticated');
@@ -199,6 +253,8 @@ export default function Home() {
   const handleSignOut = async () => {
     clearBiometricUnlockedInSession();
     setIsBiometricLocked(false);
+    provisionedEmailRef.current = null;
+    setHasSyncedOnce(!isSupabaseConfigured());
     const supabase = getSupabaseClient();
     if (supabase) {
       await supabase.auth.signOut();
@@ -344,6 +400,7 @@ export default function Home() {
           const checkedMs = checkedStr ? parseInt(checkedStr, 10) : 0;
           if (checkedMs > 0 && Date.now() - checkedMs < SYNC_COOLDOWN_MS) {
             setDbStatus('connected');
+            setHasSyncedOnce(true);
             if (autoSyncGarmin) {
               const target =
                 localAth.find((a) => a.id === selectedAthleteId) ?? localAth[0];
@@ -427,11 +484,56 @@ export default function Home() {
       } catch {
         setDbStatus('error');
       } finally {
+        setHasSyncedOnce(true);
         setIsSyncingManual(false);
       }
     },
     [athletes, workouts, selectedAthleteId, syncGarminActivities]
   );
+
+  // Vincula automaticamente o usuário logado ao seu perfil individual (criando um novo se for 1º acesso)
+  useEffect(() => {
+    if (authState !== 'authenticated' || !hasSyncedOnce || !userEmail) return;
+
+    const normalizedEmail = userEmail.trim().toLowerCase();
+    const existing = athletes.find(
+      (a) => a.email && a.email.trim().toLowerCase() === normalizedEmail
+    );
+
+    if (existing) {
+      if (selectedAthleteId !== existing.id) {
+        setSelectedAthleteId(existing.id);
+      }
+      return;
+    }
+
+    if (provisionedEmailRef.current === normalizedEmail) return;
+    provisionedEmailRef.current = normalizedEmail;
+
+    const newAthlete = createDefaultAthleteForUser(
+      userId || String(Date.now()),
+      normalizedEmail,
+      userFullName
+    );
+
+    setAthletes((prev) => {
+      if (prev.some((a) => a.email?.trim().toLowerCase() === normalizedEmail)) {
+        return prev;
+      }
+      const next = [...prev, newAthlete];
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(STORAGE_KEY_ATHLETES, JSON.stringify(next));
+        } catch {
+          // ignora erro de quota
+        }
+      }
+      return next;
+    });
+    setSelectedAthleteId(newAthlete.id);
+    void upsertAthleteInSupabase(newAthlete);
+    showNotice(`Bem-vindo(a), ${newAthlete.name}! Seu perfil individual foi criado.`, 6000);
+  }, [authState, hasSyncedOnce, userEmail, userId, userFullName, athletes, selectedAthleteId, showNotice]);
 
   // Carrega dados do localStorage, sincroniza delta com Supabase e puxa corridas do Garmin (5min cooldown)
   useEffect(() => {
@@ -471,7 +573,22 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authState]);
 
-  const currentAthlete = athletes.find((a) => a.id === selectedAthleteId) || athletes[0];
+  const matchedUserAthlete = userEmail
+    ? athletes.find((a) => a.email?.trim().toLowerCase() === userEmail.trim().toLowerCase())
+    : undefined;
+  const currentAthlete =
+    matchedUserAthlete ||
+    athletes.find((a) => a.id === selectedAthleteId) ||
+    athletes[0];
+  const ownAthletes = currentAthlete ? [currentAthlete] : [];
+  const ownWorkouts = currentAthlete
+    ? workouts.filter((w) => w.athleteId === currentAthlete.id)
+    : [];
+  const publicFeedAthletes = athletes.map((a) => ({
+    id: a.id,
+    name: a.name,
+    avatarUrl: a.avatarUrl,
+  }));
 
   const handleUpdateWorkout = (updated: Workout) => {
     setWorkouts((prev) => {
@@ -506,6 +623,69 @@ export default function Home() {
     });
     void deleteWorkoutInSupabase(workoutId);
     markCheckedNow();
+  };
+
+  const handleGenerateNextWeekPlan = (targetMondayIso: string) => {
+    if (!currentAthlete) return;
+    const athleteWks = workouts.filter((w) => w.athleteId === currentAthlete.id);
+    const result = generateNextWeekPlanFromPrevious(
+      currentAthlete,
+      athleteWks,
+      getMondayFromIso(targetMondayIso)
+    );
+
+    const targetDates = new Set(result.workouts.map((w) => w.scheduledDate));
+    setWorkouts((prev) => {
+      const kept = prev.filter(
+        (w) =>
+          w.athleteId !== currentAthlete.id ||
+          !targetDates.has(w.scheduledDate) ||
+          w.status === 'completed'
+      );
+      const completedDates = new Set(
+        kept
+          .filter((w) => w.athleteId === currentAthlete.id && w.status === 'completed')
+          .map((w) => w.scheduledDate)
+      );
+      const toInsert = result.workouts.filter((w) => !completedDates.has(w.scheduledDate));
+      const next = [...toInsert, ...kept];
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(STORAGE_KEY_WORKOUTS, JSON.stringify(next));
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      return next;
+    });
+
+    const updatedAthlete: AthleteProfile = {
+      ...currentAthlete,
+      paceZones: {
+        ...currentAthlete.paceZones,
+        cycleWeek: result.nextCycleWeek,
+      },
+    };
+    setAthletes((prev) => {
+      const next = prev.map((a) => (a.id === updatedAthlete.id ? updatedAthlete : a));
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(STORAGE_KEY_ATHLETES, JSON.stringify(next));
+        } catch (e) {
+          console.error(e);
+        }
+      }
+      return next;
+    });
+
+    void upsertWorkoutsInSupabase(result.workouts);
+    void upsertAthleteInSupabase(updatedAthlete);
+    markCheckedNow();
+
+    showNotice(
+      `Planilha gerada (Semana ${result.nextCycleWeek} do Ciclo 3:1 • ~${result.summary.nextWeekVolumeKm} km)! ${result.summary.rationale}`,
+      7000
+    );
   };
 
   const handleAddWorkout = (newW: Workout) => {
@@ -870,7 +1050,7 @@ export default function Home() {
                   )}
                 </button>
 
-                {role === 'athlete' && athletes.length > 1 && (
+                {!userEmail && role === 'athlete' && athletes.length > 1 && (
                   <div className="pt-1 px-1">
                     <label className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#556B63] px-1.5 mb-1">
                       <Users className="h-3 w-3" /> Selecionar Atleta
@@ -1022,20 +1202,22 @@ export default function Home() {
           currentAthlete ? (
             <AthleteView
               athlete={currentAthlete}
+              allAthletes={publicFeedAthletes}
               workouts={workouts}
               onUpdateWorkout={handleUpdateWorkout}
               onDeleteWorkout={handleDeleteWorkout}
               onSyncActivities={() => syncGarminActivities(true)}
+              onGenerateNextWeek={handleGenerateNextWeekPlan}
             />
           ) : (
             <div className="mx-auto max-w-md p-8 text-center text-sm text-[#556B63]">
-              Nenhum atleta cadastrado no momento.
+              Preparando seu perfil individual...
             </div>
           )
         ) : (
           <CoachView
-            athletes={athletes}
-            workouts={workouts}
+            athletes={ownAthletes}
+            workouts={ownWorkouts}
             onAddWorkout={handleAddWorkout}
             onReplaceAthleteWeeklyWorkouts={handleReplaceAthleteWeeklyWorkouts}
             onUpdatePaceZones={handleUpdatePaceZones}

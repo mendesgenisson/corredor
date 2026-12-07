@@ -2,18 +2,23 @@
 
 import React, { useState } from 'react';
 import { getSupabaseClient } from '@/lib/supabase';
-import { Lock, Mail, Eye, EyeOff, Loader2, AlertCircle, ShieldCheck } from 'lucide-react';
+import { Lock, Mail, Eye, EyeOff, Loader2, AlertCircle, ShieldCheck, User, CheckCircle2 } from 'lucide-react';
 
 export function LoginScreen() {
+  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    setSuccessMsg(null);
 
     const supabase = getSupabaseClient();
     if (!supabase) {
@@ -26,21 +31,69 @@ export function LoginScreen() {
       return;
     }
 
+    if (mode === 'signup') {
+      if (!fullName.trim()) {
+        setErrorMsg('Informe seu nome completo para criar a conta.');
+        return;
+      }
+      if (password.length < 6) {
+        setErrorMsg('A senha deve ter pelo menos 6 caracteres.');
+        return;
+      }
+      if (password !== confirmPassword) {
+        setErrorMsg('As senhas não conferem.');
+        return;
+      }
+    }
+
     setIsLoading(true);
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
+      if (mode === 'signup') {
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            data: {
+              full_name: fullName.trim(),
+            },
+          },
+        });
 
-      if (error) {
-        const msg = error.message.toLowerCase();
-        if (msg.includes('invalid login credentials')) {
-          setErrorMsg('E-mail ou senha incorretos.');
-        } else if (msg.includes('email not confirmed')) {
-          setErrorMsg('E-mail ainda não confirmado. Confirme o usuário no painel do Supabase.');
-        } else {
-          setErrorMsg(error.message);
+        if (error) {
+          const msg = error.message.toLowerCase();
+          if (msg.includes('already registered')) {
+            setErrorMsg('Este e-mail já possui cadastro. Clique em "Entrar" para acessar.');
+          } else if (msg.includes('signups not allowed')) {
+            setErrorMsg('Cadastro de novos usuários está desativado no Supabase Auth.');
+          } else {
+            setErrorMsg(error.message);
+          }
+          return;
+        }
+
+        if (data.user && !data.session) {
+          setSuccessMsg(
+            'Conta criada! Verifique seu e-mail para confirmar o cadastro e depois entre com sua senha.'
+          );
+          setMode('login');
+          setPassword('');
+          setConfirmPassword('');
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+
+        if (error) {
+          const msg = error.message.toLowerCase();
+          if (msg.includes('invalid login credentials')) {
+            setErrorMsg('E-mail ou senha incorretos.');
+          } else if (msg.includes('email not confirmed')) {
+            setErrorMsg('E-mail ainda não confirmado. Verifique sua caixa de entrada.');
+          } else {
+            setErrorMsg(error.message);
+          }
         }
       }
     } catch {
@@ -70,16 +123,73 @@ export function LoginScreen() {
           </div>
         </div>
 
-        {/* Card de Login */}
+        {/* Card de Login / Cadastro */}
         <div className="rounded-xl border border-[#DCE7E2] bg-white p-6 shadow-[0_4px_16px_rgba(0,0,0,0.05)] space-y-4">
+          {/* Switcher Entrar / Criar conta */}
+          <div className="grid grid-cols-2 rounded-lg bg-[#F6FAF8] p-1 border border-[#DCE7E2]">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('login');
+                setErrorMsg(null);
+              }}
+              className={`rounded-md py-2 text-xs font-bold transition-colors ${
+                mode === 'login'
+                  ? 'bg-[#059669] text-white shadow-xs'
+                  : 'text-[#556B63] hover:text-[#142620]'
+              }`}
+            >
+              Entrar
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('signup');
+                setErrorMsg(null);
+                setSuccessMsg(null);
+              }}
+              className={`rounded-md py-2 text-xs font-bold transition-colors ${
+                mode === 'signup'
+                  ? 'bg-[#059669] text-white shadow-xs'
+                  : 'text-[#556B63] hover:text-[#142620]'
+              }`}
+            >
+              Criar conta
+            </button>
+          </div>
+
           <div className="space-y-1">
-            <h2 className="text-base font-extrabold text-[#142620]">Entrar na sua conta</h2>
+            <h2 className="text-base font-extrabold text-[#142620]">
+              {mode === 'login' ? 'Entrar na sua conta' : 'Crie seu acesso no PaceRun'}
+            </h2>
             <p className="text-xs text-[#556B63]">
-              Use o e-mail e a senha cadastrados no Supabase Auth.
+              {mode === 'login'
+                ? 'Acesse seus treinos individuais e o feed de atividades.'
+                : 'Seus treinos e planilha são individuais; suas corridas concluídas aparecem no feed.'}
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3.5">
+            {mode === 'signup' && (
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#556B63] mb-1">
+                  Nome Completo
+                </label>
+                <div className="relative">
+                  <User className="absolute left-3 top-2.5 h-4 w-4 text-[#556B63]" />
+                  <input
+                    type="text"
+                    autoComplete="name"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Seu nome"
+                    required
+                    className="w-full rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] pl-9 pr-3 py-2.5 text-xs text-[#142620] placeholder-[#556B63] focus:border-[#059669] focus:bg-white focus:outline-none transition-colors"
+                  />
+                </div>
+              </div>
+            )}
+
             <div>
               <label className="block text-[11px] font-bold uppercase tracking-wider text-[#556B63] mb-1">
                 E-mail
@@ -106,7 +216,7 @@ export function LoginScreen() {
                 <Lock className="absolute left-3 top-2.5 h-4 w-4 text-[#556B63]" />
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
+                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
@@ -128,6 +238,33 @@ export function LoginScreen() {
               </div>
             </div>
 
+            {mode === 'signup' && (
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#556B63] mb-1">
+                  Confirmar Senha
+                </label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-2.5 h-4 w-4 text-[#556B63]" />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Repita a senha"
+                    required
+                    className="w-full rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] pl-9 pr-3 py-2.5 text-xs text-[#142620] placeholder-[#556B63] focus:border-[#059669] focus:bg-white focus:outline-none transition-colors"
+                  />
+                </div>
+              </div>
+            )}
+
+            {successMsg && (
+              <div className="flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700">
+                <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>{successMsg}</span>
+              </div>
+            )}
+
             {errorMsg && (
               <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">
                 <AlertCircle className="h-4 w-4 shrink-0" />
@@ -143,10 +280,12 @@ export function LoginScreen() {
               {isLoading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Entrando...
+                  {mode === 'login' ? 'Entrando...' : 'Criando conta...'}
                 </>
-              ) : (
+              ) : mode === 'login' ? (
                 'Entrar no PaceRun'
+              ) : (
+                'Criar minha conta'
               )}
             </button>
           </form>
