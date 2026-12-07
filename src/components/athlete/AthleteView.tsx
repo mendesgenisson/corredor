@@ -12,10 +12,14 @@ import {
   Wind, 
   ShieldAlert, 
   Footprints,
-  Info
+  Info,
+  Play,
+  Watch,
+  RefreshCw
 } from 'lucide-react';
 import { WorkoutFeedbackModal } from './WorkoutFeedbackModal';
 import { HealthSyncCard } from './HealthSyncCard';
+import { LiveWorkoutRunnerModal } from './LiveWorkoutRunnerModal';
 import { getAthleteActiveWeek } from '@/lib/weekUtils';
 
 interface AthleteViewProps {
@@ -28,7 +32,11 @@ interface AthleteViewProps {
 export function AthleteView({ athlete, workouts, onUpdateWorkout, onSyncActivities }: AthleteViewProps) {
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isRunnerOpen, setIsRunnerOpen] = useState(false);
   const [showZones, setShowZones] = useState(false);
+  const [isSendingToGarmin, setIsSendingToGarmin] = useState(false);
+  const [isImportingGarmin, setIsImportingGarmin] = useState(false);
+  const [garminCardMsg, setGarminCardMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const athleteWorkouts = workouts.filter((w) => w.athleteId === athlete.id);
   const weekDays = getAthleteActiveWeek(athleteWorkouts);
@@ -117,6 +125,53 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onSyncActiviti
     };
     onUpdateWorkout(updated);
     setIsModalOpen(false);
+    setIsRunnerOpen(false);
+  };
+
+  const handleSendWorkoutToGarmin = async () => {
+    if (!currentWorkout || !athlete.intervalsApiKey) return;
+    setGarminCardMsg(null);
+    setIsSendingToGarmin(true);
+    try {
+      const res = await fetch('/api/intervals/workouts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          athleteId: athlete.intervalsAthleteId || '0',
+          apiKey: athlete.intervalsApiKey,
+          workouts: [currentWorkout],
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setGarminCardMsg({
+          type: 'err',
+          text: data?.error || 'Não foi possível enviar o treino para o Garmin.',
+        });
+        return;
+      }
+      setGarminCardMsg({
+        type: 'ok',
+        text: 'Treino enviado ao Garmin! Após concluir no relógio, toque em Sincronizar para incorporar o resultado aqui.',
+      });
+    } catch {
+      setGarminCardMsg({
+        type: 'err',
+        text: 'Falha de conexão ao enviar treino ao Garmin.',
+      });
+    } finally {
+      setIsSendingToGarmin(false);
+    }
+  };
+
+  const handleImportCompletedFromGarmin = async () => {
+    if (!onSyncActivities) return;
+    setIsImportingGarmin(true);
+    try {
+      await onSyncActivities();
+    } finally {
+      setIsImportingGarmin(false);
+    }
   };
 
   const getWorkoutBadge = (type: string) => {
@@ -413,19 +468,77 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onSyncActiviti
             </div>
           )}
 
-          {/* Botão CTA Strava */}
+          {/* Ações do Treino: Executar no App (GPS), Enviar p/ Garmin ou Registrar Manualmente */}
           {currentWorkout.type !== 'descanso' && (
-            <button
-              onClick={() => setIsModalOpen(true)}
-              className={`w-full flex items-center justify-center gap-2 rounded-lg py-3 text-xs font-bold transition-all active:scale-[0.99] ${
-                currentWorkout.status === 'completed'
-                  ? 'border border-[#DCE7E2] bg-[#F6FAF8] text-[#142620] hover:bg-slate-200/70'
-                  : 'bg-[#059669] hover:bg-[#047857] text-white shadow-sm'
-              }`}
-            >
-              <CheckCircle2 className="h-4 w-4" />
-              {currentWorkout.status === 'completed' ? 'Editar Dados do Treino' : 'Registrar Treino Realizado'}
-            </button>
+            <div className="space-y-2.5 pt-1">
+              {currentWorkout.status !== 'completed' ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setIsRunnerOpen(true)}
+                    className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#059669] hover:bg-[#047857] py-3 text-xs font-extrabold text-white shadow-sm transition-all active:scale-[0.99]"
+                  >
+                    <Play className="h-4 w-4 fill-white" />
+                    Iniciar Treino no App (GPS)
+                  </button>
+
+                  <div className={`grid gap-2 ${athlete.intervalsApiKey ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                    {athlete.intervalsApiKey && (
+                      <button
+                        type="button"
+                        disabled={isSendingToGarmin}
+                        onClick={() => void handleSendWorkoutToGarmin()}
+                        className="flex items-center justify-center gap-1.5 rounded-lg border border-[#059669]/35 bg-[#ECFDF5] hover:bg-[#059669] hover:text-white disabled:opacity-60 py-2.5 px-3 text-[11px] font-bold text-[#059669] transition-all"
+                      >
+                        <Watch className={`h-3.5 w-3.5 ${isSendingToGarmin ? 'animate-spin' : ''}`} />
+                        {isSendingToGarmin ? 'Enviando...' : 'Enviar p/ Garmin'}
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setIsModalOpen(true)}
+                      className="flex items-center justify-center gap-1.5 rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] hover:bg-slate-200/70 py-2.5 px-3 text-[11px] font-bold text-[#142620] transition-all"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5 text-[#059669]" />
+                      Registrar Manual
+                    </button>
+                  </div>
+
+                  {garminCardMsg && (
+                    <div
+                      className={`rounded-lg border px-3 py-2.5 text-[11px] space-y-2 ${
+                        garminCardMsg.type === 'ok'
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                          : 'border-rose-200 bg-rose-50 text-rose-700'
+                      }`}
+                    >
+                      <p className="font-semibold">{garminCardMsg.text}</p>
+                      {garminCardMsg.type === 'ok' && onSyncActivities && (
+                        <button
+                          type="button"
+                          disabled={isImportingGarmin}
+                          onClick={() => void handleImportCompletedFromGarmin()}
+                          className="inline-flex items-center gap-1.5 rounded-md bg-[#059669] hover:bg-[#047857] disabled:opacity-60 px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors"
+                        >
+                          <RefreshCw className={`h-3 w-3 ${isImportingGarmin ? 'animate-spin' : ''}`} />
+                          {isImportingGarmin ? 'Buscando no Garmin...' : 'Já concluí no Garmin • Incorporar agora'}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(true)}
+                  className="w-full flex items-center justify-center gap-2 rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] py-3 text-xs font-bold text-[#142620] hover:bg-slate-200/70 transition-all active:scale-[0.99]"
+                >
+                  <CheckCircle2 className="h-4 w-4 text-[#059669]" />
+                  Editar Dados do Treino
+                </button>
+              )}
+            </div>
           )}
         </div>
       ) : (
@@ -440,6 +553,16 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onSyncActiviti
           workout={currentWorkout}
           onClose={() => setIsModalOpen(false)}
           onSave={handleSaveFeedback}
+        />
+      )}
+
+      {isRunnerOpen && currentWorkout && (
+        <LiveWorkoutRunnerModal
+          workout={currentWorkout}
+          targetPaceLabel={targetPace?.label}
+          targetPaceText={targetPace?.pace}
+          onClose={() => setIsRunnerOpen(false)}
+          onComplete={handleSaveFeedback}
         />
       )}
     </div>
