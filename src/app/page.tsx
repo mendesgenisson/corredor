@@ -8,7 +8,7 @@ import { AthleteView } from '@/components/athlete/AthleteView';
 import { CoachView } from '@/components/coach/CoachView';
 import { LoginScreen } from '@/components/auth/LoginScreen';
 import { BiometricLockScreen } from '@/components/auth/BiometricLockScreen';
-import { Smartphone, Laptop, Users, Database, RefreshCw, Watch, CheckCircle2, LogOut, Loader2, Fingerprint } from 'lucide-react';
+import { Smartphone, Laptop, Users, Database, RefreshCw, Watch, CheckCircle2, LogOut, Loader2, Fingerprint, Menu, X } from 'lucide-react';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import { formatIsoDateLocal } from '@/lib/weekUtils';
 import { mergeGarminRunsIntoWorkouts } from '@/lib/garminSync';
@@ -61,6 +61,7 @@ export default function Home() {
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [isBiometricLocked, setIsBiometricLocked] = useState(false);
   const [isTogglingBiometric, setIsTogglingBiometric] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const hiddenAtRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -724,148 +725,219 @@ export default function Home() {
       {/* Top Header Global - Estilo Strava */}
       <header className="sticky top-0 z-40 border-b border-[#DCE7E2] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 h-14">
-          {/* Logo */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          {/* Logo (tocar volta para a tela principal do atleta) */}
+          <button
+            type="button"
+            onClick={() => {
+              setRole('athlete');
+              setIsMenuOpen(false);
+            }}
+            className="flex items-center gap-2.5 shrink-0 text-left"
+            title="Ir para Visão Atleta"
+          >
             <img
               src="/icons/elf-192.png"
               alt="PaceRun"
               className="h-8 w-8 rounded-lg object-cover shadow-sm shrink-0"
             />
-            <div className="flex items-baseline gap-2">
+            <div className="flex items-center gap-2">
               <span className="text-lg font-black tracking-tight text-[#142620]">
                 PACE<span className="text-[#059669]">RUN</span>
               </span>
-              <span className="hidden md:inline-block text-[11px] text-[#556B63] font-medium">
-                Assessoria Esportiva
-              </span>
+              {role === 'coach' ? (
+                <span className="rounded-full bg-[#ECFDF5] border border-[#059669]/30 px-2 py-0.5 text-[10px] font-bold text-[#059669]">
+                  Painel Treinador
+                </span>
+              ) : (
+                <span className="hidden sm:inline-block text-[11px] text-[#556B63] font-medium">
+                  Assessoria Esportiva
+                </span>
+              )}
             </div>
-          </div>
+          </button>
 
-          {/* Switcher de Visão (Desktop) + Ações */}
-          <div className="flex items-center gap-2 sm:gap-3 h-full">
-            {role === 'athlete' && athletes.length > 1 && (
-              <div className="hidden sm:flex items-center gap-1.5 rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] px-2.5 py-1.5 text-xs">
-                <Users className="h-3.5 w-3.5 text-[#556B63]" />
-                <select
-                  value={selectedAthleteId}
-                  onChange={(e) => setSelectedAthleteId(e.target.value)}
-                  className="bg-transparent text-xs font-semibold text-[#142620] focus:outline-none cursor-pointer"
-                >
-                  {athletes.map((a) => (
-                    <option key={a.id} value={a.id} className="bg-white text-[#142620]">
-                      {a.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            <nav className="hidden sm:flex items-center h-full gap-1 sm:gap-2">
-              <button
-                onClick={() => setRole('athlete')}
-                className={`flex items-center gap-1.5 h-full px-3 text-xs font-bold border-b-2 transition-colors whitespace-nowrap ${
-                  role === 'athlete'
-                    ? 'border-[#059669] text-[#059669]'
-                    : 'border-transparent text-[#556B63] hover:text-[#142620]'
-                }`}
-              >
-                <Smartphone className="h-3.5 w-3.5" />
-                <span>Visão Atleta</span>
-              </button>
-
-              <button
-                onClick={() => setRole('coach')}
-                className={`flex items-center gap-1.5 h-full px-3 text-xs font-bold border-b-2 transition-colors whitespace-nowrap ${
-                  role === 'coach'
-                    ? 'border-[#059669] text-[#059669]'
-                    : 'border-transparent text-[#556B63] hover:text-[#142620]'
-                }`}
-              >
-                <Laptop className="h-3.5 w-3.5" />
-                <span>Painel Treinador</span>
-              </button>
-            </nav>
-
-            {currentAthlete?.intervalsApiKey && (
-              <button
-                type="button"
-                disabled={isSyncingGarmin}
-                onClick={() => void syncGarminActivities(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[#059669]/30 bg-[#ECFDF5] hover:bg-[#059669] hover:text-white disabled:opacity-60 px-2.5 py-1.5 text-[11px] font-bold text-[#059669] transition-all shrink-0"
-                title="Buscar atividades recentes do Garmin (via Intervals.icu)"
-              >
-                <Watch className={`h-3.5 w-3.5 ${isSyncingGarmin ? 'animate-spin' : ''}`} />
-                <span className="hidden sm:inline">
-                  {isSyncingGarmin ? 'Sincronizando...' : 'Sincronizar Garmin'}
-                </span>
-              </button>
-            )}
-
-            {biometricSupported && (
-              <button
-                type="button"
-                disabled={isTogglingBiometric}
-                onClick={() => void handleToggleBiometric()}
-                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition-colors shrink-0 disabled:opacity-60 ${
-                  biometricEnabled
-                    ? 'border-[#059669]/40 bg-[#ECFDF5] text-[#059669] hover:bg-[#059669] hover:text-white'
-                    : 'border-[#DCE7E2] bg-[#F6FAF8] text-[#556B63] hover:border-[#059669]/40 hover:text-[#059669]'
-                }`}
-                title={
-                  biometricEnabled
-                    ? 'Biometria ativa neste aparelho (clique para desativar)'
-                    : 'Ativar desbloqueio por digital neste aparelho'
-                }
-              >
-                <Fingerprint className={`h-3.5 w-3.5 ${isTogglingBiometric ? 'animate-pulse' : ''}`} />
-                <span className="hidden md:inline">
-                  {biometricEnabled ? 'Biometria On' : 'Biometria'}
-                </span>
-              </button>
-            )}
-
-            {isSupabaseConfigured() && (
-              <button
-                type="button"
-                onClick={() => void handleSignOut()}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 px-2.5 py-1.5 text-[11px] font-bold text-[#556B63] transition-colors shrink-0"
-                title={userEmail ? `Sair (${userEmail})` : 'Sair'}
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Sair</span>
-              </button>
-            )}
-          </div>
+          {/* Menu Hambúrguer (3 tracinhos) no canto direito */}
+          <button
+            type="button"
+            onClick={() => setIsMenuOpen((prev) => !prev)}
+            className="inline-flex items-center justify-center rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] hover:border-[#059669]/40 hover:text-[#059669] p-2 text-[#142620] transition-colors shrink-0"
+            aria-label="Abrir menu"
+            aria-expanded={isMenuOpen}
+          >
+            {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
 
-        {/* Navegação responsiva no mobile (2ª linha dedicada) */}
-        <nav className="sm:hidden grid grid-cols-2 border-t border-[#DCE7E2] bg-white">
-          <button
-            type="button"
-            onClick={() => setRole('athlete')}
-            className={`flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold border-b-2 transition-colors ${
-              role === 'athlete'
-                ? 'border-[#059669] text-[#059669] bg-[#F6FAF8]/70'
-                : 'border-transparent text-[#556B63]'
-            }`}
-          >
-            <Smartphone className="h-3.5 w-3.5" />
-            <span>Visão Atleta</span>
-          </button>
+        {/* Menu Dropdown / Gaveta de Navegação e Configurações */}
+        {isMenuOpen && (
+          <>
+            <div
+              className="fixed inset-0 top-14 z-40 bg-black/25 backdrop-blur-[1px]"
+              onClick={() => setIsMenuOpen(false)}
+            />
+            <div className="fixed right-3 top-[3.85rem] z-50 w-72 max-w-[calc(100vw-1.5rem)] rounded-xl border border-[#DCE7E2] bg-white shadow-xl overflow-hidden">
+              {/* Seção Navegação */}
+              <div className="p-2 border-b border-[#DCE7E2] space-y-1">
+                <span className="block px-2.5 pt-1 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-[#556B63]">
+                  Navegação
+                </span>
 
-          <button
-            type="button"
-            onClick={() => setRole('coach')}
-            className={`flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold border-b-2 transition-colors ${
-              role === 'coach'
-                ? 'border-[#059669] text-[#059669] bg-[#F6FAF8]/70'
-                : 'border-transparent text-[#556B63]'
-            }`}
-          >
-            <Laptop className="h-3.5 w-3.5" />
-            <span>Painel Treinador</span>
-          </button>
-        </nav>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRole('athlete');
+                    setIsMenuOpen(false);
+                  }}
+                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-bold transition-colors ${
+                    role === 'athlete'
+                      ? 'bg-[#ECFDF5] text-[#059669]'
+                      : 'text-[#142620] hover:bg-[#F6FAF8]'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Smartphone className="h-4 w-4" />
+                    Visão Atleta
+                  </span>
+                  {role === 'athlete' && (
+                    <span className="h-2 w-2 rounded-full bg-[#059669]" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRole('coach');
+                    setIsMenuOpen(false);
+                  }}
+                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-bold transition-colors ${
+                    role === 'coach'
+                      ? 'bg-[#ECFDF5] text-[#059669]'
+                      : 'text-[#142620] hover:bg-[#F6FAF8]'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Laptop className="h-4 w-4" />
+                    Painel Treinador
+                  </span>
+                  {role === 'coach' && (
+                    <span className="h-2 w-2 rounded-full bg-[#059669]" />
+                  )}
+                </button>
+
+                {role === 'athlete' && athletes.length > 1 && (
+                  <div className="pt-1 px-1">
+                    <label className="flex items-center gap-1.5 text-[10px] font-bold uppercase text-[#556B63] px-1.5 mb-1">
+                      <Users className="h-3 w-3" /> Selecionar Atleta
+                    </label>
+                    <select
+                      value={selectedAthleteId}
+                      onChange={(e) => {
+                        setSelectedAthleteId(e.target.value);
+                        setIsMenuOpen(false);
+                      }}
+                      className="w-full rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] px-2.5 py-1.5 text-xs font-semibold text-[#142620] focus:border-[#059669] focus:outline-none"
+                    >
+                      {athletes.map((a) => (
+                        <option key={a.id} value={a.id} className="bg-white text-[#142620]">
+                          {a.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              {/* Seção Sincronização & Configurações */}
+              <div className="p-2 border-b border-[#DCE7E2] space-y-1">
+                <span className="block px-2.5 pt-1 pb-0.5 text-[10px] font-bold uppercase tracking-wider text-[#556B63]">
+                  Sincronização &amp; Configurações
+                </span>
+
+                {currentAthlete?.intervalsApiKey && (
+                  <button
+                    type="button"
+                    disabled={isSyncingGarmin}
+                    onClick={() => {
+                      setIsMenuOpen(false);
+                      void syncGarminActivities(true);
+                    }}
+                    className="w-full flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-bold text-[#142620] hover:bg-[#F6FAF8] disabled:opacity-60 transition-colors"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Watch className={`h-4 w-4 text-[#059669] ${isSyncingGarmin ? 'animate-spin' : ''}`} />
+                      {isSyncingGarmin ? 'Sincronizando Garmin...' : 'Sincronizar Garmin'}
+                    </span>
+                  </button>
+                )}
+
+                {isSupabaseConfigured() && (
+                  <button
+                    type="button"
+                    disabled={isSyncingManual}
+                    onClick={() => {
+                      setIsMenuOpen(false);
+                      void syncWithSupabase(true);
+                    }}
+                    className="w-full flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-bold text-[#142620] hover:bg-[#F6FAF8] disabled:opacity-60 transition-colors"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <RefreshCw className={`h-4 w-4 text-[#059669] ${isSyncingManual ? 'animate-spin' : ''}`} />
+                      {isSyncingManual ? 'Sincronizando Nuvem...' : 'Sincronizar Nuvem'}
+                    </span>
+                  </button>
+                )}
+
+                {biometricSupported && (
+                  <button
+                    type="button"
+                    disabled={isTogglingBiometric}
+                    onClick={() => {
+                      setIsMenuOpen(false);
+                      void handleToggleBiometric();
+                    }}
+                    className="w-full flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-bold text-[#142620] hover:bg-[#F6FAF8] disabled:opacity-60 transition-colors"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Fingerprint className={`h-4 w-4 text-[#059669] ${isTogglingBiometric ? 'animate-pulse' : ''}`} />
+                      Bloqueio por Biometria
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                        biometricEnabled
+                          ? 'bg-[#ECFDF5] text-[#059669] border border-[#059669]/30'
+                          : 'bg-[#F6FAF8] text-[#556B63] border border-[#DCE7E2]'
+                      }`}
+                    >
+                      {biometricEnabled ? 'Ativa' : 'Off'}
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              {/* Seção Conta */}
+              {isSupabaseConfigured() && (
+                <div className="p-2 space-y-1">
+                  {userEmail && (
+                    <p className="px-2.5 pt-1 text-[11px] font-medium text-[#556B63] truncate">
+                      {userEmail}
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsMenuOpen(false);
+                      void handleSignOut();
+                    }}
+                    className="w-full flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Sair da Conta
+                  </button>
+                </div>
+              )}
+            </div>
+          </>
+        )}
       </header>
 
       {garminSyncNotice && (
@@ -909,7 +981,11 @@ export default function Home() {
       </main>
 
       {/* Footer discreto com status do banco */}
-      <footer className="border-t border-[#DCE7E2] bg-white py-4 px-4 text-xs text-[#556B63]">
+      <footer
+        className={`border-t border-[#DCE7E2] bg-white pt-4 px-4 text-xs text-[#556B63] ${
+          role === 'athlete' ? 'pb-24' : 'pb-4'
+        }`}
+      >
         <div className="mx-auto flex max-w-5xl flex-col sm:flex-row items-center justify-between gap-2">
           <span>PaceRun © 2026 • Assessoria de Corrida &amp; PWA</span>
           <div className="flex items-center gap-2">

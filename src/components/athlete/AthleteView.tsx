@@ -18,7 +18,11 @@ import {
   Watch,
   RefreshCw,
   XCircle,
-  Trash2
+  Trash2,
+  Home,
+  Clock,
+  HeartPulse,
+  Pencil
 } from 'lucide-react';
 import { WorkoutFeedbackModal } from './WorkoutFeedbackModal';
 import { HealthSyncCard } from './HealthSyncCard';
@@ -38,9 +42,10 @@ interface AthleteViewProps {
 }
 
 export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkout, onSyncActivities }: AthleteViewProps) {
+  const [activeBottomTab, setActiveBottomTab] = useState<'feed' | 'plan'>('feed');
   const [weekOffset, setWeekOffset] = useState<number>(0);
   const [selectedDate, setSelectedDate] = useState<string>('');
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingWorkout, setEditingWorkout] = useState<Workout | null>(null);
   const [runnerWorkout, setRunnerWorkout] = useState<Workout | null>(null);
   const [showZones, setShowZones] = useState(false);
   const [isSendingToGarmin, setIsSendingToGarmin] = useState(false);
@@ -137,7 +142,7 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkou
   }, 0);
 
   const handleSaveFeedback = (log: WorkoutLog) => {
-    const targetWorkout = runnerWorkout ?? currentWorkout;
+    const targetWorkout = runnerWorkout ?? editingWorkout ?? currentWorkout;
     if (!targetWorkout) return;
     const updated: Workout = {
       ...targetWorkout,
@@ -149,25 +154,26 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkou
       log,
     };
     onUpdateWorkout(updated);
-    setIsModalOpen(false);
+    setEditingWorkout(null);
     setRunnerWorkout(null);
   };
 
-  const handleDeleteCompletedWorkout = () => {
-    if (!currentWorkout) return;
+  const handleDeleteCompletedWorkout = (target?: Workout) => {
+    const workoutToDelete = target ?? currentWorkout;
+    if (!workoutToDelete) return;
     const isAdHocRun =
-      currentWorkout.id.startsWith('wk-free-') || currentWorkout.id.startsWith('wk-garmin-');
+      workoutToDelete.id.startsWith('wk-free-') || workoutToDelete.id.startsWith('wk-garmin-');
 
     const msg = isAdHocRun
-      ? `Excluir permanentemente a atividade "${currentWorkout.title}"?`
-      : `Excluir o registro realizado de "${currentWorkout.title}"? A prescrição da planilha será mantida como pendente.`;
+      ? `Excluir permanentemente a atividade "${workoutToDelete.title}"?`
+      : `Excluir o registro realizado de "${workoutToDelete.title}"? A prescrição da planilha será mantida como pendente.`;
 
     if (!window.confirm(msg)) return;
 
     if (isAdHocRun && onDeleteWorkout) {
-      onDeleteWorkout(currentWorkout.id);
+      onDeleteWorkout(workoutToDelete.id);
     } else {
-      const { log: _removedLog, ...rest } = currentWorkout;
+      const { log: _removedLog, ...rest } = workoutToDelete;
       void _removedLog;
       onUpdateWorkout({
         ...rest,
@@ -176,8 +182,8 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkou
     }
   };
 
-  const handleStartFreeRun = () => {
-    const runDate = effectiveSelectedDate || todayIso;
+  const handleStartFreeRun = (useToday = false) => {
+    const runDate = useToday ? todayIso : effectiveSelectedDate || todayIso;
     const freeWorkout: Workout = {
       id: `wk-free-${Date.now()}`,
       athleteId: athlete.id,
@@ -193,6 +199,30 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkou
       status: 'pending',
     };
     setRunnerWorkout(freeWorkout);
+  };
+
+  const completedFeed = [...athleteWorkouts]
+    .filter((w) => w.status === 'completed')
+    .sort((a, b) => {
+      const aTime = a.log?.completedAt || `${a.scheduledDate}T00:00:00Z`;
+      const bTime = b.log?.completedAt || `${b.scheduledDate}T00:00:00Z`;
+      return bTime.localeCompare(aTime);
+    });
+
+  const formatDateFullBr = (iso: string) => {
+    const parts = iso.slice(0, 10).split('-');
+    if (parts.length !== 3) return iso;
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  };
+
+  const getActivitySourceBadge = (w: Workout) => {
+    if (w.id.startsWith('wk-garmin-') || w.log?.id.startsWith('log-garmin-')) {
+      return { label: 'Garmin', cls: 'bg-sky-50 text-sky-700 border-sky-200' };
+    }
+    if (w.id.startsWith('wk-free-') || w.log?.id.startsWith('log-app-')) {
+      return { label: 'PaceRun GPS', cls: 'bg-[#ECFDF5] text-[#059669] border-[#059669]/30' };
+    }
+    return { label: 'Planilha', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
   };
 
   const handleSendWorkoutToGarmin = async () => {
@@ -349,7 +379,183 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkou
       {/* Card Saúde & Wearables (Health Connect / Apple HealthKit) */}
       <HealthSyncCard athlete={athlete} onSyncActivities={onSyncActivities} />
 
-      {/* Calendário Semanal (acompanha data real + navegação de semanas) */}
+      {activeBottomTab === 'feed' ? (
+        /* ABA INÍCIO: FEED DE ATIVIDADES REALIZADAS */
+        <section className="space-y-3">
+          <div className="flex items-center justify-between px-1">
+            <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#556B63] flex items-center gap-1.5">
+              <Footprints className="h-3.5 w-3.5 text-[#059669]" />
+              Feed de Atividades ({completedFeed.length})
+            </h3>
+            <button
+              type="button"
+              onClick={() => setActiveBottomTab('plan')}
+              className="text-[11px] font-bold text-[#059669] hover:underline"
+            >
+              Ver Planilha →
+            </button>
+          </div>
+
+          {completedFeed.length === 0 ? (
+            <div className="rounded-xl border border-[#DCE7E2] bg-white p-6 text-center space-y-3 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#ECFDF5] text-[#059669]">
+                <Footprints className="h-6 w-6" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm font-extrabold text-[#142620]">
+                  Nenhuma atividade registrada ainda
+                </p>
+                <p className="text-xs text-[#556B63]">
+                  Toque no botão central <strong>Correr</strong> para iniciar uma corrida livre no app ou abra sua <strong>Planilha</strong>.
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => handleStartFreeRun(true)}
+                  className="flex items-center justify-center gap-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] py-2.5 px-3 text-xs font-extrabold text-white shadow-xs transition-colors"
+                >
+                  <Play className="h-3.5 w-3.5 fill-white" />
+                  Correr Agora
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveBottomTab('plan')}
+                  className="flex items-center justify-center gap-1.5 rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] hover:bg-slate-200/70 py-2.5 px-3 text-xs font-bold text-[#142620] transition-colors"
+                >
+                  <Calendar className="h-3.5 w-3.5 text-[#059669]" />
+                  Ver Planilha
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {completedFeed.map((item) => {
+                const srcBadge = getActivitySourceBadge(item);
+                const dist = item.log?.distanceKm ?? item.estimatedDistanceKm ?? 0;
+                const dur = item.log?.durationMinutes ?? 0;
+                const pace = item.log?.avgPace || '--:-- /km';
+
+                return (
+                  <article
+                    key={item.id}
+                    className="rounded-xl border border-[#DCE7E2] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-3"
+                  >
+                    {/* Topo do Card de Atividade */}
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <img
+                          src={athlete.avatarUrl}
+                          alt={athlete.name}
+                          className="h-9 w-9 rounded-full object-cover ring-1 ring-[#DCE7E2] shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-xs font-extrabold text-[#142620] truncate">
+                            {athlete.name}
+                          </p>
+                          <p className="text-[11px] text-[#556B63]">
+                            {formatDateFullBr(item.scheduledDate)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-bold shrink-0 ${srcBadge.cls}`}
+                      >
+                        {srcBadge.label}
+                      </span>
+                    </div>
+
+                    {/* Título */}
+                    <div>
+                      <h4 className="text-sm font-extrabold text-[#142620] leading-snug">
+                        {item.title}
+                      </h4>
+                    </div>
+
+                    {/* Métricas principais */}
+                    <div className="grid grid-cols-3 divide-x divide-[#DCE7E2] rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] py-2.5 text-center">
+                      <div className="px-1">
+                        <span className="text-[10px] uppercase font-bold text-[#556B63] block">
+                          Distância
+                        </span>
+                        <span className="text-sm font-black text-[#142620] tabular-nums">
+                          {Number(dist).toFixed(2)} km
+                        </span>
+                      </div>
+                      <div className="px-1">
+                        <span className="text-[10px] uppercase font-bold text-[#556B63] block">
+                          Pace
+                        </span>
+                        <span className="text-sm font-black text-[#059669] font-mono tabular-nums">
+                          {pace.replace(' /km', '')}
+                        </span>
+                      </div>
+                      <div className="px-1">
+                        <span className="text-[10px] uppercase font-bold text-[#556B63] block">
+                          Tempo
+                        </span>
+                        <span className="text-sm font-black text-[#142620] tabular-nums inline-flex items-center gap-0.5">
+                          <Clock className="h-3 w-3 text-[#556B63]" />
+                          {dur > 0 ? `${dur}m` : '--'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Extras: FC média / RPE / Feedback */}
+                    {(item.log?.avgHeartRate || item.log?.rpeEffort || item.log?.athleteFeedback) && (
+                      <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#556B63]">
+                          {item.log?.avgHeartRate && (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-rose-50 border border-rose-200 px-2 py-0.5 font-bold text-rose-700">
+                              <HeartPulse className="h-3 w-3" />
+                              {item.log.avgHeartRate} bpm
+                            </span>
+                          )}
+                          {item.log?.rpeEffort !== undefined && (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-[#ECFDF5] border border-[#059669]/25 px-2 py-0.5 font-bold text-[#059669]">
+                              RPE {item.log.rpeEffort}/10
+                            </span>
+                          )}
+                        </div>
+
+                        {item.log?.athleteFeedback && (
+                          <p className="text-xs text-[#142620] italic leading-relaxed">
+                            &ldquo;{item.log.athleteFeedback}&rdquo;
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Ações discretas */}
+                    <div className="flex items-center justify-end gap-2 pt-1 border-t border-[#DCE7E2]">
+                      <button
+                        type="button"
+                        onClick={() => setEditingWorkout(item)}
+                        className="inline-flex items-center gap-1 rounded-md border border-[#DCE7E2] bg-[#F6FAF8] hover:border-[#059669]/40 hover:text-[#059669] px-2.5 py-1 text-[11px] font-bold text-[#556B63] transition-colors"
+                      >
+                        <Pencil className="h-3 w-3" />
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCompletedWorkout(item)}
+                        className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-600 hover:text-white px-2.5 py-1 text-[11px] font-bold text-rose-700 transition-colors"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        Excluir
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      ) : (
+        /* ABA PLANILHA: CALENDÁRIO SEMANAL + TREINO DO DIA */
+        <>
+          {/* Calendário Semanal (acompanha data real + navegação de semanas) */}
       <div className="rounded-xl border border-[#DCE7E2] bg-white p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-2.5">
         <div className="flex items-center justify-between gap-2 px-0.5">
           <div className="flex items-center gap-1.5 text-xs font-bold text-[#142620] min-w-0">
@@ -639,7 +845,7 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkou
 
                     <button
                       type="button"
-                      onClick={() => setIsModalOpen(true)}
+                      onClick={() => setEditingWorkout(currentWorkout)}
                       className="flex items-center justify-center gap-1.5 rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] hover:bg-slate-200/70 py-2.5 px-3 text-[11px] font-bold text-[#142620] transition-all"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5 text-[#059669]" />
@@ -649,7 +855,7 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkou
 
                   <button
                     type="button"
-                    onClick={handleStartFreeRun}
+                    onClick={() => handleStartFreeRun(false)}
                     className="w-full flex items-center justify-center gap-1.5 rounded-lg border border-dashed border-[#059669]/40 bg-white hover:bg-[#ECFDF5]/60 py-2 text-[11px] font-bold text-[#059669] transition-colors"
                   >
                     <Play className="h-3 w-3" />
@@ -684,7 +890,7 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkou
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
-                      onClick={() => setIsModalOpen(true)}
+                      onClick={() => setEditingWorkout(currentWorkout)}
                       className="flex items-center justify-center gap-1.5 rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] py-2.5 px-3 text-xs font-bold text-[#142620] hover:bg-slate-200/70 transition-all active:scale-[0.99]"
                     >
                       <CheckCircle2 className="h-4 w-4 text-[#059669]" />
@@ -692,7 +898,7 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkou
                     </button>
                     <button
                       type="button"
-                      onClick={handleDeleteCompletedWorkout}
+                      onClick={() => handleDeleteCompletedWorkout(currentWorkout)}
                       className="flex items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 py-2.5 px-3 text-xs font-bold text-rose-700 hover:bg-rose-600 hover:text-white transition-all active:scale-[0.99]"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -701,7 +907,7 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkou
                   </div>
                   <button
                     type="button"
-                    onClick={handleStartFreeRun}
+                    onClick={() => handleStartFreeRun(false)}
                     className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#059669] hover:bg-[#047857] py-2.5 text-xs font-extrabold text-white shadow-sm transition-all active:scale-[0.99]"
                   >
                     <Play className="h-3.5 w-3.5 fill-white" />
@@ -713,7 +919,7 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkou
           ) : (
             <button
               type="button"
-              onClick={handleStartFreeRun}
+              onClick={() => handleStartFreeRun(false)}
               className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#059669] hover:bg-[#047857] py-3 text-xs font-extrabold text-white shadow-sm transition-all active:scale-[0.99]"
             >
               <Play className="h-4 w-4 fill-white" />
@@ -727,7 +933,7 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkou
           <p className="text-xs font-medium">Nenhum treino prescrito para este dia.</p>
           <button
             type="button"
-            onClick={handleStartFreeRun}
+            onClick={() => handleStartFreeRun(false)}
             className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#059669] hover:bg-[#047857] py-3 text-xs font-extrabold text-white shadow-sm transition-all active:scale-[0.99]"
           >
             <Play className="h-4 w-4 fill-white" />
@@ -735,11 +941,69 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout, onDeleteWorkou
           </button>
         </div>
       )}
+        </>
+      )}
 
-      {isModalOpen && currentWorkout && (
+      {/* Barra Fixa de Rodapé (Início • Correr Livre • Planilha) */}
+      <nav
+        aria-label="Navegação principal"
+        className="fixed bottom-0 inset-x-0 z-30 border-t border-[#DCE7E2] bg-white/95 backdrop-blur-md shadow-[0_-2px_10px_rgba(0,0,0,0.05)]"
+      >
+        <div className="mx-auto max-w-md grid grid-cols-3 items-end px-4 pt-1.5 pb-2">
+          <button
+            type="button"
+            onClick={() => {
+              setActiveBottomTab('feed');
+              if (typeof window !== 'undefined') {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 transition-colors ${
+              activeBottomTab === 'feed'
+                ? 'text-[#059669]'
+                : 'text-[#556B63] hover:text-[#142620]'
+            }`}
+          >
+            <Home className="h-5 w-5" />
+            <span className="text-[10px] font-bold">Início</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleStartFreeRun(true)}
+            className="flex flex-col items-center justify-center -mt-6 group"
+            title="Iniciar Corrida Livre no App (GPS)"
+          >
+            <span className="flex h-13 w-13 items-center justify-center rounded-full bg-[#059669] group-hover:bg-[#047857] text-white shadow-lg ring-4 ring-white transition-transform active:scale-95">
+              <Play className="h-6 w-6 fill-white ml-0.5" />
+            </span>
+            <span className="mt-1 text-[10px] font-extrabold text-[#059669]">Correr</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveBottomTab('plan');
+              if (typeof window !== 'undefined') {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 transition-colors ${
+              activeBottomTab === 'plan'
+                ? 'text-[#059669]'
+                : 'text-[#556B63] hover:text-[#142620]'
+            }`}
+          >
+            <Calendar className="h-5 w-5" />
+            <span className="text-[10px] font-bold">Planilha</span>
+          </button>
+        </div>
+      </nav>
+
+      {editingWorkout && (
         <WorkoutFeedbackModal
-          workout={currentWorkout}
-          onClose={() => setIsModalOpen(false)}
+          workout={editingWorkout}
+          onClose={() => setEditingWorkout(null)}
           onSave={handleSaveFeedback}
         />
       )}
