@@ -1,5 +1,6 @@
 const BIOMETRIC_ENABLED_KEY = 'pacerun_biometric_enabled_v1';
 const BIOMETRIC_CRED_ID_KEY = 'pacerun_biometric_cred_id_v1';
+const BIOMETRIC_SESSION_UNLOCKED_KEY = 'pacerun_biometric_unlocked_session_v1';
 
 export interface BiometricResult {
   ok: boolean;
@@ -182,12 +183,43 @@ export async function verifyBiometricUnlock(): Promise<BiometricResult> {
   }
 }
 
+/** Marca que o usuário já desbloqueou esta sessão (mantém liberado em pull-to-refresh/reload). */
+export function markBiometricUnlockedInSession(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.setItem(BIOMETRIC_SESSION_UNLOCKED_KEY, '1');
+  } catch {
+    // ignora erro de storage
+  }
+}
+
+/** Verifica se esta sessão já foi desbloqueada por biometria ou senha. */
+export function isBiometricUnlockedInSession(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return sessionStorage.getItem(BIOMETRIC_SESSION_UNLOCKED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Limpa o estado de desbloqueio da sessão atual (exige biometria novamente). */
+export function clearBiometricUnlockedInSession(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    sessionStorage.removeItem(BIOMETRIC_SESSION_UNLOCKED_KEY);
+  } catch {
+    // ignora erro de storage
+  }
+}
+
 /** Desativa o bloqueio biométrico salvo neste aparelho. */
 export function disableBiometricLock(): void {
   if (typeof window === 'undefined') return;
   try {
     localStorage.removeItem(BIOMETRIC_ENABLED_KEY);
     localStorage.removeItem(BIOMETRIC_CRED_ID_KEY);
+    sessionStorage.removeItem(BIOMETRIC_SESSION_UNLOCKED_KEY);
   } catch {
     // ignora erro de storage
   }

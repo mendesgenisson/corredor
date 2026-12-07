@@ -13,9 +13,12 @@ import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import { formatIsoDateLocal } from '@/lib/weekUtils';
 import { mergeGarminRunsIntoWorkouts } from '@/lib/garminSync';
 import {
+  clearBiometricUnlockedInSession,
   disableBiometricLock,
   isBiometricEnabled,
   isBiometricSupported,
+  isBiometricUnlockedInSession,
+  markBiometricUnlockedInSession,
   registerBiometricLock,
 } from '@/lib/biometricLock';
 import {
@@ -70,7 +73,9 @@ export default function Home() {
 
     const supabase = getSupabaseClient();
     if (!supabase) {
-      if (enabled) setIsBiometricLocked(true);
+      if (enabled && !isBiometricUnlockedInSession()) {
+        setIsBiometricLocked(true);
+      }
       setAuthState('authenticated');
       return () => {
         active = false;
@@ -81,25 +86,30 @@ export default function Home() {
       if (!active) return;
       if (data.session) {
         setUserEmail(data.session.user?.email || null);
-        if (isBiometricEnabled()) {
+        if (isBiometricEnabled() && !isBiometricUnlockedInSession()) {
           setIsBiometricLocked(true);
         }
         setAuthState('authenticated');
       } else {
         setUserEmail(null);
         setIsBiometricLocked(false);
+        clearBiometricUnlockedInSession();
         setAuthState('unauthenticated');
       }
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (!active) return;
       if (session) {
         setUserEmail(session.user?.email || null);
+        if (event === 'SIGNED_IN') {
+          markBiometricUnlockedInSession();
+        }
         setAuthState('authenticated');
       } else {
         setUserEmail(null);
         setIsBiometricLocked(false);
+        clearBiometricUnlockedInSession();
         setAuthState('unauthenticated');
       }
     });
@@ -126,6 +136,7 @@ export default function Home() {
           biometricEnabled &&
           Date.now() - hiddenAt >= BIOMETRIC_IDLE_LOCK_MS
         ) {
+          clearBiometricUnlockedInSession();
           setIsBiometricLocked(true);
         }
       }
@@ -138,6 +149,7 @@ export default function Home() {
   }, [authState, biometricEnabled]);
 
   const handleSignOut = async () => {
+    clearBiometricUnlockedInSession();
     setIsBiometricLocked(false);
     const supabase = getSupabaseClient();
     if (supabase) {
@@ -650,6 +662,7 @@ export default function Home() {
     try {
       const result = await registerBiometricLock(userEmail);
       if (result.ok) {
+        markBiometricUnlockedInSession();
         setBiometricEnabled(true);
         showNotice('Biometria ativada! Ao reabrir o app no celular, sua digital será solicitada.');
       } else {
@@ -677,7 +690,10 @@ export default function Home() {
     return (
       <BiometricLockScreen
         userEmail={userEmail}
-        onUnlocked={() => setIsBiometricLocked(false)}
+        onUnlocked={() => {
+          markBiometricUnlockedInSession();
+          setIsBiometricLocked(false);
+        }}
         onFallbackToPassword={() => void handleBiometricFallback()}
       />
     );
@@ -687,26 +703,26 @@ export default function Home() {
     <div className="min-h-screen bg-[#F6FAF8] text-[#142620] flex flex-col">
       {/* Top Header Global - Estilo Strava */}
       <header className="sticky top-0 z-40 border-b border-[#DCE7E2] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 h-14">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 h-14">
           {/* Logo */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 shrink-0">
             <img
               src="/icons/elf-192.png"
               alt="PaceRun"
-              className="h-8 w-8 rounded-lg object-cover shadow-sm"
+              className="h-8 w-8 rounded-lg object-cover shadow-sm shrink-0"
             />
             <div className="flex items-baseline gap-2">
               <span className="text-lg font-black tracking-tight text-[#142620]">
                 PACE<span className="text-[#059669]">RUN</span>
               </span>
-              <span className="hidden sm:inline-block text-[11px] text-[#556B63] font-medium">
+              <span className="hidden md:inline-block text-[11px] text-[#556B63] font-medium">
                 Assessoria Esportiva
               </span>
             </div>
           </div>
 
-          {/* Switcher de Visão (Atleta PWA vs Treinador) */}
-          <div className="flex items-center gap-3 h-full">
+          {/* Switcher de Visão (Desktop) + Ações */}
+          <div className="flex items-center gap-2 sm:gap-3 h-full">
             {role === 'athlete' && athletes.length > 1 && (
               <div className="hidden sm:flex items-center gap-1.5 rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] px-2.5 py-1.5 text-xs">
                 <Users className="h-3.5 w-3.5 text-[#556B63]" />
@@ -724,10 +740,10 @@ export default function Home() {
               </div>
             )}
 
-            <nav className="flex items-center h-full gap-1 sm:gap-2">
+            <nav className="hidden sm:flex items-center h-full gap-1 sm:gap-2">
               <button
                 onClick={() => setRole('athlete')}
-                className={`flex items-center gap-1.5 h-full px-3 text-xs font-bold border-b-2 transition-colors ${
+                className={`flex items-center gap-1.5 h-full px-3 text-xs font-bold border-b-2 transition-colors whitespace-nowrap ${
                   role === 'athlete'
                     ? 'border-[#059669] text-[#059669]'
                     : 'border-transparent text-[#556B63] hover:text-[#142620]'
@@ -739,7 +755,7 @@ export default function Home() {
 
               <button
                 onClick={() => setRole('coach')}
-                className={`flex items-center gap-1.5 h-full px-3 text-xs font-bold border-b-2 transition-colors ${
+                className={`flex items-center gap-1.5 h-full px-3 text-xs font-bold border-b-2 transition-colors whitespace-nowrap ${
                   role === 'coach'
                     ? 'border-[#059669] text-[#059669]'
                     : 'border-transparent text-[#556B63] hover:text-[#142620]'
@@ -801,6 +817,35 @@ export default function Home() {
             )}
           </div>
         </div>
+
+        {/* Navegação responsiva no mobile (2ª linha dedicada) */}
+        <nav className="sm:hidden grid grid-cols-2 border-t border-[#DCE7E2] bg-white">
+          <button
+            type="button"
+            onClick={() => setRole('athlete')}
+            className={`flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold border-b-2 transition-colors ${
+              role === 'athlete'
+                ? 'border-[#059669] text-[#059669] bg-[#F6FAF8]/70'
+                : 'border-transparent text-[#556B63]'
+            }`}
+          >
+            <Smartphone className="h-3.5 w-3.5" />
+            <span>Visão Atleta</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setRole('coach')}
+            className={`flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold border-b-2 transition-colors ${
+              role === 'coach'
+                ? 'border-[#059669] text-[#059669] bg-[#F6FAF8]/70'
+                : 'border-transparent text-[#556B63]'
+            }`}
+          >
+            <Laptop className="h-3.5 w-3.5" />
+            <span>Painel Treinador</span>
+          </button>
+        </nav>
       </header>
 
       {garminSyncNotice && (
