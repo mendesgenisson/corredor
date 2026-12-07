@@ -551,7 +551,7 @@ export function AthleteDetailModal({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-[#142620] flex items-center gap-1.5">
-                    <Watch className="h-4 w-4 text-[#059669]" /> Conexão Garmin (via Intervals.icu)
+                    <Watch className="h-4 w-4 text-[#059669]" /> Garmin, Health Connect &amp; Apple Health (Intervals.icu)
                   </h4>
                   {intervalsApiKey && (
                     <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
@@ -610,7 +610,7 @@ export function AthleteDetailModal({
                   </div>
 
                   <p className="text-[11px] text-[#556B63]">
-                    Gratuito: obtenha em <strong>intervals.icu → Settings → Developer Settings</strong> (e conecte o Garmin Connect em <strong>Settings → Connections</strong>).
+                    Gratuito: obtenha em <strong>intervals.icu → Settings → Developer Settings</strong>. Conecte Garmin Connect, <strong>Health Connect (Android)</strong> via Health Sync ou <strong>Apple HealthKit (iOS)</strong> via HealthFit/RunGap para sincronizar treinos, sono, FC de repouso e HRV.
                   </p>
                 </div>
               )}

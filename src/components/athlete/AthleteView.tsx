@@ -15,15 +15,17 @@ import {
   Info
 } from 'lucide-react';
 import { WorkoutFeedbackModal } from './WorkoutFeedbackModal';
+import { HealthSyncCard } from './HealthSyncCard';
 import { getAthleteActiveWeek } from '@/lib/weekUtils';
 
 interface AthleteViewProps {
   athlete: AthleteProfile;
   workouts: Workout[];
   onUpdateWorkout: (workout: Workout) => void;
+  onSyncActivities?: () => Promise<void> | void;
 }
 
-export function AthleteView({ athlete, workouts, onUpdateWorkout }: AthleteViewProps) {
+export function AthleteView({ athlete, workouts, onUpdateWorkout, onSyncActivities }: AthleteViewProps) {
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [showZones, setShowZones] = useState(false);
@@ -221,6 +223,9 @@ export function AthleteView({ athlete, workouts, onUpdateWorkout }: AthleteViewP
           </div>
         )}
       </div>
+
+      {/* Card Saúde & Wearables (Health Connect / Apple HealthKit) */}
+      <HealthSyncCard athlete={athlete} onSyncActivities={onSyncActivities} />
 
       {/* Calendário Semanal */}
       <div className="rounded-xl border border-[#DCE7E2] bg-white p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">

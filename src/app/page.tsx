@@ -867,6 +867,7 @@ export default function Home() {
               athlete={currentAthlete}
               workouts={workouts}
               onUpdateWorkout={handleUpdateWorkout}
+              onSyncActivities={() => syncGarminActivities(true)}
             />
           ) : (
             <div className="mx-auto max-w-md p-8 text-center text-sm text-[#556B63]">

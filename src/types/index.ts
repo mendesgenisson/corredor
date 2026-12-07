@@ -68,6 +68,28 @@ export interface AthleteProfile {
   paceZones: PaceZones;
 }
 
+export interface HealthWellnessDay {
+  date: string; // YYYY-MM-DD
+  restingHR?: number;
+  hrv?: number;
+  sleepSecs?: number;
+  sleepScore?: number;
+  steps?: number;
+  weightKg?: number;
+  readiness?: number;
+  source?: 'intervals_icu' | 'health_connect' | 'apple_health';
+}
+
+export interface HealthSummary {
+  syncedAt: string;
+  days: HealthWellnessDay[];
+  latest?: HealthWellnessDay;
+  avgRestingHR?: number;
+  avgHrv?: number;
+  avgSleepHours?: number;
+  avgSteps?: number;
+}
+
 export interface WorkoutBlocks {
   warmup: string;
   main: string;
