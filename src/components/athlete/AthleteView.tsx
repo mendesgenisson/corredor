@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { AthleteProfile, Workout, WorkoutLog } from '@/types';
+import { AthleteJourneyConfig, AthleteProfile, Workout, WorkoutLog } from '@/types';
 import { 
   Flame, 
   Calendar, 
@@ -23,10 +23,12 @@ import {
   Clock,
   HeartPulse,
   Pencil,
-  Sparkles
+  Sparkles,
+  Compass
 } from 'lucide-react';
 import { WorkoutFeedbackModal } from './WorkoutFeedbackModal';
 import { LiveWorkoutRunnerModal } from './LiveWorkoutRunnerModal';
+import { JourneyMapView } from './JourneyMapView';
 import {
   buildWeekDaysFromMonday,
   formatIsoDateLocal,
@@ -49,6 +51,7 @@ interface AthleteViewProps {
   onDeleteWorkout?: (workoutId: string) => void;
   onSyncActivities?: () => Promise<void> | void;
   onGenerateNextWeek?: (targetMondayIso: string) => void;
+  onUpdateJourney?: (config: AthleteJourneyConfig) => void;
 }
 
 export function AthleteView({
@@ -59,8 +62,9 @@ export function AthleteView({
   onDeleteWorkout,
   onSyncActivities,
   onGenerateNextWeek,
+  onUpdateJourney,
 }: AthleteViewProps) {
-  const [activeBottomTab, setActiveBottomTab] = useState<'feed' | 'plan'>('feed');
+  const [activeBottomTab, setActiveBottomTab] = useState<'feed' | 'journey' | 'plan'>('feed');
   const [weekOffset, setWeekOffset] = useState<number>(0);
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [editingWorkout, setEditingWorkout] = useState<Workout | null>(null);
@@ -88,16 +92,16 @@ export function AthleteView({
     }
   }, [sundayDismissKey]);
 
-  // Botão "Voltar" do Android na aba Planilha retorna para Início em vez de fechar o app
+  // Botão "Voltar" do Android nas abas Planilha ou Jornada retorna para Início em vez de fechar o app
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (activeBottomTab === 'plan' && !planHistoryPushedRef.current) {
-      window.history.pushState({ pacerunTab: 'plan' }, '');
+    if ((activeBottomTab === 'plan' || activeBottomTab === 'journey') && !planHistoryPushedRef.current) {
+      window.history.pushState({ pacerunTab: activeBottomTab }, '');
       planHistoryPushedRef.current = true;
     }
 
     const handlePopState = () => {
-      if (activeBottomTab === 'plan' && !runnerWorkout && !editingWorkout) {
+      if ((activeBottomTab === 'plan' || activeBottomTab === 'journey') && !runnerWorkout && !editingWorkout) {
         planHistoryPushedRef.current = false;
         setActiveBottomTab('feed');
       }
@@ -530,7 +534,45 @@ export function AthleteView({
         </div>
       )}
 
-      {activeBottomTab === 'feed' ? (
+      {/* Seletor rápido na Tela Inicial: Feed de Atividades vs Mapa da Jornada */}
+      {(activeBottomTab === 'feed' || activeBottomTab === 'journey') && (
+        <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#DCE7E2] bg-white p-1 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+          <button
+            type="button"
+            onClick={() => setActiveBottomTab('feed')}
+            className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-extrabold transition-colors ${
+              activeBottomTab === 'feed'
+                ? 'bg-[#059669] text-white shadow-xs'
+                : 'text-[#556B63] hover:text-[#142620]'
+            }`}
+          >
+            <Footprints className="h-3.5 w-3.5" />
+            Feed ({completedFeed.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveBottomTab('journey')}
+            className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-extrabold transition-colors ${
+              activeBottomTab === 'journey'
+                ? 'bg-[#059669] text-white shadow-xs'
+                : 'text-[#556B63] hover:text-[#142620]'
+            }`}
+          >
+            <Compass className="h-3.5 w-3.5" />
+            Terra-Média
+          </button>
+        </div>
+      )}
+
+      {activeBottomTab === 'journey' ? (
+        /* ABA JORNADA: MAPA ILUSTRADO ESTILO THE CONQUEROR */
+        <JourneyMapView
+          athlete={athlete}
+          allAthletes={allAthletes || []}
+          workouts={workouts}
+          onUpdateJourney={onUpdateJourney}
+        />
+      ) : activeBottomTab === 'feed' ? (
         /* ABA INÍCIO: FEED DE ATIVIDADES REALIZADAS */
         <section className="space-y-3">
           <div className="flex items-center justify-between px-1">

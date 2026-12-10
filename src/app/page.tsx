@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { UserRole, AthleteProfile, Workout, PaceZones, StravaActivity } from '@/types';
+import { UserRole, AthleteProfile, Workout, PaceZones, StravaActivity, AthleteJourneyConfig } from '@/types';
 import { MOCK_ATHLETES, MOCK_WORKOUTS } from '@/lib/mockData';
 import { calculatePaceZonesFrom5k, syncWorkoutTextWithZones } from '@/lib/vdot';
 import { AthleteView } from '@/components/athlete/AthleteView';
@@ -688,6 +688,30 @@ export default function Home() {
     );
   };
 
+  const handleUpdateJourney = (config: AthleteJourneyConfig) => {
+    if (!currentAthlete) return;
+    const updatedAthlete: AthleteProfile = {
+      ...currentAthlete,
+      paceZones: {
+        ...currentAthlete.paceZones,
+        journey: config,
+      },
+    };
+    setAthletes((prev) => {
+      const next = prev.map((a) => (a.id === updatedAthlete.id ? updatedAthlete : a));
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(STORAGE_KEY_ATHLETES, JSON.stringify(next));
+        } catch {
+          // ignora erro de quota
+        }
+      }
+      return next;
+    });
+    void upsertAthleteInSupabase(updatedAthlete);
+    markCheckedNow();
+  };
+
   const handleAddWorkout = (newW: Workout) => {
     setWorkouts((prev) => {
       const next = [newW, ...prev];
@@ -1208,6 +1232,7 @@ export default function Home() {
               onDeleteWorkout={handleDeleteWorkout}
               onSyncActivities={() => syncGarminActivities(true)}
               onGenerateNextWeek={handleGenerateNextWeekPlan}
+              onUpdateJourney={handleUpdateJourney}
             />
           ) : (
             <div className="mx-auto max-w-md p-8 text-center text-sm text-[#556B63]">

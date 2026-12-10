@@ -28,6 +28,11 @@ export interface MesocycleWeekPlan {
   focus: string;
 }
 
+export interface AthleteJourneyConfig {
+  routeId: string;
+  startedAt: string; // YYYY-MM-DD
+}
+
 export interface PaceZones {
   vdot: number;
   z1_recovery: string; // ex: 6:00 - 6:30 /km
@@ -40,6 +45,7 @@ export interface PaceZones {
   method?: TrainingMethod;
   phase?: PeriodizationPhase;
   cycleWeek?: CycleWeekNumber;
+  journey?: AthleteJourneyConfig;
 }
 
 export type AthleteLevel = 'Iniciante' | 'Intermediário' | 'Avançado' | 'Performance';
