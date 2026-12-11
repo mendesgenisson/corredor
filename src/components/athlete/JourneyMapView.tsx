@@ -7,12 +7,13 @@ import {
   DEFAULT_JOURNEY_ROUTE_ID,
   DEFAULT_JOURNEY_START_DATE,
   getJourneyRouteById,
+  getRoutePolyline,
   JOURNEY_ROUTES,
   JourneyCheckpoint,
-  samplePointAlongWaypoints,
+  sampleRouteAtKm,
 } from '@/lib/journeyData';
-import { TolkienLandmark } from './TolkienLandmarks';
 import { formatIsoDateLocal } from '@/lib/weekUtils';
+import { shareJourneyCard } from '@/lib/shareCard';
 import {
   Award,
   CheckCircle2,
@@ -21,6 +22,7 @@ import {
   MapPin,
   Maximize2,
   RotateCcw,
+  Share2,
   Sparkles,
   Users,
   X,
@@ -70,8 +72,11 @@ export function JourneyMapView({
   const [isMapFullscreen, setIsMapFullscreen] = useState(false);
   const [mapScale, setMapScale] = useState(1);
   const [mapTranslate, setMapTranslate] = useState({ x: 0, y: 0 });
+  const [isSharing, setIsSharing] = useState(false);
+  const [shareToast, setShareToast] = useState<string | null>(null);
   const fullscreenHistoryPushedRef = useRef(false);
   const mapStageRef = useRef<HTMLDivElement | null>(null);
+  const inlineSvgRef = useRef<SVGSVGElement | null>(null);
   const pinchStateRef = useRef<{
     startDist: number;
     startScale: number;
@@ -286,7 +291,11 @@ export function JourneyMapView({
     standings.find((s) => s.isCurrentUser) ||
     standings[0];
 
-  const svgPathD = useMemo(() => buildSmoothSvgPath(route.waypoints), [route.waypoints]);
+  const svgPathD = useMemo(() => buildSmoothSvgPath(getRoutePolyline(route)), [route]);
+  const myTrailProgress01 = useMemo(
+    () => sampleRouteAtKm(route, myStanding?.totalKm ?? 0).pathFraction,
+    [route, myStanding?.totalKm]
+  );
 
   const handleSelectRoute = (nextRouteId: string) => {
     setSelectedCheckpoint(null);
@@ -315,15 +324,45 @@ export function JourneyMapView({
       ? Math.max(0, Number((myStanding.nextCheckpoint.km - myStanding.totalKm).toFixed(1)))
       : 0;
 
+  const handleShareJourney = async () => {
+    if (!myStanding || isSharing) return;
+    setIsSharing(true);
+    setShareToast(null);
+    try {
+      const result = await shareJourneyCard({
+        routeName: route.name,
+        eraTag: route.eraTag,
+        athleteName: athlete.name,
+        completedKm: myStanding.totalKm,
+        totalKm: route.totalKm,
+        pct: myStanding.pct,
+        currentCheckpointTitle: myStanding.currentCheckpoint.title,
+        nextCheckpointTitle: myStanding.nextCheckpoint?.title,
+        remainingToNextKm: remainingToNext,
+        svgElement: inlineSvgRef.current,
+      });
+      if (result === 'downloaded') {
+        setShareToast('Card PNG salvo! Pronto para postar no Instagram, X ou WhatsApp.');
+        setTimeout(() => setShareToast(null), 4000);
+      }
+    } catch (err) {
+      // Ignora cancelamento do usuário no menu nativo de compartilhamento
+      if (err instanceof Error && err.name !== 'AbortError') {
+        setShareToast('Não foi possível gerar o card agora.');
+        setTimeout(() => setShareToast(null), 3500);
+      }
+    } finally {
+      setIsSharing(false);
+    }
+  };
+
   const renderMapSvg = (idPrefix: 'inline' | 'full', isFull: boolean) => {
-    const parchmentId = `${idPrefix}-parchmentGrad`;
-    const riverId = `${idPrefix}-riverGrad`;
-    const doomId = `${idPrefix}-doomGlow`;
     const shadowId = `${idPrefix}-pinShadow`;
 
     return (
       <svg
-        viewBox="0 0 380 520"
+        ref={!isFull ? inlineSvgRef : undefined}
+        viewBox="0 0 360 640"
         preserveAspectRatio="xMidYMid meet"
         className={
           isFull
@@ -334,31 +373,8 @@ export function JourneyMapView({
         aria-label={`Mapa ilustrado da jornada ${route.name}`}
       >
         <defs>
-          <linearGradient id={parchmentId} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop
-              offset="0%"
-              stopColor={
-                route.themeStyle === 'mordor'
-                  ? '#E7D8C9'
-                  : route.themeStyle === 'gondor'
-                    ? '#F5F1E3'
-                    : '#F4F1E1'
-              }
-            />
-            <stop offset="50%" stopColor="#FBF6E8" />
-            <stop offset="100%" stopColor="#EFE5CC" />
-          </linearGradient>
-          <linearGradient id={riverId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#93C5FD" stopOpacity="0.8" />
-            <stop offset="100%" stopColor="#60A5FA" stopOpacity="0.55" />
-          </linearGradient>
-          <radialGradient id={doomId} cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#F97316" stopOpacity="0.65" />
-            <stop offset="60%" stopColor="#EF4444" stopOpacity="0.25" />
-            <stop offset="100%" stopColor="#EF4444" stopOpacity="0" />
-          </radialGradient>
           <filter id={shadowId} x="-30%" y="-30%" width="160%" height="160%">
-            <feDropShadow dx="0" dy="2" stdDeviation="2.5" floodColor="#3B2F1E" floodOpacity="0.32" />
+            <feDropShadow dx="0" dy="2" stdDeviation="2.5" floodColor="#1C1917" floodOpacity="0.45" />
           </filter>
           {standings.map((s) => (
             <clipPath
@@ -370,213 +386,121 @@ export function JourneyMapView({
           ))}
         </defs>
 
-        {/* Fundo Pergaminho da Terra-Média */}
-        <rect width="380" height="520" fill={`url(#${parchmentId})`} />
-        {/* Moldura dupla de mapa antigo */}
-        <rect
-          x="6"
-          y="6"
-          width="368"
-          height="508"
-          rx="10"
-          fill="none"
-          stroke="#B8A37E"
-          strokeWidth="1.5"
-          opacity="0.7"
-        />
-        <rect
-          x="10"
-          y="10"
+        {/* Mapa Ilustrado em Pixel Art 32 bits (9:16 completo sem cortes) */}
+        <image
+          href={route.backgroundImage}
+          x="0"
+          y="0"
           width="360"
-          height="500"
-          rx="7"
-          fill="none"
-          stroke="#B8A37E"
-          strokeWidth="0.75"
-          strokeDasharray="4 3"
-          opacity="0.6"
+          height="640"
+          preserveAspectRatio="xMidYMid slice"
+          style={{ imageRendering: 'pixelated' }}
         />
 
-        {/* Título Cartográfico Sutil */}
-        <text
-          x="190"
-          y="504"
-          textAnchor="middle"
-          fontSize="9"
-          fontWeight="800"
-          letterSpacing="2.5"
-          fill="#7C6848"
+        {/* Vinheta sutil para destacar a trilha e os textos */}
+        <rect width="360" height="640" fill="#0C0A09" opacity="0.14" />
+
+        {/* Moldura retrô RPG 32 bits */}
+        <rect
+          x="4"
+          y="4"
+          width="352"
+          height="632"
+          rx="8"
+          fill="none"
+          stroke="#1C1917"
+          strokeWidth="4"
           opacity="0.75"
+        />
+        <rect
+          x="8"
+          y="8"
+          width="344"
+          height="624"
+          rx="5"
+          fill="none"
+          stroke="#FDE68A"
+          strokeWidth="1.4"
+          opacity="0.8"
+        />
+
+        {/* Título Cartográfico RPG no rodapé */}
+        <text
+          x="180"
+          y="625"
+          textAnchor="middle"
+          fontSize="8.5"
+          fontWeight="900"
+          letterSpacing="2.2"
+          fill="#FEF3C7"
+          stroke="#1C1917"
+          strokeWidth="3.2"
+          paintOrder="stroke"
         >
-          TERRA-MÉDIA • {route.eraTag.toUpperCase()}
+          TERRA-MÉDIA 32-BIT • {route.eraTag.toUpperCase()}
         </text>
 
-        {/* Montanhas Sombrias / Montanhas Brancas / Montanha da Perdição */}
-        {route.themeStyle === 'mordor' && (
-          <circle cx="190" cy="48" r="56" fill={`url(#${doomId})`} />
-        )}
-        <path
-          d="M 10 120 L 66 56 L 128 120 Z"
-          fill={route.themeStyle === 'mordor' ? '#78716C' : '#9CA3AF'}
-          opacity="0.35"
-        />
-        <path
-          d="M 94 120 L 190 22 L 286 120 Z"
-          fill={route.themeStyle === 'mordor' ? '#57534E' : '#6B7280'}
-          opacity="0.32"
-        />
-        <path
-          d="M 248 120 L 320 50 L 370 120 Z"
-          fill={route.themeStyle === 'mordor' ? '#78716C' : '#9CA3AF'}
-          opacity="0.35"
-        />
-        {/* Traços cartográficos das montanhas estilo Tolkien */}
-        <path
-          d="M 168 44 L 190 22 L 212 44"
-          fill="none"
-          stroke={route.themeStyle === 'mordor' ? '#EA580C' : '#57534E'}
-          strokeWidth="1.5"
-          opacity="0.65"
-        />
-
-        {/* Rio Anduin / Bruinen */}
-        <path
-          d="M 8 216 Q 78 236, 132 276 T 274 310 T 372 280"
-          fill="none"
-          stroke={`url(#${riverId})`}
-          strokeWidth="15"
-          strokeLinecap="round"
-        />
-
-        {/* Os Argonath guardando o Rio Anduin em posição livre de sobreposição */}
-        {route.argonathPos && (
-          <g>
-            <TolkienLandmark
-              landmark="argonath"
-              x={route.argonathPos.x}
-              y={route.argonathPos.y}
-              scale={0.92}
-              unlocked
-            />
-            <text
-              x={route.argonathPos.x}
-              y={route.argonathPos.y + 21}
-              textAnchor="middle"
-              fontSize="7.5"
-              fontWeight="800"
-              fontStyle="italic"
-              fill="#5C4033"
-              stroke="#FBF6E8"
-              strokeWidth="2.8"
-              paintOrder="stroke"
-            >
-              Os Argonath
-            </text>
-          </g>
-        )}
-
-        {/* Bosques da Terra-Média (Condado / Lothlórien / Fangorn) */}
-        {[
-          { x: 34, y: 152, s: 0.9 },
-          { x: 54, y: 176, s: 0.75 },
-          { x: 340, y: 146, s: 0.95 },
-          { x: 348, y: 215, s: 0.8 },
-          { x: 36, y: 342, s: 0.95 },
-          { x: 56, y: 366, s: 0.75 },
-          { x: 338, y: 345, s: 0.85 },
-          { x: 344, y: 454, s: 0.9 },
-          { x: 26, y: 444, s: 0.7 },
-          { x: 188, y: 148, s: 0.75 },
-          { x: 212, y: 392, s: 0.75 },
-        ].map((t, idx) => (
-          <g key={idx} transform={`translate(${t.x}, ${t.y}) scale(${t.s})`} opacity="0.78">
-            <rect x="-2" y="4" width="4" height="8" rx="1" fill="#5C4033" />
-            <polygon
-              points="0,-16 -10,0 10,0"
-              fill={route.themeStyle === 'mordor' ? '#4D7C0F' : '#059669'}
-            />
-            <polygon
-              points="0,-9 -12,6 12,6"
-              fill={route.themeStyle === 'mordor' ? '#3F6212' : '#047857'}
-            />
-          </g>
-        ))}
-
-        {/* Rosa dos Ventos clássica de Tolkien */}
-        <g transform="translate(38, 38)" opacity="0.65">
-          <circle cx="0" cy="0" r="14" fill="none" stroke="#7C6848" strokeWidth="1" />
-          <polygon points="0,-11 3,0 0,3 -3,0" fill="#7C6848" />
-          <polygon points="0,11 3,0 0,-3 -3,0" fill="#059669" />
-          <polygon points="-10,0 0,-2.5 0,2.5" fill="#7C6848" opacity="0.6" />
-          <polygon points="10,0 0,-2.5 0,2.5" fill="#7C6848" opacity="0.6" />
-          <text x="0" y="-16" textAnchor="middle" fontSize="7" fontWeight="800" fill="#7C6848">
-            N
-          </text>
-        </g>
-
-        {/* Trilha antiga (sépia pontilhada) */}
+        {/* Trilha da jornada alinhada às estradas do mapa 32 bits */}
         <path
           d={svgPathD}
           fill="none"
-          stroke="#FFFBEB"
-          strokeWidth="12"
+          stroke="#1C1917"
+          strokeWidth="9"
           strokeLinecap="round"
           strokeLinejoin="round"
-          opacity="0.7"
+          opacity="0.6"
         />
         <path
           d={svgPathD}
           fill="none"
-          stroke="#8B7355"
-          strokeWidth="4"
-          strokeDasharray="7 7"
+          stroke="#FEF3C7"
+          strokeWidth="3.5"
+          strokeDasharray="6 7"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
 
-        {/* Trilha conquistada (verde esmeralda vibrante) */}
+        {/* Trilha conquistada (esmeralda brilhante estilo 32-bit) */}
         <path
           d={svgPathD}
           fill="none"
-          stroke="#059669"
+          stroke="#10B981"
           strokeWidth="6"
           strokeLinecap="round"
           strokeLinejoin="round"
           pathLength={100}
           strokeDasharray="100"
-          strokeDashoffset={100 - (myStanding?.progress01 ?? 0) * 100 * animFactor}
+          strokeDashoffset={100 - myTrailProgress01 * 100 * animFactor}
+          style={{ transition: 'stroke-dashoffset 1100ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+        />
+        <path
+          d={svgPathD}
+          fill="none"
+          stroke="#A7F3D0"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          pathLength={100}
+          strokeDasharray="100"
+          strokeDashoffset={100 - myTrailProgress01 * 100 * animFactor}
           style={{ transition: 'stroke-dashoffset 1100ms cubic-bezier(0.22, 1, 0.36, 1)' }}
         />
 
-        {/* Elementos minimalistas de Tolkien posicionados ao lado de cada marco sem sobreposição */}
+        {/* Pinos de localização clicáveis sobre os pontos reais do mapa */}
         {route.checkpoints.map((cp) => {
-          const t = Math.max(0, Math.min(1, cp.km / route.totalKm));
-          const pt = samplePointAlongWaypoints(route.waypoints, t);
-          const unlocked = (myStanding?.totalKm ?? 0) >= cp.km;
-          const isFinish = cp.km === route.totalKm;
-          const lx = Math.max(28, Math.min(352, pt.x + cp.landmarkOffset.dx));
-          const ly = Math.max(30, Math.min(482, pt.y + cp.landmarkOffset.dy));
-
-          return (
-            <TolkienLandmark
-              key={`${idPrefix}-lm-${route.id}-${cp.km}`}
-              landmark={cp.landmark}
-              x={lx}
-              y={ly}
-              scale={isFinish ? 1.02 : 0.85}
-              unlocked={unlocked}
-            />
-          );
-        })}
-
-        {/* Checkpoints clicáveis */}
-        {route.checkpoints.map((cp) => {
-          const t = Math.max(0, Math.min(1, cp.km / route.totalKm));
-          const pt = samplePointAlongWaypoints(route.waypoints, t);
+          const pt = cp.point;
           const unlocked = (myStanding?.totalKm ?? 0) >= cp.km;
           const isFinish = cp.km === route.totalKm;
           const isVolcano = cp.icon === 'volcano';
           const isSelected = selectedCheckpoint?.km === cp.km;
+          const pinScale = isSelected ? 1.24 : isFinish ? 1.14 : 0.96;
+          const pinFill = isVolcano
+            ? unlocked
+              ? '#EA580C'
+              : '#DC2626'
+            : unlocked
+              ? '#059669'
+              : '#D97706';
 
           return (
             <g
@@ -588,52 +512,22 @@ export function JourneyMapView({
               }}
               className="cursor-pointer"
             >
-              {isFinish ? (
-                <g filter={`url(#${shadowId})`}>
-                  <circle
-                    cx="0"
-                    cy="0"
-                    r={isSelected ? 19 : 16}
-                    fill={
-                      isVolcano
-                        ? unlocked
-                          ? '#EA580C'
-                          : '#7C2D12'
-                        : unlocked
-                          ? '#059669'
-                          : '#064E3B'
-                    }
-                    stroke="#FFFFFF"
-                    strokeWidth="2.5"
-                  />
-                  {isVolcano ? (
-                    <>
-                      <polygon points="-7,6 -2,-5 2,-5 7,6" fill="#FDE68A" />
-                      <circle cx="0" cy="-7" r="2.5" fill="#F97316" />
-                    </>
-                  ) : (
-                    <>
-                      <path
-                        d="M -6 5 L -6 -4 L -3 -4 L -3 -7 L 3 -7 L 3 -4 L 6 -4 L 6 5 Z"
-                        fill="#FFFFFF"
-                      />
-                      <circle cx="0" cy="-10" r="2" fill="#FBBF24" />
-                    </>
-                  )}
-                </g>
-              ) : (
-                <g filter={`url(#${shadowId})`}>
-                  <circle
-                    cx="0"
-                    cy="0"
-                    r={isSelected ? 11 : 9}
-                    fill={unlocked ? '#059669' : '#FFFBEB'}
-                    stroke={unlocked ? '#FFFFFF' : '#7C6848'}
-                    strokeWidth="2.5"
-                  />
-                  {unlocked && <circle cx="0" cy="0" r="3.2" fill="#FFFFFF" />}
-                </g>
-              )}
+              {/* Área de toque invisível generosa para facilitar clique no celular */}
+              <circle cx="0" cy="-14" r="18" fill="transparent" />
+
+              {/* Sombra de contato na ponta do pino */}
+              <ellipse cx="0" cy="1" rx="5.5" ry="2.2" fill="#0C0A09" opacity="0.45" />
+
+              {/* Ícone clássico de pino de localização */}
+              <g transform={`scale(${pinScale})`} filter={`url(#${shadowId})`}>
+                <path
+                  d="M 0 0 C -6 -7 -10.5 -12.5 -10.5 -18.5 A 10.5 10.5 0 1 1 10.5 -18.5 C 10.5 -12.5 6 -7 0 0 Z"
+                  fill={pinFill}
+                  stroke="#FFFFFF"
+                  strokeWidth="2"
+                />
+                <circle cx="0" cy="-18.5" r="3.8" fill="#FFFFFF" />
+              </g>
 
               {/* Etiqueta curta em 2 linhas, posicionada no lado livre do marco */}
               {(() => {
@@ -656,24 +550,24 @@ export function JourneyMapView({
                       x="0"
                       y="0"
                       textAnchor={anchor}
-                      fontSize="9"
-                      fontWeight="800"
-                      fill="#3B2F1E"
-                      stroke="#FBF6E8"
-                      strokeWidth="3.5"
+                      fontSize="9.2"
+                      fontWeight="900"
+                      fill="#FFFFFF"
+                      stroke="#1C1917"
+                      strokeWidth="3.8"
                       paintOrder="stroke"
                     >
                       {cp.mapLabel}
                     </text>
                     <text
                       x="0"
-                      y="9.5"
+                      y="10"
                       textAnchor={anchor}
-                      fontSize="7.5"
-                      fontWeight="800"
-                      fill={unlocked ? '#059669' : '#7C6848'}
-                      stroke="#FBF6E8"
-                      strokeWidth="3"
+                      fontSize="7.8"
+                      fontWeight="900"
+                      fill={unlocked ? '#6EE7B7' : '#FDE68A'}
+                      stroke="#1C1917"
+                      strokeWidth="3.2"
                       paintOrder="stroke"
                     >
                       {cp.km.toLocaleString('pt-BR')} km
@@ -687,14 +581,14 @@ export function JourneyMapView({
 
         {/* Bonequinhos / Avatares dos Corredores (Você + Amigos) */}
         {standings.map((runner, idx) => {
-          const animatedT = runner.progress01 * animFactor;
-          const basePt = samplePointAlongWaypoints(route.waypoints, animatedT);
+          const animatedKm = runner.totalKm * animFactor;
+          const basePt = sampleRouteAtKm(route, animatedKm).point;
           const spreadOffset =
             standings.length > 1
               ? (idx - (standings.length - 1) / 2) * 18
               : 0;
-          const px = Math.max(26, Math.min(354, basePt.x + spreadOffset));
-          const py = Math.max(28, Math.min(492, basePt.y - 22));
+          const px = Math.max(28, Math.min(332, basePt.x + spreadOffset));
+          const py = Math.max(36, Math.min(606, basePt.y - 22));
           const safeClipId = `${idPrefix}-avatar-clip-${runner.id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
           return (
@@ -879,49 +773,44 @@ export function JourneyMapView({
         >
           {renderMapSvg('inline', false)}
 
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsMapFullscreen(true);
-            }}
-            className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-[#064E3B]/85 hover:bg-[#064E3B] px-2.5 py-1 text-[10px] font-bold text-white shadow-md backdrop-blur-xs transition-transform active:scale-95"
-            aria-label="Abrir mapa em tela cheia"
-          >
-            <Maximize2 className="h-3 w-3" />
-            Tela cheia
-          </button>
+          <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                void handleShareJourney();
+              }}
+              disabled={isSharing}
+              className="inline-flex items-center gap-1 rounded-full bg-[#059669]/92 hover:bg-[#047857] disabled:opacity-60 px-2.5 py-1 text-[10px] font-bold text-white shadow-md backdrop-blur-xs transition-transform active:scale-95"
+              aria-label="Compartilhar jornada no Instagram, X ou WhatsApp"
+            >
+              <Share2 className="h-3 w-3" />
+              {isSharing ? 'Gerando...' : 'Compartilhar'}
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsMapFullscreen(true);
+              }}
+              className="inline-flex items-center gap-1 rounded-full bg-[#064E3B]/85 hover:bg-[#064E3B] px-2.5 py-1 text-[10px] font-bold text-white shadow-md backdrop-blur-xs transition-transform active:scale-95"
+              aria-label="Abrir mapa em tela cheia"
+            >
+              <Maximize2 className="h-3 w-3" />
+              Tela cheia
+            </button>
+          </div>
         </div>
 
-        {/* Detalhe do Checkpoint tocado */}
-        {selectedCheckpoint ? (
-          <div className="flex items-start justify-between gap-2 rounded-lg border border-[#059669]/30 bg-[#ECFDF5] px-3 py-2.5 text-xs">
-            <div className="flex items-start gap-2 min-w-0">
-              <MapPin className="h-4 w-4 text-[#059669] shrink-0 mt-0.5" />
-              <div className="min-w-0">
-                <p className="font-extrabold text-[#142620]">
-                  {selectedCheckpoint.title} • {selectedCheckpoint.km.toLocaleString('pt-BR')} km
-                </p>
-                <p className="text-[11px] text-[#556B63]">{selectedCheckpoint.subtitle}</p>
-              </div>
-            </div>
-            {(myStanding?.totalKm ?? 0) >= selectedCheckpoint.km ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#059669] px-2 py-0.5 text-[10px] font-bold text-white shrink-0">
-                <CheckCircle2 className="h-3 w-3" />
-                Alcançado
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 rounded-full bg-white border border-[#DCE7E2] px-2 py-0.5 text-[10px] font-bold text-[#556B63] shrink-0">
-                <Flag className="h-3 w-3" />
-                Faltam {Math.max(0, Number((selectedCheckpoint.km - (myStanding?.totalKm ?? 0)).toFixed(1))).toLocaleString('pt-BR')} km
-              </span>
-            )}
+        {shareToast && (
+          <div className="rounded-lg border border-[#059669]/30 bg-[#ECFDF5] px-3 py-2 text-[11px] font-semibold text-[#064E3B] text-center">
+            {shareToast}
           </div>
-        ) : (
-          <p className="text-center text-[10px] text-[#556B63]">
-            Toque no mapa para abrir em tela cheia ou em qualquer marco para ver detalhes.
-          </p>
         )}
+
+        <p className="text-center text-[10px] text-[#556B63]">
+          Toque em qualquer pino de localização para ver o marco em 32 bits ou toque no mapa para abrir em tela cheia.
+        </p>
 
         {/* Etapas Ponto a Ponto (Escala Real) */}
         <div className="rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] p-3 space-y-2">
@@ -1043,7 +932,7 @@ export function JourneyMapView({
       {/* Modal Tela Cheia do Mapa da Terra-Média */}
       {isMapFullscreen && (
         <div
-          className="fixed inset-0 z-50 h-[100dvh] w-screen bg-[#EFE5CC] flex flex-col"
+          className="fixed inset-0 z-50 h-[100dvh] w-screen bg-[#0C1915] flex flex-col"
           role="dialog"
           aria-modal="true"
           aria-label={`Mapa em tela cheia: ${route.name}`}
@@ -1069,6 +958,16 @@ export function JourneyMapView({
                   {mapScale.toFixed(1)}×
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => void handleShareJourney()}
+                disabled={isSharing}
+                className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 hover:bg-white/25 disabled:opacity-50 text-white transition-colors"
+                aria-label="Compartilhar jornada"
+                title="Compartilhar no Instagram, X, WhatsApp..."
+              >
+                <Share2 className="h-4 w-4" />
+              </button>
               <button
                 type="button"
                 onClick={handleCloseFullscreen}
@@ -1104,42 +1003,85 @@ export function JourneyMapView({
             </div>
           </div>
 
-          {/* Rodapé com detalhe do marco tocado */}
+          {/* Rodapé compacto na tela cheia */}
           <div className="px-3 py-2 bg-white/95 border-t border-[#DCE7E2] shrink-0">
-            {selectedCheckpoint ? (
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <div className="flex items-start gap-2 min-w-0">
-                  <MapPin className="h-4 w-4 text-[#059669] shrink-0 mt-0.5" />
-                  <div className="min-w-0">
-                    <p className="font-extrabold text-[#142620] truncate">
-                      {selectedCheckpoint.title} • {selectedCheckpoint.km.toLocaleString('pt-BR')} km
-                    </p>
-                    <p className="text-[11px] text-[#556B63] line-clamp-2">
-                      {selectedCheckpoint.subtitle}
-                    </p>
-                  </div>
-                </div>
-                {(myStanding?.totalKm ?? 0) >= selectedCheckpoint.km ? (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#059669] px-2 py-0.5 text-[10px] font-bold text-white shrink-0">
-                    <CheckCircle2 className="h-3 w-3" />
-                    Alcançado
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#F6FAF8] border border-[#DCE7E2] px-2 py-0.5 text-[10px] font-bold text-[#556B63] shrink-0">
-                    Faltam{' '}
-                    {Math.max(
-                      0,
-                      Number((selectedCheckpoint.km - (myStanding?.totalKm ?? 0)).toFixed(1))
-                    ).toLocaleString('pt-BR')}{' '}
-                    km
-                  </span>
-                )}
+            <p className="text-center text-[11px] text-[#556B63]">
+              Use os dedos em pinça para dar zoom (até 2,5×) ou toque em qualquer pino para ver o marco ampliado.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Popup do Marco Ampliado em 32 bits ao clicar em qualquer pino de localização */}
+      {selectedCheckpoint && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 backdrop-blur-xs p-5"
+          onClick={() => setSelectedCheckpoint(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Detalhes de ${selectedCheckpoint.title}`}
+        >
+          <div
+            className="w-full max-w-xs rounded-2xl border-2 border-[#064E3B] bg-[#FBF6E8] shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Cabeçalho do marco */}
+            <div className="flex items-center justify-between gap-2 bg-[#064E3B] px-4 py-2.5 text-white">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <MapPin className="h-4 w-4 text-emerald-300 shrink-0" />
+                <span className="text-xs font-extrabold truncate">
+                  {selectedCheckpoint.title}
+                </span>
               </div>
-            ) : (
-              <p className="text-center text-[11px] text-[#556B63]">
-                Use os dedos em pinça para dar zoom (até 2,5×) ou toque em qualquer marco.
-              </p>
-            )}
+              <button
+                type="button"
+                onClick={() => setSelectedCheckpoint(null)}
+                className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/15 hover:bg-white/25 text-white transition-colors shrink-0"
+                aria-label="Fechar marco"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Ilustração 32 bits ampliada */}
+            <div className="flex flex-col items-center px-5 pt-5 pb-4 text-center space-y-3">
+              <div className="relative flex h-36 w-36 items-center justify-center rounded-2xl border border-[#DCE7E2] bg-gradient-to-b from-white to-[#F3EAD3] shadow-inner p-2">
+                <img
+                  src={`/maps/landmarks/${selectedCheckpoint.landmark}.png`}
+                  alt={selectedCheckpoint.title}
+                  className="h-32 w-32 object-contain drop-shadow-md"
+                  style={{ imageRendering: 'pixelated' }}
+                />
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex items-center justify-center gap-2 flex-wrap">
+                  <span className="rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[11px] font-extrabold text-white tabular-nums">
+                    {selectedCheckpoint.km.toLocaleString('pt-BR')} km
+                  </span>
+                  {(myStanding?.totalKm ?? 0) >= selectedCheckpoint.km ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#059669] px-2.5 py-0.5 text-[11px] font-bold text-white">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      Alcançado
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+                      <Flag className="h-3.5 w-3.5" />
+                      Faltam{' '}
+                      {Math.max(
+                        0,
+                        Number((selectedCheckpoint.km - (myStanding?.totalKm ?? 0)).toFixed(1))
+                      ).toLocaleString('pt-BR')}{' '}
+                      km
+                    </span>
+                  )}
+                </div>
+
+                <p className="text-xs text-[#3B2F1E] leading-relaxed pt-1">
+                  {selectedCheckpoint.subtitle}
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       )}

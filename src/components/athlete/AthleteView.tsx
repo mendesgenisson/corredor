@@ -23,9 +23,11 @@ import {
   Clock,
   HeartPulse,
   Pencil,
+  Share2,
   Sparkles,
   Compass
 } from 'lucide-react';
+import { shareActivityCard } from '@/lib/shareCard';
 import { WorkoutFeedbackModal } from './WorkoutFeedbackModal';
 import { LiveWorkoutRunnerModal } from './LiveWorkoutRunnerModal';
 import { JourneyMapView } from './JourneyMapView';
@@ -72,6 +74,7 @@ export function AthleteView({
   const [showZones, setShowZones] = useState(false);
   const [isSendingToGarmin, setIsSendingToGarmin] = useState(false);
   const [isImportingGarmin, setIsImportingGarmin] = useState(false);
+  const [sharingWorkoutId, setSharingWorkoutId] = useState<string | null>(null);
   const [garminCardMsg, setGarminCardMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [sundayPromptDismissed, setSundayPromptDismissed] = useState(false);
   const planHistoryPushedRef = useRef(false);
@@ -712,6 +715,33 @@ export function AthleteView({
                     {/* Ações discretas (somente nas próprias atividades) */}
                     {isOwnActivity && (
                       <div className="flex items-center justify-end gap-2 pt-1 border-t border-[#DCE7E2]">
+                        <button
+                          type="button"
+                          disabled={sharingWorkoutId === item.id}
+                          onClick={async () => {
+                            setSharingWorkoutId(item.id);
+                            try {
+                              await shareActivityCard({
+                                athleteName: athlete.name,
+                                title: item.title,
+                                dateLabel: formatDateFullBr(item.scheduledDate),
+                                distanceKm: Number(dist),
+                                durationMinutes: dur,
+                                avgPace: pace,
+                                rpe: item.log?.rpeEffort,
+                                sourceLabel: srcBadge.label,
+                              });
+                            } catch {
+                              // ignora cancelamento do usuário
+                            } finally {
+                              setSharingWorkoutId(null);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1 rounded-md border border-[#059669]/30 bg-[#ECFDF5] hover:bg-[#059669] hover:text-white disabled:opacity-50 px-2.5 py-1 text-[11px] font-bold text-[#059669] transition-colors"
+                        >
+                          <Share2 className="h-3 w-3" />
+                          {sharingWorkoutId === item.id ? 'Gerando...' : 'Compartilhar'}
+                        </button>
                         <button
                           type="button"
                           onClick={() => setEditingWorkout(item)}

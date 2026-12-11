@@ -30,9 +30,13 @@ export interface JourneyCheckpoint {
   subtitle: string;
   icon: 'start' | 'bridge' | 'camp' | 'waterfall' | 'castle' | 'volcano';
   landmark: TolkienLandmarkId;
+  /** Coordenada exata do marco no viewBox 0 0 360 640 (9:16) alinhada à arte 32 bits */
+  point: JourneyPoint;
+  /** Curvas intermediárias da estrada pintada até o próximo marco */
+  pathToNext?: JourneyPoint[];
   /** Lado preferencial do texto no mapa SVG */
   labelSide: 'left' | 'right' | 'top' | 'bottom';
-  /** Deslocamento (dx, dy) do desenho minimalista em relação ao marco */
+  /** Deslocamento (dx, dy) do sprite 32 bits em relação ao marco */
   landmarkOffset: { dx: number; dy: number };
 }
 
@@ -45,10 +49,8 @@ export interface JourneyRoute {
   medalTitle: string;
   description: string;
   themeStyle: 'shire' | 'gondor' | 'mordor';
-  /** Posição livre no Rio Anduin para desenhar Os Argonath sem sobrepor marcos */
-  argonathPos?: JourneyPoint;
-  /** Polilinha suave da trilha no viewBox 0 0 380 520 (de baixo para cima) */
-  waypoints: JourneyPoint[];
+  /** Imagem de fundo 32-bit pixel art (9:16) em public/maps/ */
+  backgroundImage: string;
   checkpoints: JourneyCheckpoint[];
 }
 
@@ -61,23 +63,9 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
     totalKm: 737,
     medalTitle: 'Guardião de Valfenda',
     description:
-      'Escala real do Atlas da Terra-Média (737 km / 458 mi): saia de Bolsão, passe por Bree, Topo do Vento e Última Ponte até Valfenda.',
+      'Escala real do Atlas da Terra-Média (737 km / 458 mi): saia de Bolsão, passe por Bree, Topo do Vento e Colinas dos Trolls até Valfenda.',
     themeStyle: 'shire',
-    waypoints: [
-      { x: 66, y: 472 },
-      { x: 148, y: 456 },
-      { x: 256, y: 428 },
-      { x: 310, y: 384 },
-      { x: 262, y: 340 },
-      { x: 148, y: 316 },
-      { x: 76, y: 274 },
-      { x: 110, y: 224 },
-      { x: 218, y: 202 },
-      { x: 304, y: 158 },
-      { x: 252, y: 112 },
-      { x: 170, y: 84 },
-      { x: 190, y: 48 },
-    ],
+    backgroundImage: '/maps/shire-rivendell-32bit.jpg',
     checkpoints: [
       {
         km: 0,
@@ -86,8 +74,14 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
         subtitle: 'Ponto de partida da jornada real de 737 km até a Casa de Elrond.',
         icon: 'start',
         landmark: 'hobbit_door',
-        labelSide: 'right',
-        landmarkOffset: { dx: -28, dy: -6 },
+        point: { x: 146, y: 568 },
+        pathToNext: [
+          { x: 196, y: 552 },
+          { x: 162, y: 516 },
+          { x: 214, y: 484 },
+        ],
+        labelSide: 'left',
+        landmarkOffset: { dx: 44, dy: 2 },
       },
       {
         km: 217,
@@ -96,8 +90,15 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
         subtitle: 'Trecho de +217 km desde Bolsão (via Floresta Velha e Colinas dos Túmulos).',
         icon: 'bridge',
         landmark: 'bree_inn',
-        labelSide: 'left',
-        landmarkOffset: { dx: 34, dy: -4 },
+        point: { x: 214, y: 448 },
+        pathToNext: [
+          { x: 168, y: 422 },
+          { x: 86, y: 382 },
+          { x: 64, y: 356 },
+          { x: 132, y: 326 },
+        ],
+        labelSide: 'right',
+        landmarkOffset: { dx: -44, dy: -6 },
       },
       {
         km: 378,
@@ -106,8 +107,13 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
         subtitle: 'Trecho de +161 km a leste de Bree pela Grande Estrada do Leste.',
         icon: 'camp',
         landmark: 'weathertop',
+        point: { x: 204, y: 298 },
+        pathToNext: [
+          { x: 148, y: 274 },
+          { x: 118, y: 244 },
+        ],
         labelSide: 'right',
-        landmarkOffset: { dx: -34, dy: -6 },
+        landmarkOffset: { dx: -44, dy: -2 },
       },
       {
         km: 563,
@@ -116,8 +122,16 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
         subtitle: 'Trecho de +185 km desde Amon Sûl — onde repousam os 3 Trolls petrificados!',
         icon: 'waterfall',
         landmark: 'three_trolls',
+        point: { x: 120, y: 224 },
+        pathToNext: [
+          { x: 196, y: 232 },
+          { x: 242, y: 216 },
+          { x: 292, y: 184 },
+          { x: 266, y: 144 },
+          { x: 214, y: 116 },
+        ],
         labelSide: 'left',
-        landmarkOffset: { dx: 36, dy: -4 },
+        landmarkOffset: { dx: 42, dy: -16 },
       },
       {
         km: 737,
@@ -126,8 +140,9 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
         subtitle: 'Trecho final de +174 km cruzando o Vau do Bruinen. Medalha Guardião de Valfenda!',
         icon: 'castle',
         landmark: 'rivendell',
+        point: { x: 144, y: 94 },
         labelSide: 'bottom',
-        landmarkOffset: { dx: 46, dy: -4 },
+        landmarkOffset: { dx: 52, dy: -10 },
       },
     ],
   },
@@ -139,23 +154,9 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
     totalKm: 1160,
     medalTitle: 'Cavaleiro de Gondor',
     description:
-      'Escala real do Atlas da Terra-Média (1.160 km / 721 mi): atravesse Moria, Lothlórien, Fangorn e o Abismo de Helm até Minas Tirith.',
+      'Escala real do Atlas da Terra-Média (1.160 km / 721 mi): atravesse Moria, Lothlórien, os Argonath, Fangorn e o Abismo de Helm até Minas Tirith.',
     themeStyle: 'gondor',
-    argonathPos: { x: 72, y: 234 },
-    waypoints: [
-      { x: 304, y: 472 },
-      { x: 206, y: 452 },
-      { x: 104, y: 416 },
-      { x: 74, y: 364 },
-      { x: 158, y: 328 },
-      { x: 274, y: 294 },
-      { x: 308, y: 242 },
-      { x: 224, y: 196 },
-      { x: 118, y: 164 },
-      { x: 86, y: 112 },
-      { x: 186, y: 76 },
-      { x: 190, y: 48 },
-    ],
+    backgroundImage: '/maps/moria-gondor-32bit.jpg',
     checkpoints: [
       {
         km: 0,
@@ -164,8 +165,14 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
         subtitle: 'Portão Oeste de Khazad-dûm — diga "Mellon" e inicie os 1.160 km.',
         icon: 'start',
         landmark: 'moria_gates',
+        point: { x: 244, y: 552 },
+        pathToNext: [
+          { x: 142, y: 538 },
+          { x: 108, y: 496 },
+          { x: 148, y: 468 },
+        ],
         labelSide: 'left',
-        landmarkOffset: { dx: 36, dy: -2 },
+        landmarkOffset: { dx: 44, dy: -4 },
       },
       {
         km: 153,
@@ -174,8 +181,15 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
         subtitle: 'Trecho de +153 km (64 km por dentro de Moria + 89 km até a Floresta Dourada).',
         icon: 'bridge',
         landmark: 'lothlorien',
-        labelSide: 'left',
-        landmarkOffset: { dx: 0, dy: -28 },
+        point: { x: 224, y: 440 },
+        pathToNext: [
+          { x: 266, y: 416 },
+          { x: 214, y: 360 },
+          { x: 184, y: 298 },
+          { x: 148, y: 244 },
+        ],
+        labelSide: 'right',
+        landmarkOffset: { dx: -46, dy: -6 },
       },
       {
         km: 515,
@@ -184,8 +198,13 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
         subtitle: 'Trecho de +362 km descendo o Rio Anduin (passando pelos Argonath) até Rohan.',
         icon: 'camp',
         landmark: 'fangorn',
-        labelSide: 'right',
-        landmarkOffset: { dx: -30, dy: 16 },
+        point: { x: 108, y: 204 },
+        pathToNext: [
+          { x: 184, y: 224 },
+          { x: 248, y: 222 },
+        ],
+        labelSide: 'left',
+        landmarkOffset: { dx: 44, dy: -16 },
       },
       {
         km: 676,
@@ -194,8 +213,13 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
         subtitle: 'Trecho de +161 km pelas planícies de Rohan até a Garganta de Helm.',
         icon: 'waterfall',
         landmark: 'helms_deep',
-        labelSide: 'left',
-        landmarkOffset: { dx: 34, dy: -4 },
+        point: { x: 282, y: 196 },
+        pathToNext: [
+          { x: 224, y: 170 },
+          { x: 162, y: 148 },
+        ],
+        labelSide: 'bottom',
+        landmarkOffset: { dx: 36, dy: -34 },
       },
       {
         km: 1160,
@@ -204,8 +228,9 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
         subtitle: 'Trecho final de +484 km (via Edoras) até a Cidade Branca de Gondor!',
         icon: 'castle',
         landmark: 'minas_tirith',
-        labelSide: 'bottom',
-        landmarkOffset: { dx: 46, dy: -4 },
+        point: { x: 186, y: 112 },
+        labelSide: 'top',
+        landmarkOffset: { dx: -56, dy: 4 },
       },
     ],
   },
@@ -219,21 +244,7 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
     description:
       'Escala real do Atlas da Terra-Média (322 km / 200 mi): de Osgiliath por Ithilien, Minas Morgul, Cirith Ungol e Gorgoroth até Orodruin.',
     themeStyle: 'mordor',
-    waypoints: [
-      { x: 74, y: 474 },
-      { x: 196, y: 462 },
-      { x: 306, y: 424 },
-      { x: 294, y: 372 },
-      { x: 174, y: 348 },
-      { x: 76, y: 310 },
-      { x: 86, y: 256 },
-      { x: 198, y: 230 },
-      { x: 304, y: 190 },
-      { x: 280, y: 138 },
-      { x: 158, y: 112 },
-      { x: 120, y: 74 },
-      { x: 190, y: 48 },
-    ],
+    backgroundImage: '/maps/mordor-path-32bit.jpg',
     checkpoints: [
       {
         km: 0,
@@ -242,8 +253,14 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
         subtitle: 'Travessia do Rio Anduin rumo às terras sombrias (322 km reais).',
         icon: 'start',
         landmark: 'osgiliath',
+        point: { x: 142, y: 562 },
+        pathToNext: [
+          { x: 198, y: 520 },
+          { x: 178, y: 478 },
+          { x: 214, y: 452 },
+        ],
         labelSide: 'right',
-        landmarkOffset: { dx: -30, dy: -4 },
+        landmarkOffset: { dx: -44, dy: -4 },
       },
       {
         km: 56,
@@ -252,8 +269,15 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
         subtitle: 'Trecho de +56 km cruzando Ithilien até o Vale de Morgul.',
         icon: 'bridge',
         landmark: 'minas_morgul',
+        point: { x: 252, y: 416 },
+        pathToNext: [
+          { x: 176, y: 404 },
+          { x: 96, y: 386 },
+          { x: 146, y: 344 },
+          { x: 114, y: 302 },
+        ],
         labelSide: 'left',
-        landmarkOffset: { dx: 34, dy: 4 },
+        landmarkOffset: { dx: 44, dy: -16 },
       },
       {
         km: 88,
@@ -262,8 +286,13 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
         subtitle: 'Trecho de +32 km subindo a Escadaria Sinuosa e a passagem nas montanhas.',
         icon: 'camp',
         landmark: 'cirith_ungol',
+        point: { x: 130, y: 248 },
+        pathToNext: [
+          { x: 186, y: 236 },
+          { x: 230, y: 204 },
+        ],
         labelSide: 'left',
-        landmarkOffset: { dx: 34, dy: -8 },
+        landmarkOffset: { dx: 44, dy: -14 },
       },
       {
         km: 209,
@@ -272,8 +301,13 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
         subtitle: 'Trecho de +121 km atravessando o planalto vulcânico sob o Olho de Sauron.',
         icon: 'waterfall',
         landmark: 'gorgoroth',
-        labelSide: 'left',
-        landmarkOffset: { dx: 34, dy: -6 },
+        point: { x: 268, y: 164 },
+        pathToNext: [
+          { x: 198, y: 158 },
+          { x: 144, y: 132 },
+        ],
+        labelSide: 'bottom',
+        landmarkOffset: { dx: 40, dy: -30 },
       },
       {
         km: 322,
@@ -282,8 +316,9 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
         subtitle: 'Trecho final de +113 km até as Fendas da Perdição. O Anel foi destruído!',
         icon: 'volcano',
         landmark: 'mount_doom',
+        point: { x: 112, y: 82 },
         labelSide: 'bottom',
-        landmarkOffset: { dx: 46, dy: -4 },
+        landmarkOffset: { dx: 52, dy: -6 },
       },
     ],
   },
@@ -297,22 +332,7 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
     description:
       'A rota canônica completa de Frodo (2.863 km / 1.779 mi): de Bolsão no Condado até a Montanha da Perdição em Mordor.',
     themeStyle: 'mordor',
-    argonathPos: { x: 318, y: 288 },
-    waypoints: [
-      { x: 64, y: 474 },
-      { x: 170, y: 460 },
-      { x: 296, y: 430 },
-      { x: 308, y: 378 },
-      { x: 192, y: 350 },
-      { x: 74, y: 318 },
-      { x: 82, y: 266 },
-      { x: 210, y: 238 },
-      { x: 306, y: 196 },
-      { x: 264, y: 146 },
-      { x: 136, y: 120 },
-      { x: 112, y: 76 },
-      { x: 190, y: 48 },
-    ],
+    backgroundImage: '/maps/full-ring-32bit.jpg',
     checkpoints: [
       {
         km: 0,
@@ -321,8 +341,15 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
         subtitle: 'O início da travessia completa de 2.863 km por toda a Terra-Média.',
         icon: 'start',
         landmark: 'hobbit_door',
-        labelSide: 'right',
-        landmarkOffset: { dx: -28, dy: -4 },
+        point: { x: 168, y: 594 },
+        pathToNext: [
+          { x: 218, y: 576 },
+          { x: 194, y: 546 },
+          { x: 146, y: 512 },
+          { x: 222, y: 474 },
+        ],
+        labelSide: 'left',
+        landmarkOffset: { dx: 48, dy: 0 },
       },
       {
         km: 737,
@@ -331,8 +358,13 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
         subtitle: 'Trecho de +737 km desde o Condado até o Conselho de Elrond.',
         icon: 'bridge',
         landmark: 'rivendell',
-        labelSide: 'left',
-        landmarkOffset: { dx: 34, dy: -4 },
+        point: { x: 228, y: 444 },
+        pathToNext: [
+          { x: 168, y: 414 },
+          { x: 108, y: 382 },
+        ],
+        labelSide: 'right',
+        landmarkOffset: { dx: -46, dy: -8 },
       },
       {
         km: 1190,
@@ -341,28 +373,46 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
         subtitle: 'Trecho de +453 km rumo ao sul por Eregion até as Minas de Moria.',
         icon: 'camp',
         landmark: 'moria_gates',
-        labelSide: 'right',
-        landmarkOffset: { dx: 10, dy: 30 },
+        point: { x: 96, y: 360 },
+        pathToNext: [
+          { x: 74, y: 314 },
+          { x: 144, y: 290 },
+          { x: 186, y: 280 },
+        ],
+        labelSide: 'left',
+        landmarkOffset: { dx: 46, dy: 4 },
       },
       {
         km: 1343,
         title: 'Lothlórien',
         mapLabel: 'Lothlórien',
-        subtitle: 'Trecho de +153 km atravessando Khazad-dûm até a Floresta Dourada.',
+        subtitle: 'Trecho de +153 km atravessando Khazad-dûm e os Argonath.',
         icon: 'waterfall',
         landmark: 'lothlorien',
-        labelSide: 'top',
-        landmarkOffset: { dx: -28, dy: -16 },
+        point: { x: 214, y: 260 },
+        pathToNext: [
+          { x: 164, y: 228 },
+          { x: 102, y: 196 },
+          { x: 92, y: 170 },
+        ],
+        labelSide: 'right',
+        landmarkOffset: { dx: 52, dy: -22 },
       },
       {
         km: 2285,
         title: 'Pântanos Mortos',
         mapLabel: 'Pântanos Mortos',
-        subtitle: 'Trecho de +942 km descendo o Rio Anduin (pelos Argonath) até os Pântanos Mortos.',
+        subtitle: 'Trecho de +942 km descendo o Rio Anduin, passando por Gondor até os Pântanos.',
         icon: 'castle',
         landmark: 'dead_marshes',
+        point: { x: 128, y: 152 },
+        pathToNext: [
+          { x: 174, y: 134 },
+          { x: 144, y: 112 },
+          { x: 166, y: 86 },
+        ],
         labelSide: 'left',
-        landmarkOffset: { dx: 36, dy: -6 },
+        landmarkOffset: { dx: 48, dy: 8 },
       },
       {
         km: 2863,
@@ -371,8 +421,9 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
         subtitle: 'Trecho final de +578 km via Portão Negro, Ithilien e Cirith Ungol!',
         icon: 'volcano',
         landmark: 'mount_doom',
-        labelSide: 'bottom',
-        landmarkOffset: { dx: 46, dy: -4 },
+        point: { x: 176, y: 62 },
+        labelSide: 'right',
+        landmarkOffset: { dx: -52, dy: -4 },
       },
     ],
   },
@@ -386,7 +437,22 @@ export function getJourneyRouteById(routeId?: string): JourneyRoute {
 }
 
 /**
- * Gera um path SVG suave a partir dos waypoints.
+ * Monta a lista completa de pontos da trilha passando exatamente por cada marco
+ * e pelas curvas intermediárias pintadas no mapa.
+ */
+export function getRoutePolyline(route: JourneyRoute): JourneyPoint[] {
+  const pts: JourneyPoint[] = [];
+  route.checkpoints.forEach((cp, idx) => {
+    pts.push(cp.point);
+    if (idx < route.checkpoints.length - 1 && cp.pathToNext?.length) {
+      pts.push(...cp.pathToNext);
+    }
+  });
+  return pts;
+}
+
+/**
+ * Gera um path SVG suave a partir dos pontos de uma rota.
  */
 export function buildSmoothSvgPath(points: JourneyPoint[]): string {
   if (points.length === 0) return '';
@@ -404,13 +470,13 @@ export function buildSmoothSvgPath(points: JourneyPoint[]): string {
 }
 
 /**
- * Calcula a posição (x, y) exata ao longo da polilinha para um progresso t em [0, 1].
+ * Calcula a posição (x, y) exata ao longo de uma sub-polilinha para t em [0, 1].
  */
 export function samplePointAlongWaypoints(
   points: JourneyPoint[],
   progress01: number
 ): JourneyPoint {
-  if (points.length === 0) return { x: 190, y: 260 };
+  if (points.length === 0) return { x: 180, y: 320 };
   if (points.length === 1) return points[0];
 
   const clamped = Math.max(0, Math.min(1, progress01));
@@ -442,4 +508,64 @@ export function samplePointAlongWaypoints(
   }
 
   return points[points.length - 1];
+}
+
+function getPolylineLength(points: JourneyPoint[]): number {
+  let len = 0;
+  for (let i = 0; i < points.length - 1; i += 1) {
+    len += Math.hypot(points[i + 1].x - points[i].x, points[i + 1].y - points[i].y);
+  }
+  return len;
+}
+
+/**
+ * Calcula a posição exata (x, y) e a fração geométrica [0..1] da trilha
+ * para uma distância real `km`, interpolando trecho a trecho entre os marcos.
+ */
+export function sampleRouteAtKm(
+  route: JourneyRoute,
+  km: number
+): { point: JourneyPoint; pathFraction: number } {
+  const cps = route.checkpoints;
+  if (cps.length === 0) return { point: { x: 180, y: 320 }, pathFraction: 0 };
+  if (cps.length === 1 || km <= cps[0].km) {
+    return { point: cps[0].point, pathFraction: 0 };
+  }
+  if (km >= cps[cps.length - 1].km) {
+    return { point: cps[cps.length - 1].point, pathFraction: 1 };
+  }
+
+  // Calcula o comprimento geométrico de cada trecho entre marcos consecutivos
+  const legs: JourneyPoint[][] = [];
+  const legLengths: number[] = [];
+  let totalGeoLen = 0;
+
+  for (let i = 0; i < cps.length - 1; i += 1) {
+    const legPts: JourneyPoint[] = [
+      cps[i].point,
+      ...(cps[i].pathToNext || []),
+      cps[i + 1].point,
+    ];
+    const len = getPolylineLength(legPts);
+    legs.push(legPts);
+    legLengths.push(len);
+    totalGeoLen += len;
+  }
+
+  let accGeoLen = 0;
+  for (let i = 0; i < cps.length - 1; i += 1) {
+    const startKm = cps[i].km;
+    const endKm = cps[i + 1].km;
+    if (km <= endKm || i === cps.length - 2) {
+      const span = endKm - startKm;
+      const localT = span > 0 ? Math.max(0, Math.min(1, (km - startKm) / span)) : 0;
+      const point = samplePointAlongWaypoints(legs[i], localT);
+      const geoPos = accGeoLen + legLengths[i] * localT;
+      const pathFraction = totalGeoLen > 0 ? geoPos / totalGeoLen : 0;
+      return { point, pathFraction };
+    }
+    accGeoLen += legLengths[i];
+  }
+
+  return { point: cps[cps.length - 1].point, pathFraction: 1 };
 }
