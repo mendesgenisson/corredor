@@ -19,14 +19,18 @@ import { formatIsoDateLocal } from '@/lib/weekUtils';
 import { shareJourneyCard } from '@/lib/shareCard';
 import {
   Award,
+  Check,
   CheckCircle2,
   Compass,
+  Copy,
   Flag,
+  LogOut,
   MapPin,
   Maximize2,
   RotateCcw,
   Share2,
   Sparkles,
+  UserPlus,
   Users,
   X,
 } from 'lucide-react';
@@ -37,6 +41,8 @@ export interface JourneyParticipant {
   avatarUrl: string;
   journeyAvatarId?: string;
   journeyAvatarName?: string;
+  journeyGroupCode?: string;
+  journeyGroupName?: string;
 }
 
 interface JourneyMapViewProps {
@@ -71,6 +77,8 @@ export function JourneyMapView({
   const startedAt = athlete.paceZones.journey?.startedAt || DEFAULT_JOURNEY_START_DATE;
   const activeAvatarId = athlete.paceZones.journey?.avatarId;
   const activeAvatarName = athlete.paceZones.journey?.avatarName || '';
+  const activeGroupCode = athlete.paceZones.journey?.groupCode?.trim().toUpperCase() || '';
+  const activeGroupName = athlete.paceZones.journey?.groupName?.trim() || '';
   const activeAvatar = getMiddleEarthAvatarById(activeAvatarId);
   const route = getJourneyRouteById(activeRouteId);
 
@@ -81,6 +89,12 @@ export function JourneyMapView({
   const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
   const [draftAvatarId, setDraftAvatarId] = useState<string>(activeAvatarId || 'elf_m');
   const [draftAvatarName, setDraftAvatarName] = useState<string>(activeAvatarName);
+  const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
+  const [groupModalTab, setGroupModalTab] = useState<'create' | 'join'>('create');
+  const [draftGroupName, setDraftGroupName] = useState('');
+  const [draftJoinCode, setDraftJoinCode] = useState('');
+  const [groupFeedback, setGroupFeedback] = useState<string | null>(null);
+  const [copiedInvite, setCopiedInvite] = useState(false);
   const [animFactor, setAnimFactor] = useState(0);
   const [isMapFullscreen, setIsMapFullscreen] = useState(false);
   const [mapScale, setMapScale] = useState(1);
@@ -244,20 +258,27 @@ export function JourneyMapView({
     return () => cancelAnimationFrame(frame);
   }, [activeRouteId, startedAt, workouts.length]);
 
+  // Filtra participantes do mapa e ranking: só exibe amigos do MESMO grupo (ou apenas você se não estiver em grupo)
   const participants = useMemo(() => {
     const map = new Map<string, JourneyParticipant>();
-    allAthletes.forEach((a) => {
-      map.set(a.id, a);
-    });
+    if (activeGroupCode) {
+      allAthletes.forEach((a) => {
+        if (a.journeyGroupCode?.trim().toUpperCase() === activeGroupCode) {
+          map.set(a.id, a);
+        }
+      });
+    }
     map.set(athlete.id, {
       id: athlete.id,
       name: athlete.name,
       avatarUrl: athlete.avatarUrl,
       journeyAvatarId: athlete.paceZones.journey?.avatarId,
       journeyAvatarName: athlete.paceZones.journey?.avatarName,
+      journeyGroupCode: activeGroupCode || undefined,
+      journeyGroupName: activeGroupName || undefined,
     });
     return Array.from(map.values());
-  }, [athlete, allAthletes]);
+  }, [athlete, allAthletes, activeGroupCode, activeGroupName]);
 
   const standings = useMemo<RunnerStanding[]>(() => {
     return participants
@@ -317,29 +338,28 @@ export function JourneyMapView({
     [route, myStanding?.totalKm]
   );
 
+  const persistJourneyPatch = (patch: Partial<AthleteJourneyConfig>) => {
+    if (!onUpdateJourney) return;
+    onUpdateJourney({
+      routeId: patch.routeId ?? activeRouteId,
+      startedAt: patch.startedAt ?? startedAt,
+      avatarId: 'avatarId' in patch ? patch.avatarId : activeAvatarId,
+      avatarName: 'avatarName' in patch ? patch.avatarName : activeAvatarName || undefined,
+      groupCode: 'groupCode' in patch ? patch.groupCode : activeGroupCode || undefined,
+      groupName: 'groupName' in patch ? patch.groupName : activeGroupName || undefined,
+    });
+  };
+
   const handleSelectRoute = (nextRouteId: string) => {
     setSelectedCheckpoint(null);
-    if (onUpdateJourney) {
-      onUpdateJourney({
-        routeId: nextRouteId,
-        startedAt,
-        avatarId: activeAvatarId,
-        avatarName: activeAvatarName || undefined,
-      });
-    }
+    persistJourneyPatch({ routeId: nextRouteId });
   };
 
   const handleToggleStartDate = () => {
-    if (!onUpdateJourney) return;
     const todayIso = formatIsoDateLocal(new Date());
     const nextDate =
       startedAt === DEFAULT_JOURNEY_START_DATE ? todayIso : DEFAULT_JOURNEY_START_DATE;
-    onUpdateJourney({
-      routeId: activeRouteId,
-      startedAt: nextDate,
-      avatarId: activeAvatarId,
-      avatarName: activeAvatarName || undefined,
-    });
+    persistJourneyPatch({ startedAt: nextDate });
   };
 
   const handleOpenAvatarModal = () => {
@@ -349,15 +369,109 @@ export function JourneyMapView({
   };
 
   const handleSaveAvatar = (avatarIdToSave?: string) => {
-    if (!onUpdateJourney) return;
     const trimmedName = draftAvatarName.trim();
-    onUpdateJourney({
-      routeId: activeRouteId,
-      startedAt,
+    persistJourneyPatch({
       avatarId: avatarIdToSave,
       avatarName: avatarIdToSave ? trimmedName || undefined : undefined,
     });
     setIsAvatarModalOpen(false);
+  };
+
+  const generateGroupCode = (name: string) => {
+    const cleanPrefix = name
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z]/g, '')
+      .toUpperCase()
+      .slice(0, 4);
+    const prefix = cleanPrefix.length >= 3 ? cleanPrefix : 'ANEL';
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let suffix = '';
+    for (let i = 0; i < 4; i += 1) {
+      suffix += chars[Math.floor(Math.random() * chars.length)];
+    }
+    return `${prefix}-${suffix}`;
+  };
+
+  const handleCreateGroup = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = draftGroupName.trim() || 'Sociedade do Anel';
+    const code = generateGroupCode(cleanName);
+    persistJourneyPatch({ groupCode: code, groupName: cleanName });
+    setDraftGroupName('');
+    setGroupFeedback(`Grupo "${cleanName}" criado! Compartilhe o convite com seus amigos.`);
+  };
+
+  const handleJoinGroup = (e: React.FormEvent) => {
+    e.preventDefault();
+    const normalizedCode = draftJoinCode.trim().toUpperCase().replace(/\s+/g, '');
+    if (normalizedCode.length < 4) {
+      setGroupFeedback('Digite um código de convite válido (ex: ANEL-4K8P).');
+      return;
+    }
+    const existingMember = allAthletes.find(
+      (a) => a.journeyGroupCode?.trim().toUpperCase() === normalizedCode
+    );
+    const resolvedName = existingMember?.journeyGroupName || `Grupo ${normalizedCode}`;
+    persistJourneyPatch({ groupCode: normalizedCode, groupName: resolvedName });
+    setDraftJoinCode('');
+    setGroupFeedback(`Você entrou no grupo "${resolvedName}"!`);
+    setTimeout(() => {
+      setIsGroupModalOpen(false);
+      setGroupFeedback(null);
+    }, 1100);
+  };
+
+  const handleLeaveGroup = () => {
+    if (!window.confirm('Sair deste grupo? Você voltará a ver apenas o seu próprio bonequinho no mapa.')) {
+      return;
+    }
+    persistJourneyPatch({ groupCode: undefined, groupName: undefined });
+    setGroupFeedback(null);
+    setIsGroupModalOpen(false);
+  };
+
+  const buildGroupInviteDetails = (code: string, name: string) => {
+    const origin =
+      typeof window !== 'undefined' && window.location.origin
+        ? window.location.origin
+        : 'https://corredor-three.vercel.app';
+    const inviteUrl = `${origin}/?grupo=${encodeURIComponent(code)}&nome=${encodeURIComponent(name)}`;
+    const inviteText = `Bora correr comigo na Terra-Média no PaceRun! 🏃‍♂️🗺️\nEntre no meu grupo "${name}" pelo link:\n${inviteUrl}\nOu use o código: ${code}`;
+    return { inviteUrl, inviteText };
+  };
+
+  const handleInviteFriends = async () => {
+    if (!activeGroupCode) return;
+    const gName = activeGroupName || `Grupo ${activeGroupCode}`;
+    const { inviteUrl, inviteText } = buildGroupInviteDetails(activeGroupCode, gName);
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: `Convite PaceRun • ${gName}`,
+          text: inviteText,
+          url: inviteUrl,
+        });
+        return;
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return;
+      }
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(inviteText);
+        setCopiedInvite(true);
+        setGroupFeedback('Link e código de convite copiados! Cole no WhatsApp para convidar seus amigos.');
+        setTimeout(() => setCopiedInvite(false), 2500);
+        return;
+      } catch {
+        // fallback abaixo
+      }
+    }
+
+    setGroupFeedback(`Código do grupo: ${activeGroupCode}`);
   };
 
   const formatBrDate = (iso: string) => {
@@ -792,6 +906,75 @@ export function JourneyMapView({
           </button>
         )}
 
+        {/* Cartão de Grupo na Terra-Média (só exibe no mapa amigos do mesmo grupo) */}
+        {onUpdateJourney && (
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] px-3 py-2">
+            <button
+              type="button"
+              onClick={() => {
+                setGroupFeedback(null);
+                setGroupModalTab(activeGroupCode ? 'create' : 'create');
+                setIsGroupModalOpen(true);
+              }}
+              className="flex items-center gap-2 min-w-0 text-left flex-1"
+            >
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#064E3B] text-emerald-300 shrink-0">
+                <Users className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] font-extrabold text-[#142620] truncate">
+                  {activeGroupCode
+                    ? `${activeGroupName || 'Meu Grupo'} • ${activeGroupCode}`
+                    : 'Grupo na Terra-Média (Privado)'}
+                </p>
+                <p className="text-[10px] text-[#556B63] truncate">
+                  {activeGroupCode
+                    ? `${standings.length} ${standings.length === 1 ? 'amigo' : 'amigos'} visíveis no seu mapa`
+                    : 'Crie um grupo e convide amigos para correrem juntos no mapa'}
+                </p>
+              </div>
+            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {activeGroupCode ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => void handleInviteFriends()}
+                    className="inline-flex items-center gap-1 rounded-md bg-[#059669] hover:bg-[#047857] px-2.5 py-1.5 text-[10px] font-extrabold text-white transition-colors"
+                    title="Compartilhar convite do grupo"
+                  >
+                    {copiedInvite ? <Check className="h-3 w-3" /> : <UserPlus className="h-3 w-3" />}
+                    {copiedInvite ? 'Copiado' : 'Convidar'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGroupFeedback(null);
+                      setIsGroupModalOpen(true);
+                    }}
+                    className="rounded-md border border-[#DCE7E2] bg-white hover:border-[#059669]/40 px-2 py-1.5 text-[10px] font-bold text-[#556B63] transition-colors"
+                  >
+                    Opções
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGroupFeedback(null);
+                    setGroupModalTab('create');
+                    setIsGroupModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-md bg-[#064E3B] hover:bg-[#047857] px-2.5 py-1.5 text-[10px] font-extrabold text-white transition-colors"
+                >
+                  <UserPlus className="h-3 w-3" />
+                  Grupo
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         <div className="grid grid-cols-2 gap-1.5">
           {JOURNEY_ROUTES.map((r) => {
             const active = r.id === route.id;
@@ -975,7 +1158,9 @@ export function JourneyMapView({
         <div className="flex items-center justify-between">
           <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#556B63] flex items-center gap-1.5">
             <Users className="h-3.5 w-3.5 text-[#059669]" />
-            Sociedade nesta Rota ({standings.length})
+            {activeGroupCode
+              ? `${activeGroupName || 'Grupo'} (${standings.length})`
+              : `Sua Jornada (${standings.length})`}
           </h4>
           <span className="text-[10px] font-bold text-[#059669] inline-flex items-center gap-1">
             <Sparkles className="h-3 w-3" />
@@ -1200,6 +1385,224 @@ export function JourneyMapView({
           </div>
         </div>
       )}
+      {/* Modal de Grupo / Convite de Amigos na Terra-Média */}
+      {isGroupModalOpen && (
+        <div
+          className="fixed inset-0 z-[65] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4"
+          onClick={() => setIsGroupModalOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Grupo na Terra-Média"
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border-2 border-[#064E3B] bg-[#FBF6E8] shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 bg-[#064E3B] px-4 py-3 text-white">
+              <div className="flex items-center gap-2 min-w-0">
+                <Users className="h-4 w-4 text-emerald-300 shrink-0" />
+                <span className="text-xs font-extrabold truncate">
+                  Grupo na Terra-Média
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsGroupModalOpen(false)}
+                className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/15 hover:bg-white/25 text-white transition-colors shrink-0"
+                aria-label="Fechar modal de grupo"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-4 space-y-4">
+              {activeGroupCode ? (
+                <div className="space-y-3">
+                  <div className="rounded-xl border border-[#059669]/35 bg-white p-3.5 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#059669]">
+                          Seu Grupo Ativo
+                        </span>
+                        <h4 className="text-sm font-extrabold text-[#142620]">
+                          {activeGroupName || 'Sociedade do Anel'}
+                        </h4>
+                      </div>
+                      <span className="rounded-lg bg-[#ECFDF5] border border-[#059669]/30 px-2.5 py-1 font-mono text-xs font-black text-[#064E3B]">
+                        {activeGroupCode}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#556B63]">
+                      Somente você e os amigos que entrarem com este código aparecem no seu mapa da Terra-Média.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleInviteFriends()}
+                      className="flex items-center justify-center gap-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] py-2.5 px-3 text-xs font-extrabold text-white shadow-xs transition-colors"
+                    >
+                      <Share2 className="h-3.5 w-3.5" />
+                      Enviar Convite
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(activeGroupCode);
+                          setCopiedInvite(true);
+                          setGroupFeedback(`Código ${activeGroupCode} copiado!`);
+                          setTimeout(() => setCopiedInvite(false), 2000);
+                        } catch {
+                          setGroupFeedback(`Código: ${activeGroupCode}`);
+                        }
+                      }}
+                      className="flex items-center justify-center gap-1.5 rounded-lg border border-[#DCE7E2] bg-white hover:border-[#059669]/40 py-2.5 px-3 text-xs font-bold text-[#142620] transition-colors"
+                    >
+                      {copiedInvite ? <Check className="h-3.5 w-3.5 text-[#059669]" /> : <Copy className="h-3.5 w-3.5 text-[#556B63]" />}
+                      Copiar Código
+                    </button>
+                  </div>
+
+                  <div className="pt-2 border-t border-[#DCE7E2] flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGroupModalTab('join');
+                        setDraftJoinCode('');
+                        setGroupFeedback(null);
+                      }}
+                      className="text-[11px] font-bold text-[#059669] hover:underline"
+                    >
+                      Trocar de grupo (usar outro código)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleLeaveGroup}
+                      className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-600 hover:text-white px-2.5 py-1 text-[11px] font-bold text-rose-700 transition-colors"
+                    >
+                      <LogOut className="h-3 w-3" />
+                      Sair
+                    </button>
+                  </div>
+
+                  {groupModalTab === 'join' && (
+                    <form onSubmit={handleJoinGroup} className="space-y-2 pt-1">
+                      <input
+                        type="text"
+                        value={draftJoinCode}
+                        onChange={(e) => setDraftJoinCode(e.target.value.toUpperCase())}
+                        placeholder="Digite o novo código (ex: ANEL-4K8P)"
+                        maxLength={14}
+                        className="w-full rounded-lg border border-[#DCE7E2] bg-white px-3 py-2 text-xs font-mono font-bold uppercase text-[#142620] focus:border-[#059669] focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        className="w-full rounded-lg bg-[#064E3B] hover:bg-[#047857] py-2 text-xs font-extrabold text-white transition-colors"
+                      >
+                        Entrar neste Grupo
+                      </button>
+                    </form>
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-[#DCE7E2] bg-white p-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGroupModalTab('create');
+                        setGroupFeedback(null);
+                      }}
+                      className={`rounded-md py-1.5 text-xs font-extrabold transition-colors ${
+                        groupModalTab === 'create'
+                          ? 'bg-[#059669] text-white'
+                          : 'text-[#556B63] hover:text-[#142620]'
+                      }`}
+                    >
+                      Criar Grupo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setGroupModalTab('join');
+                        setGroupFeedback(null);
+                      }}
+                      className={`rounded-md py-1.5 text-xs font-extrabold transition-colors ${
+                        groupModalTab === 'join'
+                          ? 'bg-[#059669] text-white'
+                          : 'text-[#556B63] hover:text-[#142620]'
+                      }`}
+                    >
+                      Entrar com Código
+                    </button>
+                  </div>
+
+                  {groupModalTab === 'create' ? (
+                    <form onSubmit={handleCreateGroup} className="space-y-3">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-bold text-[#142620] block">
+                          Nome do seu grupo
+                        </label>
+                        <input
+                          type="text"
+                          value={draftGroupName}
+                          onChange={(e) => setDraftGroupName(e.target.value)}
+                          placeholder="Ex: Sociedade do Anel"
+                          maxLength={28}
+                          className="w-full rounded-lg border border-[#DCE7E2] bg-white px-3 py-2 text-xs font-semibold text-[#142620] focus:border-[#059669] focus:outline-none"
+                        />
+                        <p className="text-[10px] text-[#556B63]">
+                          Um código e um link de convite serão gerados na hora para você mandar aos seus amigos.
+                        </p>
+                      </div>
+                      <button
+                        type="submit"
+                        className="w-full rounded-lg bg-[#059669] hover:bg-[#047857] py-2.5 text-xs font-extrabold text-white shadow-xs transition-colors"
+                      >
+                        Criar Grupo e Gerar Convite
+                      </button>
+                    </form>
+                  ) : (
+                    <form onSubmit={handleJoinGroup} className="space-y-3">
+                      <div className="space-y-1">
+                        <label className="text-[11px] font-bold text-[#142620] block">
+                          Código de convite do amigo
+                        </label>
+                        <input
+                          type="text"
+                          value={draftJoinCode}
+                          onChange={(e) => setDraftJoinCode(e.target.value.toUpperCase())}
+                          placeholder="Ex: ANEL-4K8P"
+                          maxLength={14}
+                          className="w-full rounded-lg border border-[#DCE7E2] bg-white px-3 py-2 text-xs font-mono font-bold uppercase text-[#142620] focus:border-[#059669] focus:outline-none"
+                        />
+                        <p className="text-[10px] text-[#556B63]">
+                          Ao entrar, você verá no mapa apenas os amigos que estão nesse mesmo grupo.
+                        </p>
+                      </div>
+                      <button
+                        type="submit"
+                        className="w-full rounded-lg bg-[#059669] hover:bg-[#047857] py-2.5 text-xs font-extrabold text-white shadow-xs transition-colors"
+                      >
+                        Entrar no Grupo
+                      </button>
+                    </form>
+                  )}
+                </div>
+              )}
+
+              {groupFeedback && (
+                <div className="rounded-lg border border-[#059669]/30 bg-[#ECFDF5] px-3 py-2 text-[11px] font-semibold text-[#064E3B] text-center">
+                  {groupFeedback}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Modal Criador de Avatar 32-bit da Terra-Média */}
       {isAvatarModalOpen && (
         <div

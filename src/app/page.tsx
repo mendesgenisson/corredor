@@ -590,6 +590,8 @@ export default function Home() {
     avatarUrl: a.avatarUrl,
     journeyAvatarId: a.paceZones.journey?.avatarId,
     journeyAvatarName: a.paceZones.journey?.avatarName,
+    journeyGroupCode: a.paceZones.journey?.groupCode,
+    journeyGroupName: a.paceZones.journey?.groupName,
   }));
 
   const handleUpdateWorkout = (updated: Workout) => {
@@ -713,6 +715,63 @@ export default function Home() {
     void upsertAthleteInSupabase(updatedAthlete);
     markCheckedNow();
   };
+
+  // Captura link de convite (?grupo=CODIGO&nome=NOME) mesmo antes do login
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get('grupo')?.trim().toUpperCase();
+      const name = params.get('nome')?.trim() || '';
+      if (code && code.length >= 4) {
+        localStorage.setItem(
+          'pacerun_pending_group_invite',
+          JSON.stringify({ code, name })
+        );
+        params.delete('grupo');
+        params.delete('nome');
+        const nextSearch = params.toString();
+        const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
+        window.history.replaceState({}, '', nextUrl);
+      }
+    } catch {
+      // ignora erro de URL/storage
+    }
+  }, []);
+
+  // Aplica convite de grupo pendente automaticamente assim que o atleta estiver autenticado
+  useEffect(() => {
+    if (typeof window === 'undefined' || authState !== 'authenticated' || !currentAthlete) return;
+    try {
+      const raw = localStorage.getItem('pacerun_pending_group_invite');
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { code?: string; name?: string };
+      localStorage.removeItem('pacerun_pending_group_invite');
+      const code = parsed.code?.trim().toUpperCase();
+      if (!code) return;
+
+      const existingGroupMember = athletes.find(
+        (a) => a.paceZones.journey?.groupCode?.trim().toUpperCase() === code
+      );
+      const resolvedName =
+        parsed.name?.trim() ||
+        existingGroupMember?.paceZones.journey?.groupName ||
+        `Grupo ${code}`;
+
+      handleUpdateJourney({
+        routeId: currentAthlete.paceZones.journey?.routeId || 'condado_valfenda',
+        startedAt: currentAthlete.paceZones.journey?.startedAt || '2026-01-01',
+        avatarId: currentAthlete.paceZones.journey?.avatarId,
+        avatarName: currentAthlete.paceZones.journey?.avatarName,
+        groupCode: code,
+        groupName: resolvedName,
+      });
+      showNotice(`Você entrou no grupo "${resolvedName}" (${code})!`, 6000);
+    } catch {
+      // ignora erro
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authState, currentAthlete?.id]);
 
   const handleAddWorkout = (newW: Workout) => {
     setWorkouts((prev) => {
