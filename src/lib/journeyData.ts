@@ -3,11 +3,37 @@ export interface JourneyPoint {
   y: number;
 }
 
+export type TolkienLandmarkId =
+  | 'hobbit_door'
+  | 'bree_inn'
+  | 'weathertop'
+  | 'three_trolls'
+  | 'rivendell'
+  | 'moria_gates'
+  | 'lothlorien'
+  | 'fangorn'
+  | 'helms_deep'
+  | 'minas_tirith'
+  | 'osgiliath'
+  | 'minas_morgul'
+  | 'cirith_ungol'
+  | 'gorgoroth'
+  | 'dead_marshes'
+  | 'mount_doom'
+  | 'argonath';
+
 export interface JourneyCheckpoint {
   km: number;
   title: string;
+  /** Rótulo curto exibido no mapa SVG para evitar poluição visual */
+  mapLabel: string;
   subtitle: string;
   icon: 'start' | 'bridge' | 'camp' | 'waterfall' | 'castle' | 'volcano';
+  landmark: TolkienLandmarkId;
+  /** Lado preferencial do texto no mapa SVG */
+  labelSide: 'left' | 'right' | 'top' | 'bottom';
+  /** Deslocamento (dx, dy) do desenho minimalista em relação ao marco */
+  landmarkOffset: { dx: number; dy: number };
 }
 
 export interface JourneyRoute {
@@ -19,6 +45,8 @@ export interface JourneyRoute {
   medalTitle: string;
   description: string;
   themeStyle: 'shire' | 'gondor' | 'mordor';
+  /** Posição livre no Rio Anduin para desenhar Os Argonath sem sobrepor marcos */
+  argonathPos?: JourneyPoint;
   /** Polilinha suave da trilha no viewBox 0 0 380 520 (de baixo para cima) */
   waypoints: JourneyPoint[];
   checkpoints: JourneyCheckpoint[];
@@ -28,12 +56,12 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
   {
     id: 'condado_valfenda',
     name: 'Do Condado a Valfenda',
-    shortName: 'Condado 42k',
+    shortName: 'Condado • 737 km',
     eraTag: 'A Sociedade do Anel',
-    totalKm: 42.2,
+    totalKm: 737,
     medalTitle: 'Guardião de Valfenda',
     description:
-      'Saia de Bolsão no Condado, passe por Bree e pelo Topo do Vento até a Casa de Elrond em Valfenda.',
+      'Escala real do Atlas da Terra-Média (737 km / 458 mi): saia de Bolsão, passe por Bree, Topo do Vento e Última Ponte até Valfenda.',
     themeStyle: 'shire',
     waypoints: [
       { x: 66, y: 472 },
@@ -54,45 +82,66 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
       {
         km: 0,
         title: 'Bolsão (O Condado)',
-        subtitle: 'É perigoso sair pela sua porta — a jornada começa aqui!',
+        mapLabel: 'Bolsão',
+        subtitle: 'Ponto de partida da jornada real de 737 km até a Casa de Elrond.',
         icon: 'start',
+        landmark: 'hobbit_door',
+        labelSide: 'right',
+        landmarkOffset: { dx: -28, dy: -6 },
       },
       {
-        km: 10.5,
+        km: 217,
         title: 'Pônei Saltitante (Bree)',
-        subtitle: 'Encontro com Passolargo. 25% da maratona concluída!',
+        mapLabel: 'Bree',
+        subtitle: 'Trecho de +217 km desde Bolsão (via Floresta Velha e Colinas dos Túmulos).',
         icon: 'bridge',
+        landmark: 'bree_inn',
+        labelSide: 'left',
+        landmarkOffset: { dx: 34, dy: -4 },
       },
       {
-        km: 21.1,
+        km: 378,
         title: 'Topo do Vento (Amon Sûl)',
-        subtitle: 'Meia maratona completa nas colinas de Eriador!',
+        mapLabel: 'Topo do Vento',
+        subtitle: 'Trecho de +161 km a leste de Bree pela Grande Estrada do Leste.',
         icon: 'camp',
+        landmark: 'weathertop',
+        labelSide: 'right',
+        landmarkOffset: { dx: -34, dy: -6 },
       },
       {
-        km: 32,
-        title: 'Vau do Bruinen',
-        subtitle: 'Águas rápidas! Faltam apenas 10 km até o vale élfico.',
+        km: 563,
+        title: 'Colinas dos Trolls (Última Ponte)',
+        mapLabel: '3 Trolls',
+        subtitle: 'Trecho de +185 km desde Amon Sûl — onde repousam os 3 Trolls petrificados!',
         icon: 'waterfall',
+        landmark: 'three_trolls',
+        labelSide: 'left',
+        landmarkOffset: { dx: 36, dy: -4 },
       },
       {
-        km: 42.2,
+        km: 737,
         title: 'Valfenda (Rivendell)',
-        subtitle: 'Bem-vindo à Casa de Elrond! Medalha Guardião de Valfenda desbloqueada.',
+        mapLabel: 'Valfenda',
+        subtitle: 'Trecho final de +174 km cruzando o Vau do Bruinen. Medalha Guardião de Valfenda!',
         icon: 'castle',
+        landmark: 'rivendell',
+        labelSide: 'bottom',
+        landmarkOffset: { dx: 46, dy: -4 },
       },
     ],
   },
   {
     id: 'moria_minas_tirith',
     name: 'De Moria a Minas Tirith',
-    shortName: 'Gondor 100k',
+    shortName: 'Gondor • 1.160 km',
     eraTag: 'As Duas Torres',
-    totalKm: 100,
+    totalKm: 1160,
     medalTitle: 'Cavaleiro de Gondor',
     description:
-      'Atravesse os Portões de Moria, descanse em Lothlórien, resista no Abismo de Helm e chegue à Cidade Branca.',
+      'Escala real do Atlas da Terra-Média (1.160 km / 721 mi): atravesse Moria, Lothlórien, Fangorn e o Abismo de Helm até Minas Tirith.',
     themeStyle: 'gondor',
+    argonathPos: { x: 72, y: 234 },
     waypoints: [
       { x: 304, y: 472 },
       { x: 206, y: 452 },
@@ -111,44 +160,64 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
       {
         km: 0,
         title: 'Portões de Moria',
-        subtitle: 'Diga "Mellon" (amigo) e entre na travessia de 100 km.',
+        mapLabel: 'Moria',
+        subtitle: 'Portão Oeste de Khazad-dûm — diga "Mellon" e inicie os 1.160 km.',
         icon: 'start',
+        landmark: 'moria_gates',
+        labelSide: 'left',
+        landmarkOffset: { dx: 36, dy: -2 },
       },
       {
-        km: 25,
-        title: 'Lothlórien',
-        subtitle: 'A Floresta Dourada dos Elfos — 25 km acumulados!',
+        km: 153,
+        title: 'Lothlórien (Caras Galadhon)',
+        mapLabel: 'Lothlórien',
+        subtitle: 'Trecho de +153 km (64 km por dentro de Moria + 89 km até a Floresta Dourada).',
         icon: 'bridge',
+        landmark: 'lothlorien',
+        labelSide: 'left',
+        landmarkOffset: { dx: 0, dy: -28 },
       },
       {
-        km: 50,
+        km: 515,
         title: 'Floresta de Fangorn',
-        subtitle: 'Metade do caminho sob a guarda dos Ents!',
+        mapLabel: 'Fangorn',
+        subtitle: 'Trecho de +362 km descendo o Rio Anduin (passando pelos Argonath) até Rohan.',
         icon: 'camp',
+        landmark: 'fangorn',
+        labelSide: 'right',
+        landmarkOffset: { dx: -30, dy: 16 },
       },
       {
-        km: 75,
+        km: 676,
         title: 'Abismo de Helm',
-        subtitle: 'A trombeta de Helm soou! Últimos 25 km até Gondor.',
+        mapLabel: 'Abismo de Helm',
+        subtitle: 'Trecho de +161 km pelas planícies de Rohan até a Garganta de Helm.',
         icon: 'waterfall',
+        landmark: 'helms_deep',
+        labelSide: 'left',
+        landmarkOffset: { dx: 34, dy: -4 },
       },
       {
-        km: 100,
+        km: 1160,
         title: 'Minas Tirith',
-        subtitle: 'Os faróis de Gondor estão acesos! 100 km conquistados.',
+        mapLabel: 'Minas Tirith',
+        subtitle: 'Trecho final de +484 km (via Edoras) até a Cidade Branca de Gondor!',
         icon: 'castle',
+        landmark: 'minas_tirith',
+        labelSide: 'bottom',
+        landmarkOffset: { dx: 46, dy: -4 },
       },
     ],
   },
   {
     id: 'caminho_mordor',
     name: 'O Caminho de Mordor',
-    shortName: 'Mordor 200k',
+    shortName: 'Mordor • 322 km',
     eraTag: 'O Retorno do Rei',
-    totalKm: 200,
+    totalKm: 322,
     medalTitle: 'Portador do Anel',
     description:
-      'A jornada lendária de 200 km: cruze Osgiliath, Minas Morgul e o Portão Negro até a Montanha da Perdição.',
+      'Escala real do Atlas da Terra-Média (322 km / 200 mi): de Osgiliath por Ithilien, Minas Morgul, Cirith Ungol e Gorgoroth até Orodruin.',
     themeStyle: 'mordor',
     waypoints: [
       { x: 74, y: 474 },
@@ -169,32 +238,141 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
       {
         km: 0,
         title: 'Osgiliath',
-        subtitle: 'Travessia do Rio Anduin rumo às terras sombrias.',
+        mapLabel: 'Osgiliath',
+        subtitle: 'Travessia do Rio Anduin rumo às terras sombrias (322 km reais).',
         icon: 'start',
+        landmark: 'osgiliath',
+        labelSide: 'right',
+        landmarkOffset: { dx: -30, dy: -4 },
       },
       {
-        km: 50,
+        km: 56,
         title: 'Minas Morgul',
-        subtitle: '50 km completos — subindo a Escadaria Sinuosa!',
+        mapLabel: 'Minas Morgul',
+        subtitle: 'Trecho de +56 km cruzando Ithilien até o Vale de Morgul.',
         icon: 'bridge',
+        landmark: 'minas_morgul',
+        labelSide: 'left',
+        landmarkOffset: { dx: 34, dy: 4 },
       },
       {
-        km: 100,
+        km: 88,
         title: 'Cirith Ungol',
-        subtitle: 'Metade da jornada épica concluída com coragem!',
+        mapLabel: 'Cirith Ungol',
+        subtitle: 'Trecho de +32 km subindo a Escadaria Sinuosa e a passagem nas montanhas.',
         icon: 'camp',
+        landmark: 'cirith_ungol',
+        labelSide: 'left',
+        landmarkOffset: { dx: 34, dy: -8 },
       },
       {
-        km: 150,
+        km: 209,
         title: 'Planície de Gorgoroth',
-        subtitle: 'Faltam 50 km até o destino final do Um Anel.',
+        mapLabel: 'Gorgoroth',
+        subtitle: 'Trecho de +121 km atravessando o planalto vulcânico sob o Olho de Sauron.',
         icon: 'waterfall',
+        landmark: 'gorgoroth',
+        labelSide: 'left',
+        landmarkOffset: { dx: 34, dy: -6 },
       },
       {
-        km: 200,
+        km: 322,
         title: 'Montanha da Perdição',
-        subtitle: 'O Anel foi destruído! Conquista lendária de 200 km.',
+        mapLabel: 'Mont. Perdição',
+        subtitle: 'Trecho final de +113 km até as Fendas da Perdição. O Anel foi destruído!',
         icon: 'volcano',
+        landmark: 'mount_doom',
+        labelSide: 'bottom',
+        landmarkOffset: { dx: 46, dy: -4 },
+      },
+    ],
+  },
+  {
+    id: 'jornada_completa_anel',
+    name: 'Jornada Completa do Anel',
+    shortName: 'Épica • 2.863 km',
+    eraTag: 'Trilogia Completa',
+    totalKm: 2863,
+    medalTitle: 'Senhor da Terra-Média',
+    description:
+      'A rota canônica completa de Frodo (2.863 km / 1.779 mi): de Bolsão no Condado até a Montanha da Perdição em Mordor.',
+    themeStyle: 'mordor',
+    argonathPos: { x: 318, y: 288 },
+    waypoints: [
+      { x: 64, y: 474 },
+      { x: 170, y: 460 },
+      { x: 296, y: 430 },
+      { x: 308, y: 378 },
+      { x: 192, y: 350 },
+      { x: 74, y: 318 },
+      { x: 82, y: 266 },
+      { x: 210, y: 238 },
+      { x: 306, y: 196 },
+      { x: 264, y: 146 },
+      { x: 136, y: 120 },
+      { x: 112, y: 76 },
+      { x: 190, y: 48 },
+    ],
+    checkpoints: [
+      {
+        km: 0,
+        title: 'Bolsão (O Condado)',
+        mapLabel: 'Bolsão',
+        subtitle: 'O início da travessia completa de 2.863 km por toda a Terra-Média.',
+        icon: 'start',
+        landmark: 'hobbit_door',
+        labelSide: 'right',
+        landmarkOffset: { dx: -28, dy: -4 },
+      },
+      {
+        km: 737,
+        title: 'Valfenda (Rivendell)',
+        mapLabel: 'Valfenda',
+        subtitle: 'Trecho de +737 km desde o Condado até o Conselho de Elrond.',
+        icon: 'bridge',
+        landmark: 'rivendell',
+        labelSide: 'left',
+        landmarkOffset: { dx: 34, dy: -4 },
+      },
+      {
+        km: 1190,
+        title: 'Portões de Moria',
+        mapLabel: 'Moria',
+        subtitle: 'Trecho de +453 km rumo ao sul por Eregion até as Minas de Moria.',
+        icon: 'camp',
+        landmark: 'moria_gates',
+        labelSide: 'right',
+        landmarkOffset: { dx: 10, dy: 30 },
+      },
+      {
+        km: 1343,
+        title: 'Lothlórien',
+        mapLabel: 'Lothlórien',
+        subtitle: 'Trecho de +153 km atravessando Khazad-dûm até a Floresta Dourada.',
+        icon: 'waterfall',
+        landmark: 'lothlorien',
+        labelSide: 'top',
+        landmarkOffset: { dx: -28, dy: -16 },
+      },
+      {
+        km: 2285,
+        title: 'Pântanos Mortos',
+        mapLabel: 'Pântanos Mortos',
+        subtitle: 'Trecho de +942 km descendo o Rio Anduin (pelos Argonath) até os Pântanos Mortos.',
+        icon: 'castle',
+        landmark: 'dead_marshes',
+        labelSide: 'left',
+        landmarkOffset: { dx: 36, dy: -6 },
+      },
+      {
+        km: 2863,
+        title: 'Montanha da Perdição',
+        mapLabel: 'Mont. Perdição',
+        subtitle: 'Trecho final de +578 km via Portão Negro, Ithilien e Cirith Ungol!',
+        icon: 'volcano',
+        landmark: 'mount_doom',
+        labelSide: 'bottom',
+        landmarkOffset: { dx: 46, dy: -4 },
       },
     ],
   },

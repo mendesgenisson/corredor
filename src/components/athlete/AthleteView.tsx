@@ -95,12 +95,18 @@ export function AthleteView({
   // Botão "Voltar" do Android nas abas Planilha ou Jornada retorna para Início em vez de fechar o app
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if ((activeBottomTab === 'plan' || activeBottomTab === 'journey') && !planHistoryPushedRef.current) {
+    if (activeBottomTab === 'feed') {
+      planHistoryPushedRef.current = false;
+    } else if (!planHistoryPushedRef.current) {
       window.history.pushState({ pacerunTab: activeBottomTab }, '');
       planHistoryPushedRef.current = true;
     }
 
-    const handlePopState = () => {
+    const handlePopState = (e: PopStateEvent) => {
+      // Se estamos voltando de um overlay filho (ex: mapa em tela cheia) para a própria aba, mantém a aba atual
+      if (e.state && typeof e.state === 'object' && 'pacerunTab' in e.state) {
+        return;
+      }
       if ((activeBottomTab === 'plan' || activeBottomTab === 'journey') && !runnerWorkout && !editingWorkout) {
         planHistoryPushedRef.current = false;
         setActiveBottomTab('feed');
@@ -531,36 +537,6 @@ export function AthleteView({
               Agora não
             </button>
           </div>
-        </div>
-      )}
-
-      {/* Seletor rápido na Tela Inicial: Feed de Atividades vs Mapa da Jornada */}
-      {(activeBottomTab === 'feed' || activeBottomTab === 'journey') && (
-        <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#DCE7E2] bg-white p-1 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-          <button
-            type="button"
-            onClick={() => setActiveBottomTab('feed')}
-            className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-extrabold transition-colors ${
-              activeBottomTab === 'feed'
-                ? 'bg-[#059669] text-white shadow-xs'
-                : 'text-[#556B63] hover:text-[#142620]'
-            }`}
-          >
-            <Footprints className="h-3.5 w-3.5" />
-            Feed ({completedFeed.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveBottomTab('journey')}
-            className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-extrabold transition-colors ${
-              activeBottomTab === 'journey'
-                ? 'bg-[#059669] text-white shadow-xs'
-                : 'text-[#556B63] hover:text-[#142620]'
-            }`}
-          >
-            <Compass className="h-3.5 w-3.5" />
-            Terra-Média
-          </button>
         </div>
       )}
 
@@ -1162,12 +1138,12 @@ export function AthleteView({
         </>
       )}
 
-      {/* Barra Fixa de Rodapé (Início • Correr Livre • Planilha) */}
+      {/* Barra Fixa de Rodapé (Início • Correr • Planilha • Terra-Média) */}
       <nav
         aria-label="Navegação principal"
         className="fixed bottom-0 inset-x-0 z-30 border-t border-[#DCE7E2] bg-white/95 backdrop-blur-md shadow-[0_-2px_10px_rgba(0,0,0,0.05)]"
       >
-        <div className="mx-auto max-w-md grid grid-cols-3 items-end px-4 pt-1.5 pb-2">
+        <div className="mx-auto max-w-md grid grid-cols-4 items-end px-2 pt-1.5 pb-2">
           <button
             type="button"
             onClick={() => {
@@ -1183,19 +1159,19 @@ export function AthleteView({
             }`}
           >
             <Home className="h-5 w-5" />
-            <span className="text-[10px] font-bold">Início</span>
+            <span className="text-[10px] font-bold whitespace-nowrap">Início</span>
           </button>
 
           <button
             type="button"
             onClick={() => handleStartFreeRun(true)}
-            className="flex flex-col items-center justify-center -mt-6 group"
+            className="flex flex-col items-center justify-center -mt-5 group"
             title="Iniciar Corrida Livre no App (GPS)"
           >
-            <span className="flex h-13 w-13 items-center justify-center rounded-full bg-[#059669] group-hover:bg-[#047857] text-white shadow-lg ring-4 ring-white transition-transform active:scale-95">
-              <Play className="h-6 w-6 fill-white ml-0.5" />
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#059669] group-hover:bg-[#047857] text-white shadow-lg ring-4 ring-white transition-transform active:scale-95">
+              <Play className="h-5 w-5 fill-white ml-0.5" />
             </span>
-            <span className="mt-1 text-[10px] font-extrabold text-[#059669]">Correr</span>
+            <span className="mt-1 text-[10px] font-extrabold text-[#059669] whitespace-nowrap">Correr</span>
           </button>
 
           <button
@@ -1213,7 +1189,25 @@ export function AthleteView({
             }`}
           >
             <Calendar className="h-5 w-5" />
-            <span className="text-[10px] font-bold">Planilha</span>
+            <span className="text-[10px] font-bold whitespace-nowrap">Planilha</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveBottomTab('journey');
+              if (typeof window !== 'undefined') {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 transition-colors ${
+              activeBottomTab === 'journey'
+                ? 'text-[#059669]'
+                : 'text-[#556B63] hover:text-[#142620]'
+            }`}
+          >
+            <Compass className="h-5 w-5" />
+            <span className="text-[10px] font-bold whitespace-nowrap">Terra-Média</span>
           </button>
         </div>
       </nav>
