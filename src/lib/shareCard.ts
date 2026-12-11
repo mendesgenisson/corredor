@@ -58,8 +58,8 @@ function drawRoundedRect(
 async function renderSvgToSafeImage(svgEl: SVGSVGElement): Promise<HTMLImageElement | null> {
   const clone = svgEl.cloneNode(true) as SVGSVGElement;
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  clone.setAttribute('width', '720');
-  clone.setAttribute('height', '1280');
+  clone.setAttribute('width', '1080');
+  clone.setAttribute('height', '1920');
 
   // Remove <image> externos (ex: fotos sem CORS) mantendo a moldura e o badge do corredor
   const images = Array.from(clone.querySelectorAll('image'));
@@ -163,138 +163,121 @@ export async function shareJourneyCard(
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas indisponível.');
 
-  // Fundo verde floresta degradê
-  const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-  bgGrad.addColorStop(0, '#042F2E');
-  bgGrad.addColorStop(0.5, '#064E3B');
-  bgGrad.addColorStop(1, '#022C22');
-  ctx.fillStyle = bgGrad;
+  // Fundo base escuro caso o SVG ainda esteja carregando
+  ctx.fillStyle = '#042F2E';
   ctx.fillRect(0, 0, W, H);
 
-  // Moldura sutil dourada/esmeralda
-  ctx.strokeStyle = 'rgba(167, 243, 208, 0.22)';
-  ctx.lineWidth = 3;
-  drawRoundedRect(ctx, 36, 36, W - 72, H - 72, 42);
-  ctx.stroke();
-
-  // Logo Elfo + Marca PaceRun no topo
-  const elfImg = await loadImageSafe('/icons/elf-192.png');
-  if (elfImg) {
-    ctx.save();
-    drawRoundedRect(ctx, 84, 84, 92, 92, 22);
-    ctx.clip();
-    ctx.drawImage(elfImg, 84, 84, 92, 92);
-    ctx.restore();
-  }
-
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '900 44px system-ui, -apple-system, sans-serif';
-  ctx.fillText('PACERUN', 198, 130);
-
-  ctx.fillStyle = '#6EE7B7';
-  ctx.font = '700 24px system-ui, -apple-system, sans-serif';
-  ctx.fillText(`TERRA-MÉDIA • ${payload.eraTag.toUpperCase()}`, 198, 166);
-
-  // Título da rota + nome do corredor
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '800 54px system-ui, -apple-system, sans-serif';
-  ctx.fillText(payload.routeName, 84, 268);
-
-  ctx.fillStyle = '#A7F3D0';
-  ctx.font = '600 30px system-ui, -apple-system, sans-serif';
-  ctx.fillText(`Corredor: ${payload.athleteName}`, 84, 316);
-
-  // Área central com o Mapa SVG da Terra-Média
-  const mapBoxX = 84;
-  const mapBoxY = 360;
-  const mapBoxW = W - 168; // 912
-  const mapBoxH = 1140;
-
-  ctx.save();
-  drawRoundedRect(ctx, mapBoxX, mapBoxY, mapBoxW, mapBoxH, 34);
-  ctx.fillStyle = '#FBF6E8';
-  ctx.fill();
-  ctx.clip();
-
+  // Mapa 32 bits ocupando 100% da tela (full-bleed 9:16)
   if (payload.svgElement) {
     const svgImg = await renderSvgToSafeImage(payload.svgElement);
     if (svgImg) {
-      // Ajusta proporcionalmente (viewBox 360x640 / 9:16) dentro do card
-      const ratio = Math.min(mapBoxW / 360, mapBoxH / 640);
-      const drawW = 360 * ratio;
-      const drawH = 640 * ratio;
-      const drawX = mapBoxX + (mapBoxW - drawW) / 2;
-      const drawY = mapBoxY + (mapBoxH - drawH) / 2;
-      ctx.drawImage(svgImg, drawX, drawY, drawW, drawH);
+      ctx.drawImage(svgImg, 0, 0, W, H);
     }
   }
+
+  // Degradê translúcido sutil no topo (marca d'água do cabeçalho)
+  const topScrim = ctx.createLinearGradient(0, 0, 0, 290);
+  topScrim.addColorStop(0, 'rgba(2, 24, 18, 0.78)');
+  topScrim.addColorStop(0.65, 'rgba(2, 24, 18, 0.42)');
+  topScrim.addColorStop(1, 'rgba(2, 24, 18, 0)');
+  ctx.fillStyle = topScrim;
+  ctx.fillRect(0, 0, W, 290);
+
+  // Cabeçalho compacto estilo marca d'água no topo
+  const elfImg = await loadImageSafe('/icons/elf-192.png');
+  ctx.save();
+  ctx.globalAlpha = 0.92;
+  if (elfImg) {
+    ctx.save();
+    drawRoundedRect(ctx, 48, 46, 70, 70, 16);
+    ctx.clip();
+    ctx.drawImage(elfImg, 48, 46, 70, 70);
+    ctx.restore();
+  }
+
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+  ctx.shadowBlur = 10;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+  ctx.font = '900 36px system-ui, -apple-system, sans-serif';
+  ctx.fillText(payload.routeName, 134, 82);
+
+  ctx.fillStyle = 'rgba(167, 243, 208, 0.9)';
+  ctx.font = '700 24px system-ui, -apple-system, sans-serif';
+  ctx.fillText(`PACERUN  •  ${payload.athleteName}`, 134, 114);
   ctx.restore();
 
-  // Borda elegante ao redor do mapa
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-  ctx.lineWidth = 4;
-  drawRoundedRect(ctx, mapBoxX, mapBoxY, mapBoxW, mapBoxH, 34);
-  ctx.stroke();
+  // Degradê translúcido sutil na base (marca d'água do progresso)
+  const bottomScrim = ctx.createLinearGradient(0, H - 360, 0, H);
+  bottomScrim.addColorStop(0, 'rgba(2, 24, 18, 0)');
+  bottomScrim.addColorStop(0.45, 'rgba(2, 24, 18, 0.58)');
+  bottomScrim.addColorStop(1, 'rgba(2, 24, 18, 0.88)');
+  ctx.fillStyle = bottomScrim;
+  ctx.fillRect(0, H - 360, W, 360);
 
-  // Card inferior de estatísticas
-  const statsY = 1536;
-  drawRoundedRect(ctx, 84, statsY, W - 168, 250, 30);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+  // Faixa de progresso translúcida (glass/watermark) no rodapé
+  const statsY = H - 258;
+  drawRoundedRect(ctx, 48, statsY, W - 96, 174, 26);
+  ctx.fillStyle = 'rgba(4, 47, 46, 0.56)';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(167, 243, 208, 0.25)';
+  ctx.strokeStyle = 'rgba(167, 243, 208, 0.32)';
   ctx.lineWidth = 2;
   ctx.stroke();
 
   // Distância acumulada
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = '900 58px system-ui, -apple-system, sans-serif';
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+  ctx.shadowBlur = 8;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+  ctx.font = '900 46px system-ui, -apple-system, sans-serif';
   ctx.fillText(
     `${payload.completedKm.toFixed(1)} / ${payload.totalKm.toLocaleString('pt-BR')} km`,
-    122,
-    statsY + 86
+    80,
+    statsY + 64
   );
 
   // Badge de porcentagem à direita
-  ctx.fillStyle = '#10B981';
-  drawRoundedRect(ctx, W - 260, statsY + 34, 140, 62, 18);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = 'rgba(16, 185, 129, 0.9)';
+  drawRoundedRect(ctx, W - 196, statsY + 24, 116, 48, 14);
   ctx.fill();
   ctx.fillStyle = '#FFFFFF';
-  ctx.font = '900 34px system-ui, -apple-system, sans-serif';
+  ctx.font = '900 28px system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`${payload.pct}%`, W - 190, statsY + 77);
+  ctx.fillText(`${payload.pct}%`, W - 138, statsY + 58);
   ctx.textAlign = 'left';
 
-  // Barra de progresso
-  const barX = 122;
-  const barY = statsY + 122;
-  const barW = W - 244;
-  drawRoundedRect(ctx, barX, barY, barW, 20, 10);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+  // Barra de progresso fina
+  const barX = 80;
+  const barY = statsY + 92;
+  const barW = W - 160;
+  drawRoundedRect(ctx, barX, barY, barW, 14, 7);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
   ctx.fill();
 
-  const fillW = Math.max(barW * (payload.pct / 100), payload.completedKm > 0 ? 28 : 0);
+  const fillW = Math.max(barW * (payload.pct / 100), payload.completedKm > 0 ? 24 : 0);
   if (fillW > 0) {
-    drawRoundedRect(ctx, barX, barY, fillW, 20, 10);
+    drawRoundedRect(ctx, barX, barY, fillW, 14, 7);
     ctx.fillStyle = '#34D399';
     ctx.fill();
   }
 
   // Marco atual / próximo
-  ctx.fillStyle = '#D1FAE5';
-  ctx.font = '700 28px system-ui, -apple-system, sans-serif';
+  ctx.fillStyle = 'rgba(236, 253, 245, 0.92)';
+  ctx.font = '700 24px system-ui, -apple-system, sans-serif';
   const milestoneText =
     payload.pct >= 100
       ? `Jornada concluída! Marco final: ${payload.currentCheckpointTitle}`
       : payload.nextCheckpointTitle
         ? `Marco atual: ${payload.currentCheckpointTitle} • Faltam ${payload.remainingToNextKm?.toLocaleString('pt-BR')} km para ${payload.nextCheckpointTitle}`
         : `Marco atual: ${payload.currentCheckpointTitle}`;
-  ctx.fillText(milestoneText.slice(0, 62), 122, statsY + 200);
+  ctx.fillText(milestoneText.slice(0, 68), 80, statsY + 144);
+  ctx.restore();
 
-  // Rodapé
-  ctx.fillStyle = 'rgba(167, 243, 208, 0.72)';
-  ctx.font = '700 24px system-ui, -apple-system, sans-serif';
+  // Marca d'água discreta no rodapé
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
+  ctx.font = '700 21px system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('corredor-three.vercel.app  •  #PaceRun  #TerraMedia', W / 2, 1852);
+  ctx.fillText('corredor-three.vercel.app  •  #PaceRun  #TerraMedia', W / 2, H - 36);
   ctx.textAlign = 'left';
 
   const blob = await canvasToPngBlob(canvas);
