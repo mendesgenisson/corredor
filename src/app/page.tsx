@@ -588,6 +588,8 @@ export default function Home() {
     id: a.id,
     name: a.name,
     avatarUrl: a.avatarUrl,
+    journeyAvatarId: a.paceZones.journey?.avatarId,
+    journeyAvatarName: a.paceZones.journey?.avatarName,
   }));
 
   const handleUpdateWorkout = (updated: Workout) => {

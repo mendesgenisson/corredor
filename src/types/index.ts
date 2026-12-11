@@ -31,6 +31,8 @@ export interface MesocycleWeekPlan {
 export interface AthleteJourneyConfig {
   routeId: string;
   startedAt: string; // YYYY-MM-DD
+  avatarId?: string; // ex: 'elf_m', 'dwarf_f', 'hobbit_m', 'wizard_m', etc.
+  avatarName?: string; // Nome opcional do personagem na Terra-Média
 }
 
 export interface PaceZones {

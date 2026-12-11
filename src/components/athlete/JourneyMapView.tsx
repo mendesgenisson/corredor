@@ -7,9 +7,12 @@ import {
   DEFAULT_JOURNEY_ROUTE_ID,
   DEFAULT_JOURNEY_START_DATE,
   getJourneyRouteById,
+  getMiddleEarthAvatarById,
   getRoutePolyline,
   JOURNEY_ROUTES,
   JourneyCheckpoint,
+  MIDDLE_EARTH_AVATARS,
+  MiddleEarthAvatarOption,
   sampleRouteAtKm,
 } from '@/lib/journeyData';
 import { formatIsoDateLocal } from '@/lib/weekUtils';
@@ -32,6 +35,8 @@ export interface JourneyParticipant {
   id: string;
   name: string;
   avatarUrl: string;
+  journeyAvatarId?: string;
+  journeyAvatarName?: string;
 }
 
 interface JourneyMapViewProps {
@@ -45,7 +50,9 @@ interface RunnerStanding {
   id: string;
   name: string;
   firstName: string;
+  displayLabel: string;
   avatarUrl: string;
+  journeyAvatar?: MiddleEarthAvatarOption;
   isCurrentUser: boolean;
   totalKm: number;
   progress01: number;
@@ -62,12 +69,18 @@ export function JourneyMapView({
 }: JourneyMapViewProps) {
   const activeRouteId = athlete.paceZones.journey?.routeId || DEFAULT_JOURNEY_ROUTE_ID;
   const startedAt = athlete.paceZones.journey?.startedAt || DEFAULT_JOURNEY_START_DATE;
+  const activeAvatarId = athlete.paceZones.journey?.avatarId;
+  const activeAvatarName = athlete.paceZones.journey?.avatarName || '';
+  const activeAvatar = getMiddleEarthAvatarById(activeAvatarId);
   const route = getJourneyRouteById(activeRouteId);
 
   const MIN_MAP_SCALE = 1;
   const MAX_MAP_SCALE = 2.5;
 
   const [selectedCheckpoint, setSelectedCheckpoint] = useState<JourneyCheckpoint | null>(null);
+  const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
+  const [draftAvatarId, setDraftAvatarId] = useState<string>(activeAvatarId || 'elf_m');
+  const [draftAvatarName, setDraftAvatarName] = useState<string>(activeAvatarName);
   const [animFactor, setAnimFactor] = useState(0);
   const [isMapFullscreen, setIsMapFullscreen] = useState(false);
   const [mapScale, setMapScale] = useState(1);
@@ -233,13 +246,15 @@ export function JourneyMapView({
 
   const participants = useMemo(() => {
     const map = new Map<string, JourneyParticipant>();
+    allAthletes.forEach((a) => {
+      map.set(a.id, a);
+    });
     map.set(athlete.id, {
       id: athlete.id,
       name: athlete.name,
       avatarUrl: athlete.avatarUrl,
-    });
-    allAthletes.forEach((a) => {
-      map.set(a.id, a);
+      journeyAvatarId: athlete.paceZones.journey?.avatarId,
+      journeyAvatarName: athlete.paceZones.journey?.avatarName,
     });
     return Array.from(map.values());
   }, [athlete, allAthletes]);
@@ -271,12 +286,17 @@ export function JourneyMapView({
         }
 
         const firstName = p.name.trim().split(/\s+/)[0] || p.name;
+        const journeyAvatar = getMiddleEarthAvatarById(p.journeyAvatarId);
+        const customLabel = p.journeyAvatarName?.trim();
+        const isCurrentUser = p.id === athlete.id;
         return {
           id: p.id,
           name: p.name,
           firstName,
+          displayLabel: customLabel || (isCurrentUser ? 'Você' : firstName),
           avatarUrl: p.avatarUrl,
-          isCurrentUser: p.id === athlete.id,
+          journeyAvatar,
+          isCurrentUser,
           totalKm,
           progress01,
           pct,
@@ -300,18 +320,44 @@ export function JourneyMapView({
   const handleSelectRoute = (nextRouteId: string) => {
     setSelectedCheckpoint(null);
     if (onUpdateJourney) {
-      onUpdateJourney({ routeId: nextRouteId, startedAt });
+      onUpdateJourney({
+        routeId: nextRouteId,
+        startedAt,
+        avatarId: activeAvatarId,
+        avatarName: activeAvatarName || undefined,
+      });
     }
   };
 
   const handleToggleStartDate = () => {
     if (!onUpdateJourney) return;
     const todayIso = formatIsoDateLocal(new Date());
-    if (startedAt === DEFAULT_JOURNEY_START_DATE) {
-      onUpdateJourney({ routeId: activeRouteId, startedAt: todayIso });
-    } else {
-      onUpdateJourney({ routeId: activeRouteId, startedAt: DEFAULT_JOURNEY_START_DATE });
-    }
+    const nextDate =
+      startedAt === DEFAULT_JOURNEY_START_DATE ? todayIso : DEFAULT_JOURNEY_START_DATE;
+    onUpdateJourney({
+      routeId: activeRouteId,
+      startedAt: nextDate,
+      avatarId: activeAvatarId,
+      avatarName: activeAvatarName || undefined,
+    });
+  };
+
+  const handleOpenAvatarModal = () => {
+    setDraftAvatarId(activeAvatarId || 'elf_m');
+    setDraftAvatarName(activeAvatarName);
+    setIsAvatarModalOpen(true);
+  };
+
+  const handleSaveAvatar = (avatarIdToSave?: string) => {
+    if (!onUpdateJourney) return;
+    const trimmedName = draftAvatarName.trim();
+    onUpdateJourney({
+      routeId: activeRouteId,
+      startedAt,
+      avatarId: avatarIdToSave,
+      avatarName: avatarIdToSave ? trimmedName || undefined : undefined,
+    });
+    setIsAvatarModalOpen(false);
   };
 
   const formatBrDate = (iso: string) => {
@@ -600,45 +646,62 @@ export function JourneyMapView({
               }}
               filter={`url(#${shadowId})`}
             >
-              <polygon
-                points="-5,12 5,12 0,21"
-                fill={runner.isCurrentUser ? '#059669' : '#0284C7'}
-              />
-              <circle
-                cx="0"
-                cy="0"
-                r="16.5"
-                fill={runner.isCurrentUser ? '#059669' : '#0284C7'}
-              />
-              <circle cx="0" cy="0" r="14.5" fill="#FFFFFF" />
-              <image
-                href={runner.avatarUrl}
-                x="-14"
-                y="-14"
-                width="28"
-                height="28"
-                preserveAspectRatio="xMidYMid slice"
-                clipPath={`url(#${safeClipId})`}
-              />
-
-              {runner.isCurrentUser && (
-                <g transform="translate(12, -12)">
-                  <circle cx="0" cy="0" r="6.5" fill="#064E3B" stroke="#FFFFFF" strokeWidth="1.2" />
+              {runner.journeyAvatar ? (
+                <>
+                  {/* Sombra escura natural sob os pés do personagem */}
+                  <ellipse cx="0" cy="20" rx="11" ry="3.2" fill="#0C0A09" opacity="0.45" />
                   <image
-                    href="/icons/elf-192.png"
-                    x="-5"
-                    y="-5"
-                    width="10"
-                    height="10"
+                    href={`${runner.journeyAvatar.imageUrl}?v=2`}
+                    x="-22"
+                    y="-22"
+                    width="44"
+                    height="44"
+                    preserveAspectRatio="xMidYMid meet"
                   />
-                </g>
+                </>
+              ) : (
+                <>
+                  <polygon
+                    points="-5,12 5,12 0,21"
+                    fill={runner.isCurrentUser ? '#059669' : '#0284C7'}
+                  />
+                  <circle
+                    cx="0"
+                    cy="0"
+                    r="16.5"
+                    fill={runner.isCurrentUser ? '#059669' : '#0284C7'}
+                  />
+                  <circle cx="0" cy="0" r="14.5" fill="#FFFFFF" />
+                  <image
+                    href={runner.avatarUrl}
+                    x="-14"
+                    y="-14"
+                    width="28"
+                    height="28"
+                    preserveAspectRatio="xMidYMid slice"
+                    clipPath={`url(#${safeClipId})`}
+                  />
+
+                  {runner.isCurrentUser && (
+                    <g transform="translate(12, -12)">
+                      <circle cx="0" cy="0" r="6.5" fill="#064E3B" stroke="#FFFFFF" strokeWidth="1.2" />
+                      <image
+                        href="/icons/elf-192.png"
+                        x="-5"
+                        y="-5"
+                        width="10"
+                        height="10"
+                      />
+                    </g>
+                  )}
+                </>
               )}
 
               {/* Nome + km acima do avatar para não tampar o marco abaixo */}
               <rect
-                x="-34"
-                y="-31"
-                width="68"
+                x="-38"
+                y={runner.journeyAvatar ? '-35' : '-31'}
+                width="76"
                 height="13.5"
                 rx="6.75"
                 fill={runner.isCurrentUser ? '#064E3B' : '#0369A1'}
@@ -646,13 +709,13 @@ export function JourneyMapView({
               />
               <text
                 x="0"
-                y="-21.8"
+                y={runner.journeyAvatar ? '-25.8' : '-21.8'}
                 textAnchor="middle"
-                fontSize="7.8"
+                fontSize="7.6"
                 fontWeight="800"
                 fill="#FFFFFF"
               >
-                {runner.isCurrentUser ? 'Você' : runner.firstName.slice(0, 7)} • {runner.totalKm.toFixed(1)}k
+                {runner.displayLabel.slice(0, 8)} • {runner.totalKm.toFixed(1)}k
               </text>
             </g>
           );
@@ -684,6 +747,50 @@ export function JourneyMapView({
             </button>
           )}
         </div>
+
+        {/* Cartão de Avatar 32-bit na Terra-Média */}
+        {onUpdateJourney && (
+          <button
+            type="button"
+            onClick={handleOpenAvatarModal}
+            className="w-full flex items-center justify-between gap-2.5 rounded-lg border border-[#059669]/30 bg-gradient-to-r from-[#ECFDF5] to-[#FBF6E8] hover:border-[#059669] px-3 py-2 text-left transition-all active:scale-[0.99]"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-[#DCE7E2] bg-white shadow-xs shrink-0 overflow-hidden p-0.5">
+                {activeAvatar ? (
+                  <img
+                    src={activeAvatar.imageUrl}
+                    alt={activeAvatar.label}
+                    className="h-10 w-10 object-contain"
+                    style={{ imageRendering: 'pixelated' }}
+                  />
+                ) : (
+                  <img
+                    src="/maps/avatars/elf_m.png"
+                    alt="Criar Avatar 32-bit"
+                    className="h-10 w-10 object-contain opacity-80"
+                    style={{ imageRendering: 'pixelated' }}
+                  />
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] font-extrabold text-[#142620] truncate">
+                  {activeAvatar
+                    ? `${activeAvatarName || activeAvatar.label} • ${activeAvatar.title}`
+                    : 'Criar seu Avatar 32-bit na Terra-Média'}
+                </p>
+                <p className="text-[10px] text-[#556B63] truncate">
+                  {activeAvatar
+                    ? 'Toque para trocar de personagem (Elfo, Anão, Hobbit, Mago...)'
+                    : 'Escolha entre Elfo, Anão, Humano, Hobbit ou Mago para andar no mapa'}
+                </p>
+              </div>
+            </div>
+            <span className="rounded-md bg-[#059669] px-2.5 py-1 text-[10px] font-extrabold text-white shrink-0">
+              {activeAvatar ? 'Trocar' : 'Criar'}
+            </span>
+          </button>
+        )}
 
         <div className="grid grid-cols-2 gap-1.5">
           {JOURNEY_ROUTES.map((r) => {
@@ -891,14 +998,22 @@ export function JourneyMapView({
                   <span className="text-[11px] font-black text-[#556B63] w-4 text-center">
                     #{index + 1}
                   </span>
-                  <img
-                    src={runner.avatarUrl}
-                    alt={runner.name}
-                    className="h-7 w-7 rounded-full object-cover ring-1 ring-[#DCE7E2] shrink-0"
-                  />
+                  <div className="h-8 w-8 rounded-full border border-[#DCE7E2] bg-[#FBF6E8] flex items-center justify-center overflow-hidden shrink-0">
+                    <img
+                      src={runner.journeyAvatar ? runner.journeyAvatar.imageUrl : runner.avatarUrl}
+                      alt={runner.name}
+                      className={
+                        runner.journeyAvatar
+                          ? 'h-7 w-7 object-contain'
+                          : 'h-8 w-8 object-cover'
+                      }
+                      style={runner.journeyAvatar ? { imageRendering: 'pixelated' } : undefined}
+                    />
+                  </div>
                   <div className="min-w-0">
                     <p className="text-xs font-extrabold text-[#142620] truncate">
                       {runner.name} {runner.isCurrentUser ? '(Você)' : ''}
+                      {runner.journeyAvatar ? ` • ${runner.journeyAvatar.label}` : ''}
                     </p>
                     <p className="text-[10px] text-[#556B63] truncate">
                       Marco atual: {runner.currentCheckpoint.title}
@@ -1081,6 +1196,139 @@ export function JourneyMapView({
                   {selectedCheckpoint.subtitle}
                 </p>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Modal Criador de Avatar 32-bit da Terra-Média */}
+      {isAvatarModalOpen && (
+        <div
+          className="fixed inset-0 z-[65] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-4"
+          onClick={() => setIsAvatarModalOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Criar Avatar 32-bit da Terra-Média"
+        >
+          <div
+            className="w-full max-w-md max-h-[88dvh] flex flex-col rounded-2xl border-2 border-[#064E3B] bg-[#FBF6E8] shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Topo */}
+            <div className="flex items-center justify-between gap-2 bg-[#064E3B] px-4 py-3 text-white shrink-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <Sparkles className="h-4 w-4 text-emerald-300 shrink-0" />
+                <span className="text-xs font-extrabold truncate">
+                  Escolha seu Personagem 32-bit
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAvatarModalOpen(false)}
+                className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/15 hover:bg-white/25 text-white transition-colors shrink-0"
+                aria-label="Fechar criador de avatar"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Corpo rolável */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              {/* Preview grande do personagem selecionado */}
+              {(() => {
+                const preview = getMiddleEarthAvatarById(draftAvatarId) || MIDDLE_EARTH_AVATARS[0];
+                return (
+                  <div className="flex items-center gap-3.5 rounded-xl border border-[#DCE7E2] bg-white p-3 shadow-xs">
+                    <div className="flex h-20 w-20 items-center justify-center rounded-xl border border-[#DCE7E2] bg-gradient-to-b from-[#ECFDF5] to-[#F3EAD3] shrink-0 p-1">
+                      <img
+                        src={preview.imageUrl}
+                        alt={preview.label}
+                        className="h-18 w-18 object-contain"
+                        style={{ imageRendering: 'pixelated' }}
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0 space-y-1.5">
+                      <div>
+                        <span className="inline-block rounded-full bg-[#ECFDF5] border border-[#059669]/25 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#059669]">
+                          {preview.race} • {preview.label}
+                        </span>
+                        <p className="text-xs font-extrabold text-[#142620] mt-0.5">
+                          {preview.title}
+                        </p>
+                      </div>
+                      <input
+                        type="text"
+                        value={draftAvatarName}
+                        onChange={(e) => setDraftAvatarName(e.target.value)}
+                        maxLength={14}
+                        placeholder="Apelido no mapa (opcional)"
+                        className="w-full rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] px-2.5 py-1.5 text-xs font-semibold text-[#142620] placeholder:text-[#556B63]/70 focus:border-[#059669] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* Grade com os 10 personagens 32-bit */}
+              <div className="grid grid-cols-2 gap-2">
+                {MIDDLE_EARTH_AVATARS.map((opt) => {
+                  const selected = draftAvatarId === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setDraftAvatarId(opt.id)}
+                      className={`flex items-center gap-2.5 rounded-xl border p-2 text-left transition-all ${
+                        selected
+                          ? 'border-[#059669] bg-[#ECFDF5] ring-2 ring-[#059669]/30 shadow-xs'
+                          : 'border-[#DCE7E2] bg-white hover:border-[#059669]/40'
+                      }`}
+                    >
+                      <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#FBF6E8] border border-[#DCE7E2]/80 shrink-0 p-0.5">
+                        <img
+                          src={opt.imageUrl}
+                          alt={opt.label}
+                          className="h-11 w-11 object-contain"
+                          style={{ imageRendering: 'pixelated' }}
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-extrabold text-[#142620] truncate">
+                          {opt.label}
+                        </p>
+                        <p className="text-[10px] text-[#556B63] truncate">{opt.title}</p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Rodapé com ações */}
+            <div className="flex items-center justify-between gap-2 border-t border-[#DCE7E2] bg-white px-4 py-3 shrink-0">
+              {activeAvatar ? (
+                <button
+                  type="button"
+                  onClick={() => handleSaveAvatar(undefined)}
+                  className="rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] hover:bg-slate-200/70 px-3 py-2 text-[11px] font-bold text-[#556B63] transition-colors"
+                >
+                  Usar foto
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setIsAvatarModalOpen(false)}
+                  className="rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] hover:bg-slate-200/70 px-3 py-2 text-[11px] font-bold text-[#556B63] transition-colors"
+                >
+                  Cancelar
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => handleSaveAvatar(draftAvatarId)}
+                className="flex-1 rounded-lg bg-[#059669] hover:bg-[#047857] py-2 px-4 text-xs font-extrabold text-white shadow-xs transition-colors"
+              >
+                Usar Personagem no Mapa
+              </button>
             </div>
           </div>
         </div>

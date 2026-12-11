@@ -43,6 +43,8 @@ export interface PublicFeedAthlete {
   id: string;
   name: string;
   avatarUrl: string;
+  journeyAvatarId?: string;
+  journeyAvatarName?: string;
 }
 
 interface AthleteViewProps {

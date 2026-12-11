@@ -428,6 +428,115 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
   },
 ];
 
+export type MiddleEarthAvatarId =
+  | 'elf_m'
+  | 'elf_f'
+  | 'dwarf_m'
+  | 'dwarf_f'
+  | 'human_m'
+  | 'human_f'
+  | 'hobbit_m'
+  | 'hobbit_f'
+  | 'wizard_m'
+  | 'wizard_f';
+
+export interface MiddleEarthAvatarOption {
+  id: MiddleEarthAvatarId;
+  label: string;
+  race: string;
+  gender: 'M' | 'F';
+  title: string;
+  imageUrl: string;
+}
+
+export const MIDDLE_EARTH_AVATARS: MiddleEarthAvatarOption[] = [
+  {
+    id: 'elf_m',
+    label: 'Elfo',
+    race: 'Elfos',
+    gender: 'M',
+    title: 'Patrulheiro Élfico',
+    imageUrl: '/maps/avatars/elf_m.png',
+  },
+  {
+    id: 'elf_f',
+    label: 'Elfa',
+    race: 'Elfos',
+    gender: 'F',
+    title: 'Arqueira de Lórien',
+    imageUrl: '/maps/avatars/elf_f.png',
+  },
+  {
+    id: 'dwarf_m',
+    label: 'Anão',
+    race: 'Anões',
+    gender: 'M',
+    title: 'Guerreiro de Erebor',
+    imageUrl: '/maps/avatars/dwarf_m.png',
+  },
+  {
+    id: 'dwarf_f',
+    label: 'Anã',
+    race: 'Anões',
+    gender: 'F',
+    title: 'Guardiã das Montanhas',
+    imageUrl: '/maps/avatars/dwarf_f.png',
+  },
+  {
+    id: 'human_m',
+    label: 'Homem',
+    race: 'Homens',
+    gender: 'M',
+    title: 'Guardião Dúnedain',
+    imageUrl: '/maps/avatars/human_m.png',
+  },
+  {
+    id: 'human_f',
+    label: 'Mulher',
+    race: 'Homens',
+    gender: 'F',
+    title: 'Escudeira de Rohan',
+    imageUrl: '/maps/avatars/human_f.png',
+  },
+  {
+    id: 'hobbit_m',
+    label: 'Hobbit',
+    race: 'Hobbits',
+    gender: 'M',
+    title: 'Aventureiro do Condado',
+    imageUrl: '/maps/avatars/hobbit_m.png',
+  },
+  {
+    id: 'hobbit_f',
+    label: 'Hobbit Mulher',
+    race: 'Hobbits',
+    gender: 'F',
+    title: 'Viajante de Bolsão',
+    imageUrl: '/maps/avatars/hobbit_f.png',
+  },
+  {
+    id: 'wizard_m',
+    label: 'Mago',
+    race: 'Istari',
+    gender: 'M',
+    title: 'Mago Cinzento',
+    imageUrl: '/maps/avatars/wizard_m.png',
+  },
+  {
+    id: 'wizard_f',
+    label: 'Maga',
+    race: 'Istari',
+    gender: 'F',
+    title: 'Feiticeira Esmeralda',
+    imageUrl: '/maps/avatars/wizard_f.png',
+  },
+];
+
+export function getMiddleEarthAvatarById(avatarId?: string): MiddleEarthAvatarOption | undefined {
+  if (!avatarId) return undefined;
+  return MIDDLE_EARTH_AVATARS.find((a) => a.id === avatarId);
+}
+
 export const DEFAULT_JOURNEY_ROUTE_ID = 'condado_valfenda';
 export const DEFAULT_JOURNEY_START_DATE = '2026-01-01';
 
