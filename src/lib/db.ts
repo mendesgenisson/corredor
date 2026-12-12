@@ -21,6 +21,13 @@ interface AthleteRow {
   updated_at?: string;
 }
 
+interface AthleteSecretRow {
+  athlete_id: string;
+  intervals_athlete_id: string | null;
+  intervals_api_key: string | null;
+  updated_at?: string;
+}
+
 interface WorkoutRow {
   id: string;
   athlete_id: string;
@@ -44,19 +51,23 @@ const DEFAULT_PACE_ZONES: PaceZones = {
   z5_interval: '4:50 /km - 5:10 /km',
 };
 
-function mapRowToAthlete(row: AthleteRow): AthleteProfile {
+const PAGE_SIZE = 1000;
+const IN_CHUNK_SIZE = 200;
+
+function mapRowToAthlete(row: AthleteRow, secret?: AthleteSecretRow): AthleteProfile {
   return {
     id: row.id,
     name: row.name,
     email: row.email,
     phone: row.phone || '',
     avatarUrl: row.avatar_url || '',
-    initialWeightKg: row.initial_weight_kg !== null && row.initial_weight_kg !== undefined
-      ? Number(row.initial_weight_kg)
-      : undefined,
+    initialWeightKg:
+      row.initial_weight_kg !== null && row.initial_weight_kg !== undefined
+        ? Number(row.initial_weight_kg)
+        : undefined,
     stravaUrl: row.strava_url || undefined,
-    intervalsAthleteId: row.intervals_athlete_id || undefined,
-    intervalsApiKey: row.intervals_api_key || undefined,
+    intervalsAthleteId: secret?.intervals_athlete_id || row.intervals_athlete_id || undefined,
+    intervalsApiKey: secret?.intervals_api_key || row.intervals_api_key || undefined,
     athleteLevel: (row.athlete_level as AthleteLevel) || undefined,
     aiTrainingSummary: row.ai_training_summary || undefined,
     targetRace: row.target_race || '',
@@ -67,7 +78,7 @@ function mapRowToAthlete(row: AthleteRow): AthleteProfile {
   };
 }
 
-function mapAthleteToRow(athlete: AthleteProfile): AthleteRow {
+function mapAthleteToRow(athlete: AthleteProfile, stripSecretKey: boolean): AthleteRow {
   return {
     id: athlete.id,
     name: athlete.name,
@@ -77,7 +88,7 @@ function mapAthleteToRow(athlete: AthleteProfile): AthleteRow {
     initial_weight_kg: athlete.initialWeightKg ?? null,
     strava_url: athlete.stravaUrl ?? null,
     intervals_athlete_id: athlete.intervalsAthleteId ?? null,
-    intervals_api_key: athlete.intervalsApiKey ?? null,
+    intervals_api_key: stripSecretKey ? null : (athlete.intervalsApiKey ?? null),
     athlete_level: athlete.athleteLevel ?? null,
     ai_training_summary: athlete.aiTrainingSummary ?? null,
     target_race: athlete.targetRace || '',
@@ -140,6 +151,104 @@ export interface DeltaSyncResult {
   isRemoteEmpty: boolean;
 }
 
+/**
+ * Busca todos os metadados (id, updated_at) de forma paginada em lotes de 1000
+ * para nunca esbarrar no limite padrão de 1.000 linhas do Supabase PostgREST.
+ */
+async function fetchAllMetaPaginated(
+  table: 'athletes' | 'workouts'
+): Promise<{ data: SyncMetaRow[]; error: string | null }> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return { data: [], error: 'Supabase não configurado.' };
+
+  const all: SyncMetaRow[] = [];
+  let from = 0;
+
+  while (true) {
+    const { data, error } = await supabase
+      .from(table)
+      .select('id, updated_at')
+      .order('updated_at', { ascending: false })
+      .range(from, from + PAGE_SIZE - 1);
+
+    if (error) {
+      return { data: [], error: error.message };
+    }
+
+    const batch = (data || []) as SyncMetaRow[];
+    all.push(...batch);
+    if (batch.length < PAGE_SIZE) break;
+    from += PAGE_SIZE;
+  }
+
+  return { data: all, error: null };
+}
+
+/**
+ * Baixa registros por lista de IDs em lotes seguros (evita estouro de URL no .in()).
+ */
+async function fetchRowsByIdsChunked<T>(
+  table: 'athletes' | 'workouts',
+  columns: string,
+  ids: string[]
+): Promise<{ data: T[]; error: string | null }> {
+  const supabase = getSupabaseClient();
+  if (!supabase || ids.length === 0) return { data: [], error: null };
+
+  const all: T[] = [];
+  for (let i = 0; i < ids.length; i += IN_CHUNK_SIZE) {
+    const chunk = ids.slice(i, i + IN_CHUNK_SIZE);
+    const { data, error } = await supabase
+      .from(table)
+      .select(columns)
+      .in('id', chunk);
+
+    if (error) {
+      return { data: [], error: error.message };
+    }
+    if (data) {
+      all.push(...(data as T[]));
+    }
+  }
+
+  return { data: all, error: null };
+}
+
+/**
+ * Busca credenciais privadas do próprio usuário logado em public.athlete_secrets.
+ * Se a tabela ainda não existir no Supabase, retorna mapa vazio sem quebrar o app.
+ */
+async function fetchOwnSecretsMap(): Promise<Map<string, AthleteSecretRow>> {
+  const map = new Map<string, AthleteSecretRow>();
+  const supabase = getSupabaseClient();
+  if (!supabase) return map;
+
+  try {
+    const { data, error } = await supabase
+      .from('athlete_secrets')
+      .select('athlete_id, intervals_athlete_id, intervals_api_key, updated_at');
+
+    if (error || !data) return map;
+    for (const row of data as AthleteSecretRow[]) {
+      map.set(row.athlete_id, row);
+    }
+  } catch {
+    // Fallback silencioso caso o SQL ainda não tenha sido executado
+  }
+  return map;
+}
+
+async function getAuthenticatedUserEmail(): Promise<string | null> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return null;
+  try {
+    const { data } = await supabase.auth.getUser();
+    return data.user?.email?.trim().toLowerCase() || null;
+  } catch {
+    return null;
+  }
+}
+
 export async function syncAllFromSupabaseDelta(
   localAthletes: AthleteProfile[],
   localWorkouts: Workout[],
@@ -148,24 +257,26 @@ export async function syncAllFromSupabaseDelta(
   const supabase = getSupabaseClient();
   if (!supabase) return null;
 
-  // 1. Consulta ultraleve apenas de IDs e updated_at (~50 bytes por linha)
-  const [athletesMetaRes, workoutsMetaRes] = await Promise.all([
-    supabase.from('athletes').select('id, updated_at'),
-    supabase.from('workouts').select('id, updated_at'),
+  // 1. Consulta ultraleve paginada apenas de IDs e updated_at + chaves privadas do próprio usuário
+  const [athletesMetaRes, workoutsMetaRes, secretsMap, authEmail] = await Promise.all([
+    fetchAllMetaPaginated('athletes'),
+    fetchAllMetaPaginated('workouts'),
+    fetchOwnSecretsMap(),
+    getAuthenticatedUserEmail(),
   ]);
 
   if (athletesMetaRes.error) {
-    console.warn('Erro ao verificar metadados de atletas:', athletesMetaRes.error.message);
+    console.warn('Erro ao verificar metadados de atletas:', athletesMetaRes.error);
     return null;
   }
 
   if (workoutsMetaRes.error) {
-    console.warn('Erro ao verificar metadados de treinos:', workoutsMetaRes.error.message);
+    console.warn('Erro ao verificar metadados de treinos:', workoutsMetaRes.error);
     return null;
   }
 
-  const athletesMeta = (athletesMetaRes.data || []) as SyncMetaRow[];
-  const workoutsMeta = (workoutsMetaRes.data || []) as SyncMetaRow[];
+  const athletesMeta = athletesMetaRes.data;
+  const workoutsMeta = workoutsMetaRes.data;
 
   if (athletesMeta.length === 0 && workoutsMeta.length === 0) {
     return {
@@ -200,23 +311,19 @@ export async function syncAllFromSupabaseDelta(
     })
     .map((m) => m.id);
 
-  // 2. Baixa os dados completos SOMENTE dos registros novos ou alterados
+  // 2. Baixa os dados completos em lotes SOMENTE dos registros novos ou alterados
   const [fetchedAthletesRes, fetchedWorkoutsRes] = await Promise.all([
-    staleAthleteIds.length > 0
-      ? supabase.from('athletes').select(ATHLETE_COLUMNS).in('id', staleAthleteIds)
-      : Promise.resolve({ data: [], error: null }),
-    staleWorkoutIds.length > 0
-      ? supabase.from('workouts').select(WORKOUT_COLUMNS).in('id', staleWorkoutIds)
-      : Promise.resolve({ data: [], error: null }),
+    fetchRowsByIdsChunked<AthleteRow>('athletes', ATHLETE_COLUMNS, staleAthleteIds),
+    fetchRowsByIdsChunked<WorkoutRow>('workouts', WORKOUT_COLUMNS, staleWorkoutIds),
   ]);
 
   if (fetchedAthletesRes.error) {
-    console.warn('Erro ao baixar delta de atletas:', fetchedAthletesRes.error.message);
+    console.warn('Erro ao baixar delta de atletas:', fetchedAthletesRes.error);
     return null;
   }
 
   if (fetchedWorkoutsRes.error) {
-    console.warn('Erro ao baixar delta de treinos:', fetchedWorkoutsRes.error.message);
+    console.warn('Erro ao baixar delta de treinos:', fetchedWorkoutsRes.error);
     return null;
   }
 
@@ -224,22 +331,39 @@ export async function syncAllFromSupabaseDelta(
   const remoteWorkoutIds = new Set(workoutsMeta.map((m) => m.id));
 
   const updatedAthleteMap = new Map(
-    ((fetchedAthletesRes.data || []) as AthleteRow[]).map((r) => [r.id, mapRowToAthlete(r)])
+    fetchedAthletesRes.data.map((r) => [r.id, mapRowToAthlete(r, secretsMap.get(r.id))])
   );
   const updatedWorkoutMap = new Map(
-    ((fetchedWorkoutsRes.data || []) as WorkoutRow[]).map((r) => [r.id, mapRowToWorkout(r)])
+    fetchedWorkoutsRes.data.map((r) => [r.id, mapRowToWorkout(r)])
   );
 
-  // Mescla atletas locais com o delta do servidor e remove excluídos
+  // Mescla atletas locais com o delta do servidor, aplicando sempre o secret privado do próprio dono
   const mergedAthletesMap = new Map<string, AthleteProfile>();
   for (const a of localAthletes) {
     if (remoteAthleteIds.has(a.id)) {
-      mergedAthletesMap.set(a.id, updatedAthleteMap.get(a.id) || a);
+      const base = updatedAthleteMap.get(a.id) || a;
+      const sec = secretsMap.get(a.id);
+      mergedAthletesMap.set(
+        a.id,
+        sec
+          ? {
+              ...base,
+              intervalsAthleteId: sec.intervals_athlete_id || base.intervalsAthleteId,
+              intervalsApiKey: sec.intervals_api_key || base.intervalsApiKey,
+            }
+          : base
+      );
     }
   }
   for (const [id, ath] of updatedAthleteMap) {
     mergedAthletesMap.set(id, ath);
   }
+
+  const ownAthleteIds = new Set(
+    Array.from(mergedAthletesMap.values())
+      .filter((a) => authEmail && a.email?.trim().toLowerCase() === authEmail)
+      .map((a) => a.id)
+  );
 
   const mergedWorkoutsMap = new Map<string, Workout>();
   for (const w of localWorkouts) {
@@ -265,9 +389,14 @@ export async function syncAllFromSupabaseDelta(
   const athletes = Array.from(mergedAthletesMap.values()).sort((a, b) =>
     a.name.localeCompare(b.name, 'pt-BR')
   );
-  const workouts = Array.from(mergedWorkoutsMap.values()).sort((a, b) =>
-    b.scheduledDate.localeCompare(a.scheduledDate)
-  );
+
+  // Mantém todos os treinos do próprio usuário + apenas treinos CONCLUÍDOS dos amigos (economiza memória e localStorage)
+  const workouts = Array.from(mergedWorkoutsMap.values())
+    .filter((w) => {
+      if (ownAthleteIds.size === 0) return true;
+      return ownAthleteIds.has(w.athleteId) || w.status === 'completed';
+    })
+    .sort((a, b) => b.scheduledDate.localeCompare(a.scheduledDate));
 
   return {
     athletes,
@@ -286,9 +415,10 @@ export async function loadAllFromSupabase(): Promise<{
   const supabase = getSupabaseClient();
   if (!supabase) return null;
 
-  const [athletesRes, workoutsRes] = await Promise.all([
+  const [athletesRes, workoutsRes, secretsMap] = await Promise.all([
     supabase.from('athletes').select(ATHLETE_COLUMNS).order('name', { ascending: true }),
     supabase.from('workouts').select(WORKOUT_COLUMNS).order('scheduled_date', { ascending: false }),
+    fetchOwnSecretsMap(),
   ]);
 
   if (athletesRes.error) {
@@ -302,7 +432,9 @@ export async function loadAllFromSupabase(): Promise<{
   }
 
   return {
-    athletes: (athletesRes.data as AthleteRow[]).map(mapRowToAthlete),
+    athletes: (athletesRes.data as AthleteRow[]).map((r) =>
+      mapRowToAthlete(r, secretsMap.get(r.id))
+    ),
     workouts: (workoutsRes.data as WorkoutRow[]).map(mapRowToWorkout),
   };
 }
@@ -311,12 +443,44 @@ export async function upsertAthletesInSupabase(athletes: AthleteProfile[]): Prom
   const supabase = getSupabaseClient();
   if (!supabase || athletes.length === 0) return false;
 
-  const rows = athletes.map(mapAthleteToRow);
-  const { error } = await supabase.from('athletes').upsert(rows, { onConflict: 'id' });
+  // Tenta salvar chaves sensíveis na tabela privada athlete_secrets primeiro
+  let secretsTableAvailable = false;
+  const secretRows: AthleteSecretRow[] = athletes
+    .filter((a) => Boolean(a.intervalsApiKey || a.intervalsAthleteId))
+    .map((a) => ({
+      athlete_id: a.id,
+      intervals_athlete_id: a.intervalsAthleteId ?? null,
+      intervals_api_key: a.intervalsApiKey ?? null,
+      updated_at: new Date().toISOString(),
+    }));
+
+  // Primeiro garante que o registro pai em public.athletes exista
+  const initialRows = athletes.map((a) => mapAthleteToRow(a, false));
+  const { error } = await supabase.from('athletes').upsert(initialRows, { onConflict: 'id' });
   if (error) {
     console.warn('Erro ao salvar atletas no Supabase:', error.message);
     return false;
   }
+
+  if (secretRows.length > 0) {
+    try {
+      const { error: secErr } = await supabase
+        .from('athlete_secrets')
+        .upsert(secretRows, { onConflict: 'athlete_id' });
+      if (!secErr) {
+        secretsTableAvailable = true;
+      }
+    } catch {
+      secretsTableAvailable = false;
+    }
+  }
+
+  // Se athlete_secrets funcionou, limpa intervals_api_key da tabela pública athletes
+  if (secretsTableAvailable) {
+    const cleanedRows = athletes.map((a) => mapAthleteToRow(a, true));
+    await supabase.from('athletes').upsert(cleanedRows, { onConflict: 'id' });
+  }
+
   return true;
 }
 
