@@ -537,6 +537,341 @@ export function getMiddleEarthAvatarById(avatarId?: string): MiddleEarthAvatarOp
   return MIDDLE_EARTH_AVATARS.find((a) => a.id === avatarId);
 }
 
+export interface JourneyAchievement {
+  id: string;
+  km: number;
+  title: string;
+  subtitle: string;
+  /** 'distance' = conquista global por km; 'midpoint' = local secreto entre marcos da rota */
+  category: 'distance' | 'midpoint';
+  routeId?: string;
+  betweenLabel?: string;
+  badgeEmoji: string;
+  tier: 'bronze' | 'silver' | 'gold' | 'legendary';
+}
+
+export const DISTANCE_ACHIEVEMENTS: JourneyAchievement[] = [
+  {
+    id: 'dist-5k',
+    km: 5,
+    title: 'Primeiro Passo Fora de Bolsão',
+    subtitle: '"É perigoso sair pela sua porta..." — 5 km acumulados na jornada!',
+    category: 'distance',
+    badgeEmoji: '🥾',
+    tier: 'bronze',
+  },
+  {
+    id: 'dist-10k',
+    km: 10,
+    title: 'Caminhante do Condado',
+    subtitle: '10 km percorridos pelas estradas verdes da Terra-Média.',
+    category: 'distance',
+    badgeEmoji: '🌿',
+    tier: 'bronze',
+  },
+  {
+    id: 'dist-21k',
+    km: 21.1,
+    title: 'Meia Maratona de Eriador',
+    subtitle: '21,1 km completos com fôlego de patrulheiro!',
+    category: 'distance',
+    badgeEmoji: '🏹',
+    tier: 'silver',
+  },
+  {
+    id: 'dist-42k',
+    km: 42.2,
+    title: 'Maratonista da Terra-Média',
+    subtitle: '42,2 km acumulados — resistência digna da Sociedade do Anel.',
+    category: 'distance',
+    badgeEmoji: '🏅',
+    tier: 'silver',
+  },
+  {
+    id: 'dist-100k',
+    km: 100,
+    title: 'Centurião de Gondor',
+    subtitle: '100 km de pura constância rumo à Cidade Branca!',
+    category: 'distance',
+    badgeEmoji: '🛡️',
+    tier: 'gold',
+  },
+  {
+    id: 'dist-250k',
+    km: 250,
+    title: 'Guardião Dúnedain',
+    subtitle: '250 km percorridos sob sol, chuva e trilhas antigas.',
+    category: 'distance',
+    badgeEmoji: '⚔️',
+    tier: 'gold',
+  },
+  {
+    id: 'dist-500k',
+    km: 500,
+    title: 'Lenda dos Dois Reinos',
+    subtitle: '500 km acumulados — seu nome já ecoa de Rohan a Gondor!',
+    category: 'distance',
+    badgeEmoji: '👑',
+    tier: 'legendary',
+  },
+  {
+    id: 'dist-1000k',
+    km: 1000,
+    title: 'Portador da Chama Secreta',
+    subtitle: '1.000 km lendários pela Terra-Média!',
+    category: 'distance',
+    badgeEmoji: '🔥',
+    tier: 'legendary',
+  },
+];
+
+export const ROUTE_MIDPOINT_ACHIEVEMENTS: JourneyAchievement[] = [
+  // Condado -> Valfenda (737 km)
+  {
+    id: 'shire-buqueburgo',
+    routeId: 'condado_valfenda',
+    km: 30,
+    title: 'Balsa de Buqueburgo',
+    betweenLabel: 'Entre Bolsão e Bree',
+    subtitle: 'Você cruzou o Rio Brandevin escapando dos Cavaleiros Negros!',
+    category: 'midpoint',
+    badgeEmoji: '⛵',
+    tier: 'bronze',
+  },
+  {
+    id: 'shire-bombadil',
+    routeId: 'condado_valfenda',
+    km: 110,
+    title: 'Casa de Tom Bombadil',
+    betweenLabel: 'Entre Bolsão e Bree',
+    subtitle: 'Descanso merecido no coração da Floresta Velha.',
+    category: 'midpoint',
+    badgeEmoji: '🎶',
+    tier: 'silver',
+  },
+  {
+    id: 'shire-mosquitos',
+    routeId: 'condado_valfenda',
+    km: 290,
+    title: 'Pântanos dos Mosquitos',
+    betweenLabel: 'Entre Bree e Topo do Vento',
+    subtitle: 'Guiado por Passolargo fora da estrada principal.',
+    category: 'midpoint',
+    badgeEmoji: '🧭',
+    tier: 'silver',
+  },
+  {
+    id: 'shire-estrada-trolls',
+    routeId: 'condado_valfenda',
+    km: 470,
+    title: 'Bosque das Colinas',
+    betweenLabel: 'Entre Topo do Vento e 3 Trolls',
+    subtitle: 'Adentrando as florestas fechadas rumo à Última Ponte.',
+    category: 'midpoint',
+    badgeEmoji: '🌲',
+    tier: 'gold',
+  },
+  {
+    id: 'shire-vau-bruinen',
+    routeId: 'condado_valfenda',
+    km: 680,
+    title: 'Vau do Bruinen',
+    betweenLabel: 'Entre 3 Trolls e Valfenda',
+    subtitle: 'As águas encantadas protegem a entrada final para Valfenda!',
+    category: 'midpoint',
+    badgeEmoji: '🌊',
+    tier: 'legendary',
+  },
+
+  // Moria -> Minas Tirith (1.160 km)
+  {
+    id: 'gondor-khazad-dum',
+    routeId: 'moria_minas_tirith',
+    km: 64,
+    title: 'Ponte de Khazad-dûm',
+    betweenLabel: 'Entre Moria e Lothlórien',
+    subtitle: '"Você não vai passar!" — travessia épica das profundezas de Moria.',
+    category: 'midpoint',
+    badgeEmoji: '🔥',
+    tier: 'silver',
+  },
+  {
+    id: 'gondor-argonath',
+    routeId: 'moria_minas_tirith',
+    km: 320,
+    title: 'Os Argonath (Portões dos Reis)',
+    betweenLabel: 'Entre Lothlórien e Fangorn',
+    subtitle: 'Navegando sob o olhar imponente de Isildur e Anárion no Rio Anduin.',
+    category: 'midpoint',
+    badgeEmoji: '🗿',
+    tier: 'gold',
+  },
+  {
+    id: 'gondor-rauros',
+    routeId: 'moria_minas_tirith',
+    km: 430,
+    title: 'Cataratas de Rauros',
+    betweenLabel: 'Entre Lothlórien e Fangorn',
+    subtitle: 'O estrondo das águas marca a virada rumo às terras de Rohan.',
+    category: 'midpoint',
+    badgeEmoji: '💧',
+    tier: 'gold',
+  },
+  {
+    id: 'gondor-rohan',
+    routeId: 'moria_minas_tirith',
+    km: 590,
+    title: 'Planícies de Rohan',
+    betweenLabel: 'Entre Fangorn e Abismo de Helm',
+    subtitle: 'Passada firme pelos campos verdes dos Cavaleiros de Rohan!',
+    category: 'midpoint',
+    badgeEmoji: '🐎',
+    tier: 'gold',
+  },
+  {
+    id: 'gondor-edoras',
+    routeId: 'moria_minas_tirith',
+    km: 820,
+    title: 'Edoras (Palácio Dourado)',
+    betweenLabel: 'Entre Abismo de Helm e Minas Tirith',
+    subtitle: 'Chegada a Meduseld, a capital dourada de Rohan.',
+    category: 'midpoint',
+    badgeEmoji: '🏰',
+    tier: 'legendary',
+  },
+  {
+    id: 'gondor-farois',
+    routeId: 'moria_minas_tirith',
+    km: 1020,
+    title: 'Faróis de Gondor Acesos',
+    betweenLabel: 'Entre Abismo de Helm e Minas Tirith',
+    subtitle: 'Gondor pede auxílio — faltam poucos passos até a Cidade Branca!',
+    category: 'midpoint',
+    badgeEmoji: '🔥',
+    tier: 'legendary',
+  },
+
+  // Caminho de Mordor (322 km)
+  {
+    id: 'mordor-ithilien',
+    routeId: 'caminho_mordor',
+    km: 25,
+    title: 'Encruzilhada de Ithilien',
+    betweenLabel: 'Entre Osgiliath e Minas Morgul',
+    subtitle: 'Último refúgio verde antes das sombras do Vale de Morgul.',
+    category: 'midpoint',
+    badgeEmoji: '🌿',
+    tier: 'bronze',
+  },
+  {
+    id: 'mordor-escadaria',
+    routeId: 'caminho_mordor',
+    km: 72,
+    title: 'Escadaria Sinuosa',
+    betweenLabel: 'Entre Minas Morgul e Cirith Ungol',
+    subtitle: 'Subida íngreme nas montanhas de Ephel Dúath!',
+    category: 'midpoint',
+    badgeEmoji: '⛰️',
+    tier: 'silver',
+  },
+  {
+    id: 'mordor-barad-dur',
+    routeId: 'caminho_mordor',
+    km: 145,
+    title: 'Sombra de Barad-dûr',
+    betweenLabel: 'Entre Cirith Ungol e Gorgoroth',
+    subtitle: 'Seguindo firme sem desviar o foco sob o Olho de Sauron.',
+    category: 'midpoint',
+    badgeEmoji: '👁️',
+    tier: 'gold',
+  },
+  {
+    id: 'mordor-estrada-sauron',
+    routeId: 'caminho_mordor',
+    km: 270,
+    title: 'Estrada de Sauron',
+    betweenLabel: 'Entre Gorgoroth e Mont. Perdição',
+    subtitle: 'Reta final pelas cinzas vulcânicas rumo às Fendas da Perdição!',
+    category: 'midpoint',
+    badgeEmoji: '🌋',
+    tier: 'legendary',
+  },
+
+  // Jornada Completa do Anel (2.863 km)
+  {
+    id: 'full-bree',
+    routeId: 'jornada_completa_anel',
+    km: 217,
+    title: 'Pônei Saltitante (Bree)',
+    betweenLabel: 'Entre Bolsão e Valfenda',
+    subtitle: 'Encontro com Passolargo na estalagem mais famosa de Eriador!',
+    category: 'midpoint',
+    badgeEmoji: '🍺',
+    tier: 'silver',
+  },
+  {
+    id: 'full-weathertop',
+    routeId: 'jornada_completa_anel',
+    km: 378,
+    title: 'Topo do Vento (Amon Sûl)',
+    betweenLabel: 'Entre Bolsão e Valfenda',
+    subtitle: 'Acampamento nas ruínas da antiga torre de vigia.',
+    category: 'midpoint',
+    badgeEmoji: '🏛️',
+    tier: 'silver',
+  },
+  {
+    id: 'full-caradhras',
+    routeId: 'jornada_completa_anel',
+    km: 960,
+    title: 'Passo de Caradhras',
+    betweenLabel: 'Entre Valfenda e Moria',
+    subtitle: 'Enfrentando a nevasca nas Montanhas Sombrias!',
+    category: 'midpoint',
+    badgeEmoji: '❄️',
+    tier: 'gold',
+  },
+  {
+    id: 'full-khazad',
+    routeId: 'jornada_completa_anel',
+    km: 1254,
+    title: 'Ponte de Khazad-dûm',
+    betweenLabel: 'Entre Moria e Lothlórien',
+    subtitle: 'Travessia lendária pelas Minas de Moria.',
+    category: 'midpoint',
+    badgeEmoji: '🔥',
+    tier: 'gold',
+  },
+  {
+    id: 'full-argonath',
+    routeId: 'jornada_completa_anel',
+    km: 1810,
+    title: 'Os Argonath & Rauros',
+    betweenLabel: 'Entre Lothlórien e Pântanos Mortos',
+    subtitle: 'Passando pelos Portões dos Reis no Grande Rio Anduin.',
+    category: 'midpoint',
+    badgeEmoji: '🗿',
+    tier: 'legendary',
+  },
+  {
+    id: 'full-portao-negro',
+    routeId: 'jornada_completa_anel',
+    km: 2560,
+    title: 'O Portão Negro (Morannon)',
+    betweenLabel: 'Entre Pântanos Mortos e Mont. Perdição',
+    subtitle: 'Às portas de Mordor — últimos 300 km da jornada completa!',
+    category: 'midpoint',
+    badgeEmoji: '⚔️',
+    tier: 'legendary',
+  },
+];
+
+export function getMidpointAchievementsForRoute(routeId: string): JourneyAchievement[] {
+  return ROUTE_MIDPOINT_ACHIEVEMENTS.filter((a) => a.routeId === routeId).sort(
+    (a, b) => a.km - b.km
+  );
+}
+
 export const DEFAULT_JOURNEY_ROUTE_ID = 'condado_valfenda';
 export const DEFAULT_JOURNEY_START_DATE = '2026-01-01';
 

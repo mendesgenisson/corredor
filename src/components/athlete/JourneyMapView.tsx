@@ -6,10 +6,13 @@ import {
   buildSmoothSvgPath,
   DEFAULT_JOURNEY_ROUTE_ID,
   DEFAULT_JOURNEY_START_DATE,
+  DISTANCE_ACHIEVEMENTS,
   getJourneyRouteById,
   getMiddleEarthAvatarById,
+  getMidpointAchievementsForRoute,
   getRoutePolyline,
   JOURNEY_ROUTES,
+  JourneyAchievement,
   JourneyCheckpoint,
   MIDDLE_EARTH_AVATARS,
   MiddleEarthAvatarOption,
@@ -24,12 +27,14 @@ import {
   Compass,
   Copy,
   Flag,
+  Lock,
   LogOut,
   MapPin,
   Maximize2,
   RotateCcw,
   Share2,
   Sparkles,
+  Trophy,
   UserPlus,
   Users,
   X,
@@ -86,6 +91,8 @@ export function JourneyMapView({
   const MAX_MAP_SCALE = 2.5;
 
   const [selectedCheckpoint, setSelectedCheckpoint] = useState<JourneyCheckpoint | null>(null);
+  const [selectedAchievement, setSelectedAchievement] = useState<JourneyAchievement | null>(null);
+  const [achievementTab, setAchievementTab] = useState<'midpoint' | 'distance'>('midpoint');
   const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
   const [draftAvatarId, setDraftAvatarId] = useState<string>(activeAvatarId || 'elf_m');
   const [draftAvatarName, setDraftAvatarName] = useState<string>(activeAvatarName);
@@ -337,6 +344,16 @@ export function JourneyMapView({
     () => sampleRouteAtKm(route, myStanding?.totalKm ?? 0).pathFraction,
     [route, myStanding?.totalKm]
   );
+  const routeMidpointAchievements = useMemo(
+    () => getMidpointAchievementsForRoute(route.id),
+    [route.id]
+  );
+  const myTotalKm = myStanding?.totalKm ?? 0;
+  const unlockedMidpointsCount = routeMidpointAchievements.filter((a) => myTotalKm >= a.km).length;
+  const unlockedDistanceCount = DISTANCE_ACHIEVEMENTS.filter((a) => myTotalKm >= a.km).length;
+  const totalAchievementsCount =
+    routeMidpointAchievements.length + DISTANCE_ACHIEVEMENTS.length;
+  const totalUnlockedAchievements = unlockedMidpointsCount + unlockedDistanceCount;
 
   const persistJourneyPatch = (patch: Partial<AthleteJourneyConfig>) => {
     if (!onUpdateJourney) return;
@@ -645,6 +662,46 @@ export function JourneyMapView({
           strokeDashoffset={100 - myTrailProgress01 * 100 * animFactor}
           style={{ transition: 'stroke-dashoffset 1100ms cubic-bezier(0.22, 1, 0.36, 1)' }}
         />
+
+        {/* Estrelas clicáveis das conquistas secretas entre marcos */}
+        {routeMidpointAchievements.map((ach) => {
+          const pt = sampleRouteAtKm(route, ach.km).point;
+          const unlocked = myTotalKm >= ach.km;
+          const isSelected = selectedAchievement?.id === ach.id;
+
+          return (
+            <g
+              key={`${idPrefix}-ach-${ach.id}`}
+              transform={`translate(${pt.x}, ${pt.y})`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setSelectedCheckpoint(null);
+                setSelectedAchievement(ach);
+              }}
+              className="cursor-pointer"
+            >
+              {/* Área de toque generosa */}
+              <circle cx="0" cy="0" r="14" fill="transparent" />
+              <g filter={`url(#${shadowId})`} transform={isSelected ? 'scale(1.22)' : 'scale(1)'}>
+                <circle
+                  cx="0"
+                  cy="0"
+                  r="7.5"
+                  fill={unlocked ? '#F59E0B' : '#1C1917'}
+                  fillOpacity={unlocked ? 0.96 : 0.72}
+                  stroke={unlocked ? '#FEF3C7' : '#D6D3D1'}
+                  strokeWidth="1.6"
+                />
+                {/* Estrela dourada 5 pontas */}
+                <polygon
+                  points="0,-4.5 1.3,-1.4 4.6,-1.4 2,0.7 3,3.9 0,2 -3,3.9 -2,0.7 -4.6,-1.4 -1.3,-1.4"
+                  fill={unlocked ? '#FFFFFF' : '#FDE68A'}
+                  opacity={unlocked ? 1 : 0.7}
+                />
+              </g>
+            </g>
+          );
+        })}
 
         {/* Pinos de localização clicáveis sobre os pontos reais do mapa */}
         {route.checkpoints.map((cp) => {
@@ -1151,6 +1208,139 @@ export function JourneyMapView({
             })}
           </div>
         </div>
+        {/* Conquistas da Terra-Média (Entre Marcos & Por Distância) */}
+        <div className="rounded-lg border border-amber-200/80 bg-gradient-to-b from-[#FEFCE8] to-white p-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-900 flex items-center gap-1.5">
+              <Trophy className="h-3.5 w-3.5 text-amber-600" />
+              Conquistas da Terra-Média
+            </span>
+            <span className="rounded-full bg-amber-100 border border-amber-300 px-2 py-0.5 text-[10px] font-extrabold text-amber-900 tabular-nums">
+              {totalUnlockedAchievements}/{totalAchievementsCount}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1 rounded-lg border border-amber-200 bg-white p-0.5">
+            <button
+              type="button"
+              onClick={() => setAchievementTab('midpoint')}
+              className={`rounded-md py-1.5 text-[10px] font-extrabold transition-colors ${
+                achievementTab === 'midpoint'
+                  ? 'bg-[#059669] text-white'
+                  : 'text-[#556B63] hover:text-[#142620]'
+              }`}
+            >
+              Entre Marcos ({unlockedMidpointsCount}/{routeMidpointAchievements.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setAchievementTab('distance')}
+              className={`rounded-md py-1.5 text-[10px] font-extrabold transition-colors ${
+                achievementTab === 'distance'
+                  ? 'bg-[#059669] text-white'
+                  : 'text-[#556B63] hover:text-[#142620]'
+              }`}
+            >
+              Por Distância ({unlockedDistanceCount}/{DISTANCE_ACHIEVEMENTS.length})
+            </button>
+          </div>
+
+          <div className="space-y-1.5">
+            {(achievementTab === 'midpoint'
+              ? routeMidpointAchievements
+              : DISTANCE_ACHIEVEMENTS
+            ).map((ach) => {
+              const unlocked = myTotalKm >= ach.km;
+              const pctAch = Math.min(100, Math.round((myTotalKm / ach.km) * 100));
+              const remaining = Math.max(0, Number((ach.km - myTotalKm).toFixed(1)));
+              const tierCls =
+                ach.tier === 'legendary'
+                  ? 'bg-purple-100 text-purple-800 border-purple-200'
+                  : ach.tier === 'gold'
+                    ? 'bg-amber-100 text-amber-800 border-amber-200'
+                    : ach.tier === 'silver'
+                      ? 'bg-slate-100 text-slate-700 border-slate-200'
+                      : 'bg-orange-50 text-orange-800 border-orange-200';
+              const tierLabel =
+                ach.tier === 'legendary'
+                  ? 'Lendária'
+                  : ach.tier === 'gold'
+                    ? 'Ouro'
+                    : ach.tier === 'silver'
+                      ? 'Prata'
+                      : 'Bronze';
+
+              return (
+                <button
+                  key={ach.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedCheckpoint(null);
+                    setSelectedAchievement(ach);
+                  }}
+                  className={`w-full rounded-lg border p-2 text-left transition-all ${
+                    unlocked
+                      ? 'border-[#059669]/40 bg-[#ECFDF5]/70 hover:border-[#059669]'
+                      : 'border-[#DCE7E2] bg-white hover:border-amber-300'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className={`flex h-8 w-8 items-center justify-center rounded-lg text-base shrink-0 border ${
+                          unlocked
+                            ? 'bg-amber-100 border-amber-300 shadow-xs'
+                            : 'bg-slate-100 border-slate-200 grayscale opacity-70'
+                        }`}
+                      >
+                        {ach.badgeEmoji}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <p className="text-[11px] font-extrabold text-[#142620] truncate">
+                            {ach.title}
+                          </p>
+                          <span
+                            className={`rounded-full border px-1.5 py-0 text-[8px] font-extrabold uppercase ${tierCls}`}
+                          >
+                            {tierLabel}
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-[#556B63] truncate">
+                          {ach.betweenLabel ? `${ach.betweenLabel} • ` : ''}
+                          {ach.km.toLocaleString('pt-BR')} km
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="shrink-0 text-right">
+                      {unlocked ? (
+                        <span className="inline-flex items-center gap-0.5 rounded-full bg-[#059669] px-2 py-0.5 text-[9px] font-extrabold text-white">
+                          <CheckCircle2 className="h-2.5 w-2.5" />
+                          Conquistada
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-0.5 rounded-full bg-slate-100 border border-[#DCE7E2] px-2 py-0.5 text-[9px] font-bold text-[#556B63] tabular-nums">
+                          <Lock className="h-2.5 w-2.5" />
+                          -{remaining.toLocaleString('pt-BR')} km
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {!unlocked && (
+                    <div className="mt-1.5 h-1 w-full rounded-full bg-[#DCE7E2] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-amber-500 transition-all duration-500"
+                        style={{ width: `${Math.max(pctAch, myTotalKm > 0 ? 3 : 0)}%` }}
+                      />
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
       {/* Ranking Compartilhado dos Amigos na Rota */}
@@ -1308,6 +1498,90 @@ export function JourneyMapView({
             <p className="text-center text-[11px] text-[#556B63]">
               Use os dedos em pinça para dar zoom (até 2,5×) ou toque em qualquer pino para ver o marco ampliado.
             </p>
+          </div>
+        </div>
+      )}
+
+      {/* Popup de Conquista (Distância ou Local Secreto Entre Marcos) */}
+      {selectedAchievement && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/55 backdrop-blur-xs p-5"
+          onClick={() => setSelectedAchievement(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Conquista: ${selectedAchievement.title}`}
+        >
+          <div
+            className="w-full max-w-xs rounded-2xl border-2 border-amber-600 bg-[#FBF6E8] shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 bg-gradient-to-r from-[#064E3B] to-[#047857] px-4 py-2.5 text-white">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <Trophy className="h-4 w-4 text-amber-300 shrink-0" />
+                <span className="text-xs font-extrabold truncate">
+                  {selectedAchievement.category === 'midpoint'
+                    ? 'Conquista no Caminho'
+                    : 'Conquista de Distância'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedAchievement(null)}
+                className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/15 hover:bg-white/25 text-white transition-colors shrink-0"
+                aria-label="Fechar conquista"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-col items-center px-5 pt-5 pb-4 text-center space-y-3">
+              <div
+                className={`flex h-20 w-20 items-center justify-center rounded-2xl border-2 text-4xl shadow-inner ${
+                  myTotalKm >= selectedAchievement.km
+                    ? 'border-amber-400 bg-gradient-to-b from-amber-50 to-amber-100'
+                    : 'border-[#DCE7E2] bg-slate-100 grayscale opacity-75'
+                }`}
+              >
+                {selectedAchievement.badgeEmoji}
+              </div>
+
+              <div className="space-y-1.5">
+                <h4 className="text-sm font-extrabold text-[#142620]">
+                  {selectedAchievement.title}
+                </h4>
+                {selectedAchievement.betweenLabel && (
+                  <p className="text-[11px] font-bold text-[#059669]">
+                    {selectedAchievement.betweenLabel}
+                  </p>
+                )}
+
+                <div className="flex items-center justify-center gap-2 flex-wrap pt-0.5">
+                  <span className="rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[11px] font-extrabold text-white tabular-nums">
+                    {selectedAchievement.km.toLocaleString('pt-BR')} km
+                  </span>
+                  {myTotalKm >= selectedAchievement.km ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#059669] px-2.5 py-0.5 text-[11px] font-bold text-white">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      Desbloqueada!
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+                      <Lock className="h-3 w-3" />
+                      Faltam{' '}
+                      {Math.max(
+                        0,
+                        Number((selectedAchievement.km - myTotalKm).toFixed(1))
+                      ).toLocaleString('pt-BR')}{' '}
+                      km
+                    </span>
+                  )}
+                </div>
+
+                <p className="text-xs text-[#3B2F1E] leading-relaxed pt-1">
+                  {selectedAchievement.subtitle}
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       )}
