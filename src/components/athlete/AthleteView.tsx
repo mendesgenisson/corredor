@@ -31,6 +31,7 @@ import { shareActivityCard } from '@/lib/shareCard';
 import { WorkoutFeedbackModal } from './WorkoutFeedbackModal';
 import { LiveWorkoutRunnerModal } from './LiveWorkoutRunnerModal';
 import { JourneyMapView } from './JourneyMapView';
+import { ThirdPersonJourneyModal } from './ThirdPersonJourneyModal';
 import {
   buildWeekDaysFromMonday,
   formatIsoDateLocal,
@@ -75,6 +76,10 @@ export function AthleteView({
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [editingWorkout, setEditingWorkout] = useState<Workout | null>(null);
   const [runnerWorkout, setRunnerWorkout] = useState<Workout | null>(null);
+  const [thirdPersonActivity, setThirdPersonActivity] = useState<{
+    workout: Workout;
+    justCompleted: boolean;
+  } | null>(null);
   const [showZones, setShowZones] = useState(false);
   const [isSendingToGarmin, setIsSendingToGarmin] = useState(false);
   const [isImportingGarmin, setIsImportingGarmin] = useState(false);
@@ -114,7 +119,12 @@ export function AthleteView({
       if (e.state && typeof e.state === 'object' && 'pacerunTab' in e.state) {
         return;
       }
-      if ((activeBottomTab === 'plan' || activeBottomTab === 'journey') && !runnerWorkout && !editingWorkout) {
+      if (
+        (activeBottomTab === 'plan' || activeBottomTab === 'journey') &&
+        !runnerWorkout &&
+        !editingWorkout &&
+        !thirdPersonActivity
+      ) {
         planHistoryPushedRef.current = false;
         setActiveBottomTab('feed');
       }
@@ -124,7 +134,7 @@ export function AthleteView({
     return () => {
       window.removeEventListener('popstate', handlePopState);
     };
-  }, [activeBottomTab, runnerWorkout, editingWorkout]);
+  }, [activeBottomTab, runnerWorkout, editingWorkout, thirdPersonActivity]);
 
   const todayIso = formatIsoDateLocal(new Date());
   const athleteWorkouts = workouts.filter((w) => w.athleteId === athlete.id);
@@ -271,6 +281,8 @@ export function AthleteView({
     onUpdateWorkout(updated);
     setEditingWorkout(null);
     setRunnerWorkout(null);
+    // Mostra imediatamente a cena em 3ª pessoa (personagem de costas na estrada da Terra-Média)
+    setThirdPersonActivity({ workout: updated, justCompleted: true });
   };
 
   const handleDeleteCompletedWorkout = (target?: Workout) => {
@@ -718,7 +730,18 @@ export function AthleteView({
 
                     {/* Ações discretas (somente nas próprias atividades) */}
                     {isOwnActivity && (
-                      <div className="flex items-center justify-end gap-2 pt-1 border-t border-[#DCE7E2]">
+                      <div className="flex flex-wrap items-center justify-end gap-1.5 pt-1 border-t border-[#DCE7E2]">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setThirdPersonActivity({ workout: item, justCompleted: false })
+                          }
+                          className="inline-flex items-center gap-1 rounded-md border border-[#064E3B]/30 bg-[#064E3B] hover:bg-[#047857] px-2.5 py-1 text-[11px] font-bold text-white transition-colors"
+                          title="Ver seu personagem em 3ª pessoa na estrada da Terra-Média"
+                        >
+                          <Compass className="h-3 w-3 text-emerald-300" />
+                          Na Estrada
+                        </button>
                         <button
                           type="button"
                           disabled={sharingWorkoutId === item.id}
@@ -1261,6 +1284,17 @@ export function AthleteView({
           targetPaceText={runnerWorkout.id === currentWorkout?.id ? targetPace?.pace : undefined}
           onClose={() => setRunnerWorkout(null)}
           onComplete={handleSaveFeedback}
+        />
+      )}
+
+      {thirdPersonActivity && (
+        <ThirdPersonJourneyModal
+          athlete={athlete}
+          allWorkouts={workouts}
+          activity={thirdPersonActivity.workout}
+          isJustCompleted={thirdPersonActivity.justCompleted}
+          onClose={() => setThirdPersonActivity(null)}
+          onOpenFullMap={() => setActiveBottomTab('journey')}
         />
       )}
     </div>

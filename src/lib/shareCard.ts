@@ -442,3 +442,170 @@ export async function shareActivityCard(
   const text = `Treino concluído no PassoLargo: ${payload.title} — ${payload.distanceKm.toFixed(2)} km em ${payload.durationMinutes} min (pace ${payload.avgPace})! 🏃‍♂️🔥 #PassoLargo`;
   return deliverShareFile(blob, `passolargo-treino-${payload.distanceKm.toFixed(1)}km.png`, payload.title, text);
 }
+
+export interface ThirdPersonSharePayload {
+  sceneImageUrl: string;
+  backAvatarUrl: string;
+  routeName: string;
+  athleteName: string;
+  runTitle: string;
+  runDistanceKm: number;
+  runPace: string;
+  totalJourneyKm: number;
+  routeTotalKm: number;
+  pct: number;
+  currentCheckpointTitle: string;
+  nextCheckpointTitle?: string;
+  remainingToNextKm?: number;
+}
+
+/**
+ * Gera e compartilha um card 1080x1920 em 3ª pessoa (personagem de costas
+ * encarando a estrada 32-bit da Terra-Média) pronto para Stories / X / WhatsApp.
+ */
+export async function shareThirdPersonCard(
+  payload: ThirdPersonSharePayload
+): Promise<'shared' | 'downloaded'> {
+  const W = 1080;
+  const H = 1920;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Canvas indisponível.');
+
+  ctx.fillStyle = '#042F2E';
+  ctx.fillRect(0, 0, W, H);
+
+  // 1. Cenário 32-bit 9:16 em 3ª pessoa (full-bleed)
+  const sceneImg = await loadImageSafe(payload.sceneImageUrl);
+  if (sceneImg) {
+    ctx.drawImage(sceneImg, 0, 0, W, H);
+  }
+
+  // 2. Personagem de costas posicionado na estrada em primeiro plano
+  const backImg = await loadImageSafe(payload.backAvatarUrl);
+  if (backImg) {
+    const charSize = 420;
+    const cx = (W - charSize) / 2;
+    const cy = H - 760;
+    // Sombra realista no chão da estrada
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 12, 10, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(W / 2, cy + charSize - 26, 118, 30, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.drawImage(backImg, cx, cy, charSize, charSize);
+  }
+
+  // 3. Degradê superior sutil + marca d'água PassoLargo
+  const topScrim = ctx.createLinearGradient(0, 0, 0, 290);
+  topScrim.addColorStop(0, 'rgba(2, 24, 18, 0.78)');
+  topScrim.addColorStop(0.65, 'rgba(2, 24, 18, 0.35)');
+  topScrim.addColorStop(1, 'rgba(2, 24, 18, 0)');
+  ctx.fillStyle = topScrim;
+  ctx.fillRect(0, 0, W, 290);
+
+  const elfImg = await loadImageSafe('/icons/elf-192.png');
+  if (elfImg) {
+    ctx.save();
+    drawRoundedRect(ctx, 48, 48, 70, 70, 16);
+    ctx.clip();
+    ctx.drawImage(elfImg, 48, 48, 70, 70);
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+  ctx.shadowBlur = 10;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '900 36px system-ui, -apple-system, sans-serif';
+  ctx.fillText(payload.routeName, 134, 84);
+  ctx.fillStyle = 'rgba(167, 243, 208, 0.92)';
+  ctx.font = '700 24px system-ui, -apple-system, sans-serif';
+  ctx.fillText(`PASSOLARGO  •  ${payload.athleteName}`, 134, 116);
+  ctx.restore();
+
+  // 4. Degradê inferior + HUD translúcido da corrida + progresso
+  const bottomScrim = ctx.createLinearGradient(0, H - 420, 0, H);
+  bottomScrim.addColorStop(0, 'rgba(2, 24, 18, 0)');
+  bottomScrim.addColorStop(0.4, 'rgba(2, 24, 18, 0.62)');
+  bottomScrim.addColorStop(1, 'rgba(2, 24, 18, 0.92)');
+  ctx.fillStyle = bottomScrim;
+  ctx.fillRect(0, H - 420, W, 420);
+
+  const cardY = H - 300;
+  drawRoundedRect(ctx, 48, cardY, W - 96, 214, 28);
+  ctx.fillStyle = 'rgba(4, 47, 46, 0.62)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(167, 243, 208, 0.34)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#6EE7B7';
+  ctx.font = '800 26px system-ui, -apple-system, sans-serif';
+  ctx.fillText(
+    `+${payload.runDistanceKm.toFixed(2)} km nesta atividade  •  ${payload.runPace}`,
+    80,
+    cardY + 52
+  );
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '900 44px system-ui, -apple-system, sans-serif';
+  ctx.fillText(
+    `${payload.totalJourneyKm.toFixed(1)} / ${payload.routeTotalKm.toLocaleString('pt-BR')} km`,
+    80,
+    cardY + 112
+  );
+
+  // Porcentagem
+  ctx.fillStyle = '#10B981';
+  drawRoundedRect(ctx, W - 196, cardY + 72, 116, 48, 14);
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = '900 28px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`${payload.pct}%`, W - 138, cardY + 106);
+  ctx.textAlign = 'left';
+
+  // Barra
+  const barX = 80;
+  const barY = cardY + 138;
+  const barW = W - 160;
+  drawRoundedRect(ctx, barX, barY, barW, 14, 7);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+  ctx.fill();
+  const fillW = Math.max(barW * (payload.pct / 100), payload.totalJourneyKm > 0 ? 24 : 0);
+  if (fillW > 0) {
+    drawRoundedRect(ctx, barX, barY, fillW, 14, 7);
+    ctx.fillStyle = '#34D399';
+    ctx.fill();
+  }
+
+  ctx.fillStyle = 'rgba(236, 253, 245, 0.94)';
+  ctx.font = '700 24px system-ui, -apple-system, sans-serif';
+  const locText =
+    payload.pct >= 100
+      ? `Destino alcançado: ${payload.currentCheckpointTitle}!`
+      : payload.nextCheckpointTitle
+        ? `Rumo a ${payload.nextCheckpointTitle} • Faltam ${payload.remainingToNextKm?.toLocaleString('pt-BR')} km`
+        : `Marco atual: ${payload.currentCheckpointTitle}`;
+  ctx.fillText(locText.slice(0, 62), 80, cardY + 188);
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+  ctx.font = '700 21px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('corredor-three.vercel.app  •  #PassoLargo  #TerraMedia', W / 2, H - 36);
+  ctx.textAlign = 'left';
+
+  const blob = await canvasToPngBlob(canvas);
+  const text = `Mais +${payload.runDistanceKm.toFixed(2)} km pela Terra-Média no PassoLargo! Agora estou em ${payload.totalJourneyKm.toFixed(1)} km na rota "${payload.routeName}"! 🏃‍♂️🗺️ #PassoLargo #TerraMedia`;
+  return deliverShareFile(
+    blob,
+    `passolargo-estrada-${payload.totalJourneyKm.toFixed(1)}km.png`,
+    payload.routeName,
+    text
+  );
+}

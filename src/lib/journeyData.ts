@@ -447,6 +447,7 @@ export interface MiddleEarthAvatarOption {
   gender: 'M' | 'F';
   title: string;
   imageUrl: string;
+  backImageUrl: string;
 }
 
 export const MIDDLE_EARTH_AVATARS: MiddleEarthAvatarOption[] = [
@@ -457,6 +458,7 @@ export const MIDDLE_EARTH_AVATARS: MiddleEarthAvatarOption[] = [
     gender: 'M',
     title: 'Patrulheiro Élfico',
     imageUrl: '/maps/avatars/elf_m.png',
+    backImageUrl: '/maps/avatars-back/elf_m.png',
   },
   {
     id: 'elf_f',
@@ -465,6 +467,7 @@ export const MIDDLE_EARTH_AVATARS: MiddleEarthAvatarOption[] = [
     gender: 'F',
     title: 'Arqueira de Lórien',
     imageUrl: '/maps/avatars/elf_f.png',
+    backImageUrl: '/maps/avatars-back/elf_f.png',
   },
   {
     id: 'dwarf_m',
@@ -473,6 +476,7 @@ export const MIDDLE_EARTH_AVATARS: MiddleEarthAvatarOption[] = [
     gender: 'M',
     title: 'Guerreiro de Erebor',
     imageUrl: '/maps/avatars/dwarf_m.png',
+    backImageUrl: '/maps/avatars-back/dwarf_m.png',
   },
   {
     id: 'dwarf_f',
@@ -481,6 +485,7 @@ export const MIDDLE_EARTH_AVATARS: MiddleEarthAvatarOption[] = [
     gender: 'F',
     title: 'Guardiã das Montanhas',
     imageUrl: '/maps/avatars/dwarf_f.png',
+    backImageUrl: '/maps/avatars-back/dwarf_f.png',
   },
   {
     id: 'human_m',
@@ -489,6 +494,7 @@ export const MIDDLE_EARTH_AVATARS: MiddleEarthAvatarOption[] = [
     gender: 'M',
     title: 'Guardião Dúnedain',
     imageUrl: '/maps/avatars/human_m.png',
+    backImageUrl: '/maps/avatars-back/human_m.png',
   },
   {
     id: 'human_f',
@@ -497,6 +503,7 @@ export const MIDDLE_EARTH_AVATARS: MiddleEarthAvatarOption[] = [
     gender: 'F',
     title: 'Escudeira de Rohan',
     imageUrl: '/maps/avatars/human_f.png',
+    backImageUrl: '/maps/avatars-back/human_f.png',
   },
   {
     id: 'hobbit_m',
@@ -505,6 +512,7 @@ export const MIDDLE_EARTH_AVATARS: MiddleEarthAvatarOption[] = [
     gender: 'M',
     title: 'Aventureiro do Condado',
     imageUrl: '/maps/avatars/hobbit_m.png',
+    backImageUrl: '/maps/avatars-back/hobbit_m.png',
   },
   {
     id: 'hobbit_f',
@@ -513,6 +521,7 @@ export const MIDDLE_EARTH_AVATARS: MiddleEarthAvatarOption[] = [
     gender: 'F',
     title: 'Viajante de Bolsão',
     imageUrl: '/maps/avatars/hobbit_f.png',
+    backImageUrl: '/maps/avatars-back/hobbit_f.png',
   },
   {
     id: 'wizard_m',
@@ -521,6 +530,7 @@ export const MIDDLE_EARTH_AVATARS: MiddleEarthAvatarOption[] = [
     gender: 'M',
     title: 'Mago Cinzento',
     imageUrl: '/maps/avatars/wizard_m.png',
+    backImageUrl: '/maps/avatars-back/wizard_m.png',
   },
   {
     id: 'wizard_f',
@@ -529,8 +539,63 @@ export const MIDDLE_EARTH_AVATARS: MiddleEarthAvatarOption[] = [
     gender: 'F',
     title: 'Feiticeira Esmeralda',
     imageUrl: '/maps/avatars/wizard_f.png',
+    backImageUrl: '/maps/avatars-back/wizard_f.png',
   },
 ];
+
+export interface ThirdPersonSceneInfo {
+  imageUrl: string;
+  regionLabel: string;
+  atmosphereText: string;
+}
+
+/**
+ * Escolhe o cenário 32-bit em 3ª pessoa (estrada à frente) mais fiel
+ * ao ponto exato onde o corredor se encontra na rota atual.
+ */
+export function getThirdPersonSceneForLandmark(
+  landmark: TolkienLandmarkId
+): ThirdPersonSceneInfo {
+  switch (landmark) {
+    case 'hobbit_door':
+    case 'bree_inn':
+    case 'weathertop':
+      return {
+        imageUrl: '/maps/scenes/shire-road.jpg',
+        regionLabel: 'Estradas de Eriador & Condado',
+        atmosphereText: 'Colinas verdes, cercas de madeira e a Grande Estrada do Leste à sua frente.',
+      };
+    case 'three_trolls':
+    case 'rivendell':
+    case 'lothlorien':
+    case 'fangorn':
+      return {
+        imageUrl: '/maps/scenes/forest-road.jpg',
+        regionLabel: 'Vales Élficos & Florestas Antigas',
+        atmosphereText: 'Árvores douradas, cachoeiras distantes e ar puro sob a copa élfica.',
+      };
+    case 'moria_gates':
+      return {
+        imageUrl: '/maps/scenes/moria-road.jpg',
+        regionLabel: 'Montanhas Sombrias • Portas de Durin',
+        atmosphereText: 'Trilha de pedra subindo rumo às muralhas de Khazad-dûm.',
+      };
+    case 'helms_deep':
+    case 'minas_tirith':
+    case 'osgiliath':
+      return {
+        imageUrl: '/maps/scenes/gondor-road.jpg',
+        regionLabel: 'Planícies de Rohan & Gondor',
+        atmosphereText: 'A Grande Estrada do Oeste rumo às muralhas brancas no horizonte.',
+      };
+    default:
+      return {
+        imageUrl: '/maps/scenes/mordor-road.jpg',
+        regionLabel: 'Terras Sombrias de Mordor',
+        atmosphereText: 'Estrada vulcânica sob o céu rubro em direção à Montanha da Perdição.',
+      };
+  }
+}
 
 export function getMiddleEarthAvatarById(avatarId?: string): MiddleEarthAvatarOption | undefined {
   if (!avatarId) return undefined;
