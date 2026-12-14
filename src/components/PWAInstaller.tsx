@@ -56,7 +56,7 @@ export function PWAInstaller() {
             <Smartphone className="h-5 w-5" />
           </div>
           <div>
-            <h4 className="text-sm font-bold text-[#142620]">Instalar PaceRun App</h4>
+            <h4 className="text-sm font-bold text-[#142620]">Instalar PassoLargo App</h4>
             <p className="text-xs text-[#556B63]">Acesse seus treinos direto da tela de início</p>
           </div>
         </div>

@@ -14,13 +14,13 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PaceRun - Assessoria de Corrida",
+  title: "PassoLargo - Assessoria de Corrida",
   description: "Plataforma e PWA para prescrição de planilhas e acompanhamento de corrida",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "PaceRun",
+    title: "PassoLargo",
     startupImage: "/splash/pacerun-splash-9x16.png",
   },
   icons: {

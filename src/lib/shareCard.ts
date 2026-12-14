@@ -203,7 +203,7 @@ export async function shareJourneyCard(
 
   ctx.fillStyle = 'rgba(167, 243, 208, 0.9)';
   ctx.font = '700 24px system-ui, -apple-system, sans-serif';
-  ctx.fillText(`PACERUN  •  ${payload.athleteName}`, 134, 114);
+  ctx.fillText(`PASSOLARGO  •  ${payload.athleteName}`, 134, 114);
   ctx.restore();
 
   // Degradê translúcido sutil na base (marca d'água do progresso)
@@ -277,12 +277,12 @@ export async function shareJourneyCard(
   ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
   ctx.font = '700 21px system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('corredor-three.vercel.app  •  #PaceRun  #TerraMedia', W / 2, H - 36);
+  ctx.fillText('corredor-three.vercel.app  •  #PassoLargo  #TerraMedia', W / 2, H - 36);
   ctx.textAlign = 'left';
 
   const blob = await canvasToPngBlob(canvas);
-  const text = `Estou na jornada "${payload.routeName}" no PaceRun! Já percorri ${payload.completedKm.toFixed(1)} km de ${payload.totalKm.toLocaleString('pt-BR')} km (${payload.pct}%) na Terra-Média! 🏃‍♂️🗺️ #PaceRun #TerraMedia`;
-  return deliverShareFile(blob, `pacerun-terra-media-${payload.pct}pct.png`, payload.routeName, text);
+  const text = `Estou na jornada "${payload.routeName}" no PassoLargo! Já percorri ${payload.completedKm.toFixed(1)} km de ${payload.totalKm.toLocaleString('pt-BR')} km (${payload.pct}%) na Terra-Média! 🏃‍♂️🗺️ #PassoLargo #TerraMedia`;
+  return deliverShareFile(blob, `passolargo-terra-media-${payload.pct}pct.png`, payload.routeName, text);
 }
 
 /**
@@ -335,7 +335,7 @@ export async function shareActivityCard(
 
   ctx.fillStyle = '#FFFFFF';
   ctx.font = '900 50px system-ui, -apple-system, sans-serif';
-  ctx.fillText('PACERUN', 228, 162);
+  ctx.fillText('PASSOLARGO', 228, 162);
 
   ctx.fillStyle = '#6EE7B7';
   ctx.font = '700 26px system-ui, -apple-system, sans-serif';
@@ -435,10 +435,10 @@ export async function shareActivityCard(
   ctx.fillStyle = 'rgba(167, 243, 208, 0.78)';
   ctx.font = '700 26px system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('corredor-three.vercel.app  •  #PaceRun  #Corrida', W / 2, 1816);
+  ctx.fillText('corredor-three.vercel.app  •  #PassoLargo  #Corrida', W / 2, 1816);
   ctx.textAlign = 'left';
 
   const blob = await canvasToPngBlob(canvas);
-  const text = `Treino concluído no PaceRun: ${payload.title} — ${payload.distanceKm.toFixed(2)} km em ${payload.durationMinutes} min (pace ${payload.avgPace})! 🏃‍♂️🔥 #PaceRun`;
-  return deliverShareFile(blob, `pacerun-treino-${payload.distanceKm.toFixed(1)}km.png`, payload.title, text);
+  const text = `Treino concluído no PassoLargo: ${payload.title} — ${payload.distanceKm.toFixed(2)} km em ${payload.durationMinutes} min (pace ${payload.avgPace})! 🏃‍♂️🔥 #PassoLargo`;
+  return deliverShareFile(blob, `passolargo-treino-${payload.distanceKm.toFixed(1)}km.png`, payload.title, text);
 }

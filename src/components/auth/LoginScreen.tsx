@@ -110,12 +110,12 @@ export function LoginScreen() {
         <div className="flex flex-col items-center text-center space-y-2">
           <img
             src="/icons/elf-192.png"
-            alt="PaceRun"
+            alt="PassoLargo"
             className="h-14 w-14 rounded-2xl object-cover shadow-md border border-[#DCE7E2]"
           />
           <div>
             <h1 className="text-2xl font-black tracking-tight text-[#142620]">
-              PACE<span className="text-[#059669]">RUN</span>
+              PASSO<span className="text-[#059669]">LARGO</span>
             </h1>
             <p className="text-xs text-[#556B63] font-medium">
               Acesso Privado • Treinamento &amp; Garmin Sync
@@ -160,7 +160,7 @@ export function LoginScreen() {
 
           <div className="space-y-1">
             <h2 className="text-base font-extrabold text-[#142620]">
-              {mode === 'login' ? 'Entrar na sua conta' : 'Crie seu acesso no PaceRun'}
+              {mode === 'login' ? 'Entrar na sua conta' : 'Crie seu acesso no PassoLargo'}
             </h2>
             <p className="text-xs text-[#556B63]">
               {mode === 'login'
@@ -283,7 +283,7 @@ export function LoginScreen() {
                   {mode === 'login' ? 'Entrando...' : 'Criando conta...'}
                 </>
               ) : mode === 'login' ? (
-                'Entrar no PaceRun'
+                'Entrar no PassoLargo'
               ) : (
                 'Criar minha conta'
               )}

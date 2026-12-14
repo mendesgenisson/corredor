@@ -459,7 +459,7 @@ export function JourneyMapView({
         ? window.location.origin
         : 'https://corredor-three.vercel.app';
     const inviteUrl = `${origin}/?grupo=${encodeURIComponent(code)}&nome=${encodeURIComponent(name)}`;
-    const inviteText = `Bora correr comigo na Terra-Média no PaceRun! 🏃‍♂️🗺️\nEntre no meu grupo "${name}" pelo link:\n${inviteUrl}\nOu use o código: ${code}`;
+    const inviteText = `Bora correr comigo na Terra-Média no PassoLargo! 🏃‍♂️🗺️\nEntre no meu grupo "${name}" pelo link:\n${inviteUrl}\nOu use o código: ${code}`;
     return { inviteUrl, inviteText };
   };
 
@@ -471,7 +471,7 @@ export function JourneyMapView({
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
         await navigator.share({
-          title: `Convite PaceRun • ${gName}`,
+          title: `Convite PassoLargo • ${gName}`,
           text: inviteText,
           url: inviteUrl,
         });

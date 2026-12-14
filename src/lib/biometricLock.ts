@@ -87,13 +87,13 @@ export async function registerBiometricLock(userEmail?: string | null): Promise<
       publicKey: {
         challenge: randomChallenge(),
         rp: {
-          name: 'PaceRun',
+          name: 'PassoLargo',
           id: window.location.hostname,
         },
         user: {
           id: new Uint8Array(userIdBuffer),
           name: label,
-          displayName: 'PaceRun • Acesso Biométrico',
+          displayName: 'PassoLargo • Acesso Biométrico',
         },
         pubKeyCredParams: [
           { type: 'public-key', alg: -7 },

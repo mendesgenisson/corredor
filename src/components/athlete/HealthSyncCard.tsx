@@ -285,7 +285,7 @@ export function HealthSyncCard({ athlete, onSyncActivities }: HealthSyncCardProp
                 Conecte o <strong>Garmin Connect</strong> (direto em <em>intervals.icu → Settings → Connections</em>) ou o <strong>Health Connect</strong> (via app <em>Health Sync</em>) à sua conta gratuita no <strong>Intervals.icu</strong>.
               </li>
               <li>
-                Toque em <strong>Sincronizar</strong> acima: o PaceRun importa automaticamente corridas e métricas de recuperação.
+                Toque em <strong>Sincronizar</strong> acima: o PassoLargo importa automaticamente corridas e métricas de recuperação.
               </li>
             </ol>
           ) : (
@@ -297,7 +297,7 @@ export function HealthSyncCard({ athlete, onSyncActivities }: HealthSyncCardProp
                 Garanta que seu <strong>Athlete ID</strong> e <strong>API Key</strong> do Intervals.icu estejam salvos em <em>Painel Treinador → Cadastro do Atleta</em>.
               </li>
               <li>
-                Toque em <strong>Sincronizar</strong> acima para atualizar seus dados no PaceRun.
+                Toque em <strong>Sincronizar</strong> acima para atualizar seus dados no PassoLargo.
               </li>
             </ol>
           )}

@@ -303,7 +303,7 @@ export function AthleteView({
       id: `wk-free-${Date.now()}`,
       athleteId: athlete.id,
       scheduledDate: runDate,
-      title: 'Corrida Livre (PaceRun GPS)',
+      title: 'Corrida Livre (PassoLargo GPS)',
       type: 'rodagem',
       estimatedDistanceKm: 0,
       blocks: {
@@ -346,7 +346,7 @@ export function AthleteView({
       return { label: 'Garmin', cls: 'bg-sky-50 text-sky-700 border-sky-200' };
     }
     if (w.id.startsWith('wk-free-') || w.log?.id.startsWith('log-app-')) {
-      return { label: 'PaceRun GPS', cls: 'bg-[#ECFDF5] text-[#059669] border-[#059669]/30' };
+      return { label: 'PassoLargo GPS', cls: 'bg-[#ECFDF5] text-[#059669] border-[#059669]/30' };
     }
     return { label: 'Planilha', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
   };
@@ -428,7 +428,7 @@ export function AthleteView({
           />
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[11px] font-bold text-[#059669] uppercase tracking-wider">Atleta PaceRun</span>
+              <span className="text-[11px] font-bold text-[#059669] uppercase tracking-wider">Atleta PassoLargo</span>
               {athlete.initialWeightKg !== undefined && (
                 <span className="text-[11px] font-semibold text-[#556B63] bg-[#F6FAF8] border border-[#DCE7E2] px-2 py-0.5 rounded-full">
                   {athlete.initialWeightKg} kg
@@ -614,7 +614,7 @@ export function AthleteView({
                 const isOwnActivity = item.athleteId === athlete.id;
                 const author = feedAthletesById.get(item.athleteId) || {
                   id: item.athleteId,
-                  name: 'Atleta PaceRun',
+                  name: 'Atleta PassoLargo',
                   avatarUrl: athlete.avatarUrl,
                 };
 

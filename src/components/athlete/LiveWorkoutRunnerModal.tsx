@@ -311,18 +311,18 @@ export function LiveWorkoutRunnerModal({
           setGpsPrompt({
             title: 'Permissão de localização bloqueada no Android',
             message:
-              'Por segurança, o Android exige que você libere o GPS manualmente. Assim que voltar para o PaceRun, o app detecta sozinho:',
+              'Por segurança, o Android exige que você libere o GPS manualmente. Assim que voltar para o PassoLargo, o app detecta sozinho:',
             steps: [
               'Arraste o topo da tela do Samsung e ligue o ícone "Local" (GPS).',
-              'Atalho rápido: segure o ícone do PaceRun na tela inicial → ⓘ (Info) → Permissões → Local → Permitir durante o uso.',
-              'Volte para o PaceRun — o GPS será detectado automaticamente!',
+              'Atalho rápido: segure o ícone do PassoLargo na tela inicial → ⓘ (Info) → Permissões → Local → Permitir durante o uso.',
+              'Volte para o PassoLargo — o GPS será detectado automaticamente!',
             ],
           });
         } else {
           setGpsPrompt({
             title: 'GPS do celular desligado ou sem sinal',
             message:
-              'Ligue o Local no celular e volte para esta tela — o PaceRun detecta automaticamente:',
+              'Ligue o Local no celular e volte para esta tela — o PassoLargo detecta automaticamente:',
             steps: [
               'Arraste o topo da tela do Samsung para baixo e ative o botão "Local" (GPS).',
               'Se estiver em ambiente fechado, aproxime-se de uma janela ou área aberta.',
@@ -462,7 +462,7 @@ export function LiveWorkoutRunnerModal({
       painLocation: painLevel !== 'none' ? painLocation.trim() : undefined,
       athleteFeedback:
         feedback.trim() ||
-        `Treino executado ao vivo no PaceRun (${formatClock(Math.round(finalSeconds))}).`,
+        `Treino executado ao vivo no PassoLargo (${formatClock(Math.round(finalSeconds))}).`,
     };
 
     if (historyPushedRef.current && typeof window !== 'undefined') {
@@ -487,7 +487,7 @@ export function LiveWorkoutRunnerModal({
       <div className="flex items-center justify-between px-4 py-3 border-b border-white/15 bg-[#022C22]/80 sticky top-0 z-10">
         <div className="min-w-0">
           <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300 block">
-            Modo Corrida • PaceRun GPS
+            Modo Corrida • PassoLargo GPS
           </span>
           <h2 className="text-sm font-extrabold truncate">{workout.title}</h2>
         </div>
@@ -743,7 +743,7 @@ export function LiveWorkoutRunnerModal({
           </div>
         </div>
       ) : (
-        /* Tela de Revisão e Salvamento no PaceRun */
+        /* Tela de Revisão e Salvamento no PassoLargo */
         <form
           onSubmit={handleConfirmSave}
           className="flex-1 mx-auto w-full max-w-md px-4 py-6"
@@ -887,7 +887,7 @@ export function LiveWorkoutRunnerModal({
                 className="flex-[2] flex items-center justify-center gap-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] py-2.5 text-xs font-extrabold text-white shadow-sm"
               >
                 <CheckCircle2 className="h-4 w-4" />
-                Salvar no PaceRun
+                Salvar no PassoLargo
               </button>
             </div>
           </div>

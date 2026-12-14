@@ -1010,12 +1010,12 @@ export default function Home() {
       <div className="relative min-h-[100dvh] w-full overflow-hidden bg-[#064E3B] flex flex-col items-center justify-end pb-12">
         <img
           src="/splash/pacerun-splash-9x16.png"
-          alt="PaceRun"
+          alt="PassoLargo"
           className="absolute inset-0 h-full w-full object-cover"
         />
         <div className="relative z-10 flex items-center gap-2 rounded-full bg-black/25 backdrop-blur-xs border border-emerald-300/25 px-4 py-2 text-emerald-100">
           <Loader2 className="h-4 w-4 animate-spin text-emerald-300" />
-          <span className="text-xs font-bold tracking-wide">Abrindo PaceRun...</span>
+          <span className="text-xs font-bold tracking-wide">Abrindo PassoLargo...</span>
         </div>
       </div>
     );
@@ -1055,12 +1055,12 @@ export default function Home() {
           >
             <img
               src="/icons/elf-192.png"
-              alt="PaceRun"
+              alt="PassoLargo"
               className="h-8 w-8 rounded-lg object-cover shadow-sm shrink-0"
             />
             <div className="flex items-center gap-2">
               <span className="text-lg font-black tracking-tight text-[#142620]">
-                PACE<span className="text-[#059669]">RUN</span>
+                PASSO<span className="text-[#059669]">LARGO</span>
               </span>
               {role === 'coach' ? (
                 <span className="rounded-full bg-[#ECFDF5] border border-[#059669]/30 px-2 py-0.5 text-[10px] font-bold text-[#059669]">
@@ -1355,7 +1355,7 @@ export default function Home() {
         }`}
       >
         <div className="mx-auto flex max-w-5xl flex-col sm:flex-row items-center justify-between gap-2">
-          <span>PaceRun © 2026 • Assessoria de Corrida &amp; PWA</span>
+          <span>PassoLargo © 2026 • Assessoria de Corrida &amp; PWA</span>
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE7E2] bg-[#F6FAF8] px-2.5 py-1 text-[11px] font-semibold">
               <span
