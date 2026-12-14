@@ -1007,7 +1007,7 @@ export default function Home() {
 
   if (authState === 'checking') {
     return (
-      <div className="relative min-h-[100dvh] w-full overflow-hidden bg-[#065B42] flex flex-col items-center justify-end pb-12">
+      <div className="relative min-h-[100dvh] w-full overflow-hidden bg-[#064E3B] flex flex-col items-center justify-end pb-12">
         <img
           src="/splash/pacerun-splash-9x16.png"
           alt="PaceRun"
