@@ -542,11 +542,13 @@ export interface JourneyAchievement {
   km: number;
   title: string;
   subtitle: string;
-  /** 'distance' = conquista global por km; 'midpoint' = local secreto entre marcos da rota */
-  category: 'distance' | 'midpoint';
+  /** 'distance' = conquista global por km; 'midpoint' = local entre marcos; 'checkpoint' = marco principal da rota */
+  category: 'distance' | 'midpoint' | 'checkpoint';
   routeId?: string;
   betweenLabel?: string;
   badgeEmoji: string;
+  /** Imagem 32-bit do marco (usada nas conquistas de Marcos Principais) */
+  imageUrl?: string;
   tier: 'bronze' | 'silver' | 'gold' | 'legendary';
 }
 
@@ -870,6 +872,33 @@ export function getMidpointAchievementsForRoute(routeId: string): JourneyAchieve
   return ROUTE_MIDPOINT_ACHIEVEMENTS.filter((a) => a.routeId === routeId).sort(
     (a, b) => a.km - b.km
   );
+}
+
+/**
+ * Retorna TODAS as conquistas da rota em ordem de km:
+ * Marcos Principais (km > 0, com arte 32-bit) + Locais Entre Marcos.
+ */
+export function getRouteAllAchievements(route: JourneyRoute): JourneyAchievement[] {
+  const checkpointAchievements: JourneyAchievement[] = route.checkpoints
+    .filter((cp) => cp.km > 0)
+    .map((cp) => {
+      const isFinish = cp.km === route.totalKm;
+      return {
+        id: `cp-ach-${route.id}-${cp.km}`,
+        routeId: route.id,
+        km: cp.km,
+        title: cp.title,
+        subtitle: cp.subtitle,
+        category: 'checkpoint',
+        betweenLabel: isFinish ? `Marco Final • ${route.medalTitle}` : 'Marco Principal',
+        badgeEmoji: isFinish ? '🏆' : '📍',
+        imageUrl: `/maps/landmarks/${cp.landmark}.png`,
+        tier: isFinish ? 'legendary' : 'gold',
+      };
+    });
+
+  const midpoints = getMidpointAchievementsForRoute(route.id);
+  return [...checkpointAchievements, ...midpoints].sort((a, b) => a.km - b.km);
 }
 
 export const DEFAULT_JOURNEY_ROUTE_ID = 'condado_valfenda';

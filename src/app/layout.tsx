@@ -19,8 +19,9 @@ export const metadata: Metadata = {
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "default",
+    statusBarStyle: "black-translucent",
     title: "PaceRun",
+    startupImage: "/splash/pacerun-splash-9x16.png",
   },
   icons: {
     icon: "/icons/elf-192.png",
@@ -29,7 +30,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#064E3B",
+  themeColor: "#065B42",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,

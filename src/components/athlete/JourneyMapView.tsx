@@ -10,6 +10,7 @@ import {
   getJourneyRouteById,
   getMiddleEarthAvatarById,
   getMidpointAchievementsForRoute,
+  getRouteAllAchievements,
   getRoutePolyline,
   JOURNEY_ROUTES,
   JourneyAchievement,
@@ -348,12 +349,16 @@ export function JourneyMapView({
     () => getMidpointAchievementsForRoute(route.id),
     [route.id]
   );
+  const routeAllAchievements = useMemo(
+    () => getRouteAllAchievements(route),
+    [route]
+  );
   const myTotalKm = myStanding?.totalKm ?? 0;
-  const unlockedMidpointsCount = routeMidpointAchievements.filter((a) => myTotalKm >= a.km).length;
+  const unlockedRouteAchCount = routeAllAchievements.filter((a) => myTotalKm >= a.km).length;
   const unlockedDistanceCount = DISTANCE_ACHIEVEMENTS.filter((a) => myTotalKm >= a.km).length;
   const totalAchievementsCount =
-    routeMidpointAchievements.length + DISTANCE_ACHIEVEMENTS.length;
-  const totalUnlockedAchievements = unlockedMidpointsCount + unlockedDistanceCount;
+    routeAllAchievements.length + DISTANCE_ACHIEVEMENTS.length;
+  const totalUnlockedAchievements = unlockedRouteAchCount + unlockedDistanceCount;
 
   const persistJourneyPatch = (patch: Partial<AthleteJourneyConfig>) => {
     if (!onUpdateJourney) return;
@@ -1230,7 +1235,7 @@ export function JourneyMapView({
                   : 'text-[#556B63] hover:text-[#142620]'
               }`}
             >
-              Entre Marcos ({unlockedMidpointsCount}/{routeMidpointAchievements.length})
+              Desta Rota ({unlockedRouteAchCount}/{routeAllAchievements.length})
             </button>
             <button
               type="button"
@@ -1247,7 +1252,7 @@ export function JourneyMapView({
 
           <div className="space-y-1.5">
             {(achievementTab === 'midpoint'
-              ? routeMidpointAchievements
+              ? routeAllAchievements
               : DISTANCE_ACHIEVEMENTS
             ).map((ach) => {
               const unlocked = myTotalKm >= ach.km;
@@ -1287,13 +1292,21 @@ export function JourneyMapView({
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
                       <span
-                        className={`flex h-8 w-8 items-center justify-center rounded-lg text-base shrink-0 border ${
+                        className={`flex h-9 w-9 items-center justify-center rounded-lg text-base shrink-0 border overflow-hidden p-0.5 ${
                           unlocked
                             ? 'bg-amber-100 border-amber-300 shadow-xs'
                             : 'bg-slate-100 border-slate-200 grayscale opacity-70'
                         }`}
                       >
-                        {ach.badgeEmoji}
+                        {ach.imageUrl ? (
+                          <img
+                            src={ach.imageUrl}
+                            alt={ach.title}
+                            className="h-8 w-8 object-contain"
+                          />
+                        ) : (
+                          ach.badgeEmoji
+                        )}
                       </span>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
@@ -1519,9 +1532,11 @@ export function JourneyMapView({
               <div className="flex items-center gap-1.5 min-w-0">
                 <Trophy className="h-4 w-4 text-amber-300 shrink-0" />
                 <span className="text-xs font-extrabold truncate">
-                  {selectedAchievement.category === 'midpoint'
-                    ? 'Conquista no Caminho'
-                    : 'Conquista de Distância'}
+                  {selectedAchievement.category === 'checkpoint'
+                    ? 'Conquista de Marco Principal'
+                    : selectedAchievement.category === 'midpoint'
+                      ? 'Conquista no Caminho'
+                      : 'Conquista de Distância'}
                 </span>
               </div>
               <button
@@ -1536,13 +1551,21 @@ export function JourneyMapView({
 
             <div className="flex flex-col items-center px-5 pt-5 pb-4 text-center space-y-3">
               <div
-                className={`flex h-20 w-20 items-center justify-center rounded-2xl border-2 text-4xl shadow-inner ${
+                className={`flex h-24 w-24 items-center justify-center rounded-2xl border-2 text-4xl shadow-inner p-1.5 ${
                   myTotalKm >= selectedAchievement.km
                     ? 'border-amber-400 bg-gradient-to-b from-amber-50 to-amber-100'
                     : 'border-[#DCE7E2] bg-slate-100 grayscale opacity-75'
                 }`}
               >
-                {selectedAchievement.badgeEmoji}
+                {selectedAchievement.imageUrl ? (
+                  <img
+                    src={selectedAchievement.imageUrl}
+                    alt={selectedAchievement.title}
+                    className="h-20 w-20 object-contain"
+                  />
+                ) : (
+                  selectedAchievement.badgeEmoji
+                )}
               </div>
 
               <div className="space-y-1.5">

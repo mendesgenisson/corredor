@@ -1007,9 +1007,16 @@ export default function Home() {
 
   if (authState === 'checking') {
     return (
-      <div className="min-h-screen bg-[#F6FAF8] flex flex-col items-center justify-center gap-3 text-[#556B63]">
-        <Loader2 className="h-7 w-7 animate-spin text-[#059669]" />
-        <span className="text-xs font-semibold">Verificando sessão...</span>
+      <div className="relative min-h-[100dvh] w-full overflow-hidden bg-[#065B42] flex flex-col items-center justify-end pb-12">
+        <img
+          src="/splash/pacerun-splash-9x16.png"
+          alt="PaceRun"
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        <div className="relative z-10 flex items-center gap-2 rounded-full bg-black/25 backdrop-blur-xs border border-emerald-300/25 px-4 py-2 text-emerald-100">
+          <Loader2 className="h-4 w-4 animate-spin text-emerald-300" />
+          <span className="text-xs font-bold tracking-wide">Abrindo PaceRun...</span>
+        </div>
       </div>
     );
   }
