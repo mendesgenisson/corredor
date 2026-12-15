@@ -32,6 +32,7 @@ import { WorkoutFeedbackModal } from './WorkoutFeedbackModal';
 import { LiveWorkoutRunnerModal } from './LiveWorkoutRunnerModal';
 import { JourneyMapView } from './JourneyMapView';
 import { ThirdPersonJourneyModal } from './ThirdPersonJourneyModal';
+import { ProfileProgressView } from './ProfileProgressView';
 import {
   buildWeekDaysFromMonday,
   formatIsoDateLocal,
@@ -71,7 +72,7 @@ export function AthleteView({
   onGenerateNextWeek,
   onUpdateJourney,
 }: AthleteViewProps) {
-  const [activeBottomTab, setActiveBottomTab] = useState<'feed' | 'journey' | 'plan'>('feed');
+  const [activeBottomTab, setActiveBottomTab] = useState<'feed' | 'journey' | 'plan' | 'profile'>('feed');
   const [weekOffset, setWeekOffset] = useState<number>(0);
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [editingWorkout, setEditingWorkout] = useState<Workout | null>(null);
@@ -120,7 +121,7 @@ export function AthleteView({
         return;
       }
       if (
-        (activeBottomTab === 'plan' || activeBottomTab === 'journey') &&
+        (activeBottomTab === 'plan' || activeBottomTab === 'journey' || activeBottomTab === 'profile') &&
         !runnerWorkout &&
         !editingWorkout &&
         !thirdPersonActivity
@@ -430,7 +431,8 @@ export function AthleteView({
 
   return (
     <div className="mx-auto w-full max-w-md pb-24 px-4 pt-4 space-y-4">
-      {/* Card de Perfil do Atleta - Estilo Strava */}
+      {/* Card de Perfil do Atleta - oculto na aba "Você" pois ela já exibe o cabeçalho completo */}
+      {activeBottomTab !== 'profile' && (
       <div className="rounded-xl border border-[#DCE7E2] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
         <div className="flex items-center gap-3.5">
           <img
@@ -513,6 +515,7 @@ export function AthleteView({
           </div>
         )}
       </div>
+      )}
 
       {/* Aviso Inteligente de Domingo: gerar planilha da próxima semana com base na semana anterior */}
       {showSundayNextWeekPrompt && (
@@ -559,7 +562,17 @@ export function AthleteView({
         </div>
       )}
 
-      {activeBottomTab === 'journey' ? (
+      {activeBottomTab === 'profile' ? (
+        /* ABA VOCÊ: PERFIL, GRÁFICO 12 SEMANAS E SEQUÊNCIA ESTILO STRAVA */
+        <ProfileProgressView
+          athlete={athlete}
+          workouts={workouts}
+          onUpdateJourney={onUpdateJourney}
+          onOpenThirdPerson={(wk) =>
+            setThirdPersonActivity({ workout: wk, justCompleted: false })
+          }
+        />
+      ) : activeBottomTab === 'journey' ? (
         /* ABA JORNADA: MAPA ILUSTRADO ESTILO THE CONQUEROR */
         <JourneyMapView
           athlete={athlete}
@@ -1195,12 +1208,12 @@ export function AthleteView({
         </>
       )}
 
-      {/* Barra Fixa de Rodapé (Início • Correr • Planilha • Terra-Média) */}
+      {/* Barra Fixa de Rodapé (Início • Planilha • Correr • Terra-Média • Você) */}
       <nav
         aria-label="Navegação principal"
         className="fixed bottom-0 inset-x-0 z-30 border-t border-[#DCE7E2] bg-white/95 backdrop-blur-md shadow-[0_-2px_10px_rgba(0,0,0,0.05)]"
       >
-        <div className="mx-auto max-w-md grid grid-cols-4 items-end px-2 pt-1.5 pb-2">
+        <div className="mx-auto max-w-md grid grid-cols-5 items-end px-1.5 pt-1.5 pb-2">
           <button
             type="button"
             onClick={() => {
@@ -1217,18 +1230,6 @@ export function AthleteView({
           >
             <Home className="h-5 w-5" />
             <span className="text-[10px] font-bold whitespace-nowrap">Início</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleStartFreeRun(true)}
-            className="flex flex-col items-center justify-center -mt-5 group"
-            title="Iniciar Corrida Livre no App (GPS)"
-          >
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#059669] group-hover:bg-[#047857] text-white shadow-lg ring-4 ring-white transition-transform active:scale-95">
-              <Play className="h-5 w-5 fill-white ml-0.5" />
-            </span>
-            <span className="mt-1 text-[10px] font-extrabold text-[#059669] whitespace-nowrap">Correr</span>
           </button>
 
           <button
@@ -1251,6 +1252,18 @@ export function AthleteView({
 
           <button
             type="button"
+            onClick={() => handleStartFreeRun(true)}
+            className="flex flex-col items-center justify-center -mt-5 group"
+            title="Iniciar Corrida Livre no App (GPS)"
+          >
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#059669] group-hover:bg-[#047857] text-white shadow-lg ring-4 ring-white transition-transform active:scale-95">
+              <Play className="h-5 w-5 fill-white ml-0.5" />
+            </span>
+            <span className="mt-1 text-[10px] font-extrabold text-[#059669] whitespace-nowrap">Correr</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => {
               setActiveBottomTab('journey');
               if (typeof window !== 'undefined') {
@@ -1265,6 +1278,32 @@ export function AthleteView({
           >
             <Compass className="h-5 w-5" />
             <span className="text-[10px] font-bold whitespace-nowrap">Terra-Média</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveBottomTab('profile');
+              if (typeof window !== 'undefined') {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }}
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 transition-colors ${
+              activeBottomTab === 'profile'
+                ? 'text-[#059669]'
+                : 'text-[#556B63] hover:text-[#142620]'
+            }`}
+          >
+            <img
+              src={athlete.avatarUrl}
+              alt="Você"
+              className={`h-5 w-5 rounded-full object-cover ${
+                activeBottomTab === 'profile'
+                  ? 'ring-2 ring-[#059669]'
+                  : 'ring-1 ring-[#DCE7E2]'
+              }`}
+            />
+            <span className="text-[10px] font-bold whitespace-nowrap">Você</span>
           </button>
         </div>
       </nav>

@@ -35,6 +35,7 @@ export interface AthleteJourneyConfig {
   avatarName?: string; // Nome opcional do personagem na Terra-Média
   groupCode?: string; // Código de convite do grupo (ex: 'ANEL-4K8P')
   groupName?: string; // Nome do grupo (ex: 'Sociedade do Anel')
+  bio?: string; // Frase / bio exibida no perfil ("Você")
 }
 
 export interface PaceZones {
