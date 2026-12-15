@@ -119,6 +119,8 @@ export interface WorkoutLog {
   painLevel: 'none' | 'mild' | 'moderate' | 'severe';
   painLocation?: string;
   athleteFeedback?: string;
+  /** Fotos/mídias anexadas à atividade (Data URLs comprimidas em JPEG) */
+  mediaUrls?: string[];
 }
 
 export interface Workout {

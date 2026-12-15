@@ -33,6 +33,7 @@ import { LiveWorkoutRunnerModal } from './LiveWorkoutRunnerModal';
 import { JourneyMapView } from './JourneyMapView';
 import { ThirdPersonJourneyModal } from './ThirdPersonJourneyModal';
 import { ProfileProgressView } from './ProfileProgressView';
+import { ActivityDetailModal } from './ActivityDetailModal';
 import {
   buildWeekDaysFromMonday,
   formatIsoDateLocal,
@@ -83,6 +84,7 @@ export function AthleteView({
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [editingWorkout, setEditingWorkout] = useState<Workout | null>(null);
   const [runnerWorkout, setRunnerWorkout] = useState<Workout | null>(null);
+  const [viewingActivityId, setViewingActivityId] = useState<string | null>(null);
   const [thirdPersonActivity, setThirdPersonActivity] = useState<{
     workout: Workout;
     justCompleted: boolean;
@@ -130,7 +132,8 @@ export function AthleteView({
         (activeBottomTab === 'plan' || activeBottomTab === 'journey' || activeBottomTab === 'profile') &&
         !runnerWorkout &&
         !editingWorkout &&
-        !thirdPersonActivity
+        !thirdPersonActivity &&
+        !viewingActivityId
       ) {
         planHistoryPushedRef.current = false;
         setActiveBottomTab('feed');
@@ -141,7 +144,7 @@ export function AthleteView({
     return () => {
       window.removeEventListener('popstate', handlePopState);
     };
-  }, [activeBottomTab, runnerWorkout, editingWorkout, thirdPersonActivity]);
+  }, [activeBottomTab, runnerWorkout, editingWorkout, thirdPersonActivity, viewingActivityId]);
 
   const todayIso = formatIsoDateLocal(new Date());
   const athleteWorkouts = workouts.filter((w) => w.athleteId === athlete.id);
@@ -276,6 +279,7 @@ export function AthleteView({
   const handleSaveFeedback = (log: WorkoutLog) => {
     const targetWorkout = runnerWorkout ?? editingWorkout ?? currentWorkout;
     if (!targetWorkout) return;
+    const preservedMedia = targetWorkout.log?.mediaUrls;
     const updated: Workout = {
       ...targetWorkout,
       estimatedDistanceKm:
@@ -283,13 +287,63 @@ export function AthleteView({
           ? targetWorkout.estimatedDistanceKm
           : log.distanceKm,
       status: 'completed',
-      log,
+      log: {
+        ...log,
+        ...(preservedMedia && preservedMedia.length > 0 ? { mediaUrls: preservedMedia } : {}),
+      },
     };
+    const wasNewRun = Boolean(runnerWorkout) || targetWorkout.status !== 'completed';
     onUpdateWorkout(updated);
     setEditingWorkout(null);
     setRunnerWorkout(null);
-    // Mostra imediatamente a cena em 3ª pessoa (personagem de costas na estrada da Terra-Média)
-    setThirdPersonActivity({ workout: updated, justCompleted: true });
+    if (wasNewRun) {
+      // Mostra imediatamente a cena em 3ª pessoa ao concluir uma atividade nova
+      setThirdPersonActivity({ workout: updated, justCompleted: true });
+    }
+  };
+
+  const handleUpdateActivityMedia = (target: Workout, nextMediaUrls: string[]) => {
+    const existingLog: WorkoutLog = target.log || {
+      id: `log-media-${Date.now()}`,
+      workoutId: target.id,
+      completedAt: new Date().toISOString(),
+      distanceKm: target.estimatedDistanceKm || 0,
+      durationMinutes: 0,
+      avgPace: '--:-- /km',
+      rpeEffort: 5,
+      painLevel: 'none',
+    };
+    onUpdateWorkout({
+      ...target,
+      log: {
+        ...existingLog,
+        mediaUrls: nextMediaUrls,
+      },
+    });
+  };
+
+  const handleShareActivity = async (item: Workout) => {
+    const dist = item.log?.distanceKm ?? item.estimatedDistanceKm ?? 0;
+    const dur = item.log?.durationMinutes ?? 0;
+    const pace = item.log?.avgPace || '--:-- /km';
+    const srcBadge = getActivitySourceBadge(item);
+    setSharingWorkoutId(item.id);
+    try {
+      await shareActivityCard({
+        athleteName: athlete.name,
+        title: item.title,
+        dateLabel: formatDateFullBr(item.scheduledDate),
+        distanceKm: Number(dist),
+        durationMinutes: dur,
+        avgPace: pace,
+        rpe: item.log?.rpeEffort,
+        sourceLabel: srcBadge.label,
+      });
+    } catch {
+      // ignora cancelamento do usuário
+    } finally {
+      setSharingWorkoutId(null);
+    }
   };
 
   const handleDeleteCompletedWorkout = (target?: Workout) => {
@@ -649,10 +703,13 @@ export function AthleteView({
                   avatarUrl: athlete.avatarUrl,
                 };
 
+                const mediaUrls = item.log?.mediaUrls || [];
+
                 return (
                   <article
                     key={item.id}
-                    className="rounded-xl border border-[#DCE7E2] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-3"
+                    onClick={() => setViewingActivityId(item.id)}
+                    className="rounded-xl border border-[#DCE7E2] hover:border-[#059669]/40 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-3 cursor-pointer transition-colors"
                   >
                     {/* Topo do Card de Atividade */}
                     <div className="flex items-center justify-between gap-2">
@@ -747,9 +804,32 @@ export function AthleteView({
                       </div>
                     )}
 
-                    {/* Ações discretas (somente nas próprias atividades) */}
+                    {/* Fotos / Mídias anexadas à atividade */}
+                    {mediaUrls.length > 0 && (
+                      <div
+                        className={`grid gap-1.5 ${
+                          mediaUrls.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
+                        }`}
+                      >
+                        {mediaUrls.slice(0, 4).map((url, idx) => (
+                          <img
+                            key={idx}
+                            src={url}
+                            alt={`Foto ${idx + 1} de ${item.title}`}
+                            className={`w-full rounded-lg border border-[#DCE7E2] object-cover ${
+                              mediaUrls.length === 1 ? 'max-h-56' : 'h-32'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Ações rápidas no Feed (Editar, Adicionar mídia e Excluir ficam nos 3 pontinhos ao clicar na atividade) */}
                     {isOwnActivity && (
-                      <div className="flex flex-wrap items-center justify-end gap-1.5 pt-1 border-t border-[#DCE7E2]">
+                      <div
+                        className="flex items-center justify-end gap-1.5 pt-1 border-t border-[#DCE7E2]"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <button
                           type="button"
                           onClick={() =>
@@ -764,45 +844,11 @@ export function AthleteView({
                         <button
                           type="button"
                           disabled={sharingWorkoutId === item.id}
-                          onClick={async () => {
-                            setSharingWorkoutId(item.id);
-                            try {
-                              await shareActivityCard({
-                                athleteName: athlete.name,
-                                title: item.title,
-                                dateLabel: formatDateFullBr(item.scheduledDate),
-                                distanceKm: Number(dist),
-                                durationMinutes: dur,
-                                avgPace: pace,
-                                rpe: item.log?.rpeEffort,
-                                sourceLabel: srcBadge.label,
-                              });
-                            } catch {
-                              // ignora cancelamento do usuário
-                            } finally {
-                              setSharingWorkoutId(null);
-                            }
-                          }}
+                          onClick={() => void handleShareActivity(item)}
                           className="inline-flex items-center gap-1 rounded-md border border-[#059669]/30 bg-[#ECFDF5] hover:bg-[#059669] hover:text-white disabled:opacity-50 px-2.5 py-1 text-[11px] font-bold text-[#059669] transition-colors"
                         >
                           <Share2 className="h-3 w-3" />
                           {sharingWorkoutId === item.id ? 'Gerando...' : 'Compartilhar'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingWorkout(item)}
-                          className="inline-flex items-center gap-1 rounded-md border border-[#DCE7E2] bg-[#F6FAF8] hover:border-[#059669]/40 hover:text-[#059669] px-2.5 py-1 text-[11px] font-bold text-[#556B63] transition-colors"
-                        >
-                          <Pencil className="h-3 w-3" />
-                          Editar
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteCompletedWorkout(item)}
-                          className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-600 hover:text-white px-2.5 py-1 text-[11px] font-bold text-rose-700 transition-colors"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                          Excluir
                         </button>
                       </div>
                     )}
@@ -1342,6 +1388,40 @@ export function AthleteView({
           onOpenFullMap={() => setActiveBottomTab('journey')}
         />
       )}
+
+      {(() => {
+        if (!viewingActivityId) return null;
+        const viewed = workouts.find((w) => w.id === viewingActivityId);
+        if (!viewed) return null;
+        const isOwn = viewed.athleteId === athlete.id;
+        const author = feedAthletesById.get(viewed.athleteId) || {
+          id: viewed.athleteId,
+          name: 'Atleta PassoLargo',
+          avatarUrl: athlete.avatarUrl,
+        };
+        return (
+          <ActivityDetailModal
+            workout={viewed}
+            authorName={author.name}
+            authorAvatarUrl={author.avatarUrl}
+            isOwnActivity={isOwn}
+            sourceBadge={getActivitySourceBadge(viewed)}
+            dateLabel={formatDateFullBr(viewed.scheduledDate)}
+            isSharing={sharingWorkoutId === viewed.id}
+            onClose={() => setViewingActivityId(null)}
+            onEdit={(wk) => setEditingWorkout(wk)}
+            onDelete={(wk) => {
+              setViewingActivityId(null);
+              handleDeleteCompletedWorkout(wk);
+            }}
+            onUpdateMedia={handleUpdateActivityMedia}
+            onShare={(wk) => void handleShareActivity(wk)}
+            onOpenThirdPerson={(wk) =>
+              setThirdPersonActivity({ workout: wk, justCompleted: false })
+            }
+          />
+        );
+      })()}
     </div>
   );
 }
