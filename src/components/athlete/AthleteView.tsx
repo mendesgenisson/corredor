@@ -60,6 +60,7 @@ interface AthleteViewProps {
   onSyncActivities?: () => Promise<void> | void;
   onGenerateNextWeek?: (targetMondayIso: string) => void;
   onUpdateJourney?: (config: AthleteJourneyConfig) => void;
+  onActiveTabChange?: (tab: 'feed' | 'journey' | 'plan' | 'profile') => void;
 }
 
 export function AthleteView({
@@ -71,8 +72,13 @@ export function AthleteView({
   onSyncActivities,
   onGenerateNextWeek,
   onUpdateJourney,
+  onActiveTabChange,
 }: AthleteViewProps) {
   const [activeBottomTab, setActiveBottomTab] = useState<'feed' | 'journey' | 'plan' | 'profile'>('feed');
+
+  useEffect(() => {
+    onActiveTabChange?.(activeBottomTab);
+  }, [activeBottomTab, onActiveTabChange]);
   const [weekOffset, setWeekOffset] = useState<number>(0);
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [editingWorkout, setEditingWorkout] = useState<Workout | null>(null);

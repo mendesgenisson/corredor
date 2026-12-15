@@ -103,6 +103,7 @@ export default function Home() {
   const [isBiometricLocked, setIsBiometricLocked] = useState(false);
   const [isTogglingBiometric, setIsTogglingBiometric] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [athleteBottomTab, setAthleteBottomTab] = useState<'feed' | 'journey' | 'plan' | 'profile'>('feed');
   const [isHealthModalOpen, setIsHealthModalOpen] = useState(false);
   const hiddenAtRef = useRef<number | null>(null);
   const coachHistoryPushedRef = useRef(false);
@@ -1074,16 +1075,18 @@ export default function Home() {
             </div>
           </button>
 
-          {/* Menu Hambúrguer (3 tracinhos) no canto direito */}
-          <button
-            type="button"
-            onClick={() => setIsMenuOpen((prev) => !prev)}
-            className="inline-flex items-center justify-center rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] hover:border-[#059669]/40 hover:text-[#059669] p-2 text-[#142620] transition-colors shrink-0"
-            aria-label="Abrir menu"
-            aria-expanded={isMenuOpen}
-          >
-            {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          {/* Menu Hambúrguer (3 tracinhos) — aparece apenas na aba "Você" (ou no Painel Treinador) */}
+          {(role === 'coach' || athleteBottomTab === 'profile') && (
+            <button
+              type="button"
+              onClick={() => setIsMenuOpen((prev) => !prev)}
+              className="inline-flex items-center justify-center rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] hover:border-[#059669]/40 hover:text-[#059669] p-2 text-[#142620] transition-colors shrink-0"
+              aria-label="Abrir menu"
+              aria-expanded={isMenuOpen}
+            >
+              {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          )}
         </div>
 
         {/* Menu Dropdown / Gaveta de Navegação e Configurações */}
@@ -1301,6 +1304,12 @@ export default function Home() {
               onSyncActivities={() => syncGarminActivities(true)}
               onGenerateNextWeek={handleGenerateNextWeekPlan}
               onUpdateJourney={handleUpdateJourney}
+              onActiveTabChange={(tab) => {
+                setAthleteBottomTab(tab);
+                if (tab !== 'profile') {
+                  setIsMenuOpen(false);
+                }
+              }}
             />
           ) : (
             <div className="mx-auto max-w-md p-8 text-center text-sm text-[#556B63]">
