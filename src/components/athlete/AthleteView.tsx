@@ -68,6 +68,7 @@ interface AthleteViewProps {
   onSyncActivities?: () => Promise<void> | void;
   onGenerateNextWeek?: (targetMondayIso: string) => void;
   onUpdateJourney?: (config: AthleteJourneyConfig) => void;
+  onUpdateAthlete?: (updatedAthlete: AthleteProfile) => void;
   onActiveTabChange?: (tab: 'feed' | 'journey' | 'plan' | 'profile') => void;
 }
 
@@ -80,6 +81,7 @@ export function AthleteView({
   onSyncActivities,
   onGenerateNextWeek,
   onUpdateJourney,
+  onUpdateAthlete,
   onActiveTabChange,
 }: AthleteViewProps) {
   const [activeBottomTab, setActiveBottomTab] = useState<'feed' | 'journey' | 'plan' | 'profile'>('feed');
@@ -637,6 +639,7 @@ export function AthleteView({
           athlete={athlete}
           workouts={workouts}
           onUpdateJourney={onUpdateJourney}
+          onUpdateAthlete={onUpdateAthlete}
           onOpenThirdPerson={(wk) =>
             setThirdPersonActivity({ workout: wk, justCompleted: false })
           }

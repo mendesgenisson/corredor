@@ -1309,6 +1309,7 @@ export default function Home() {
               onSyncActivities={() => syncGarminActivities(true)}
               onGenerateNextWeek={handleGenerateNextWeekPlan}
               onUpdateJourney={handleUpdateJourney}
+              onUpdateAthlete={handleUpdateAthlete}
               onActiveTabChange={(tab) => {
                 setAthleteBottomTab(tab);
                 if (tab !== 'profile') {

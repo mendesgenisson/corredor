@@ -8,6 +8,7 @@ import {
   getMiddleEarthAvatarById,
 } from '@/lib/journeyData';
 import { formatIsoDateLocal, getWeekDaysWithOffset } from '@/lib/weekUtils';
+import { EditProfileModal } from './EditProfileModal';
 import {
   Activity,
   BarChart3,
@@ -26,6 +27,7 @@ interface ProfileProgressViewProps {
   athlete: AthleteProfile;
   workouts: Workout[];
   onUpdateJourney?: (config: AthleteJourneyConfig) => void;
+  onUpdateAthlete?: (updatedAthlete: AthleteProfile) => void;
   onOpenThirdPerson?: (workout: Workout) => void;
 }
 
@@ -82,12 +84,14 @@ export function ProfileProgressView({
   athlete,
   workouts,
   onUpdateJourney,
+  onUpdateAthlete,
   onOpenThirdPerson,
 }: ProfileProgressViewProps) {
   const [subTab, setSubTab] = useState<'progress' | 'activities' | 'zones'>('progress');
   const [metric, setMetric] = useState<'distance' | 'duration'>('distance');
   const [selectedWeekIdx, setSelectedWeekIdx] = useState<number>(11); // última semana (atual)
   const [isEditingBio, setIsEditingBio] = useState(false);
+  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   const [draftBio, setDraftBio] = useState(athlete.paceZones.journey?.bio ?? DEFAULT_BIO);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
 
@@ -407,8 +411,12 @@ export function ProfileProgressView({
           <button
             type="button"
             onClick={() => {
-              setDraftBio(currentBio);
-              setIsEditingBio(true);
+              if (onUpdateAthlete) {
+                setIsEditProfileOpen(true);
+              } else {
+                setDraftBio(currentBio);
+                setIsEditingBio(true);
+              }
             }}
             className="flex items-center justify-center gap-1.5 rounded-full border border-[#DCE7E2] bg-[#F6FAF8] hover:border-[#059669]/40 hover:text-[#059669] py-2 px-3 text-xs font-bold text-[#142620] transition-colors"
           >
@@ -834,6 +842,19 @@ export function ProfileProgressView({
             ))}
           </div>
         </div>
+      )}
+
+      {isEditProfileOpen && onUpdateAthlete && (
+        <EditProfileModal
+          athlete={athlete}
+          onClose={() => setIsEditProfileOpen(false)}
+          onSave={(updated) => {
+            onUpdateAthlete(updated);
+            setIsEditProfileOpen(false);
+            setShareFeedback('Perfil e cadastro atualizados com sucesso!');
+            setTimeout(() => setShareFeedback(null), 3000);
+          }}
+        />
       )}
     </div>
   );
