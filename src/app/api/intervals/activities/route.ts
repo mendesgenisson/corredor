@@ -13,6 +13,7 @@ interface IntervalsRawActivity {
   elapsed_time?: number; // segundos
   average_speed?: number; // m/s
   total_elevation_gain?: number; // metros
+  total_elevation_loss?: number; // metros
   average_heartrate?: number;
   icu_rpe?: number | null;
   perceived_exertion?: number | null;
@@ -117,10 +118,11 @@ export async function POST(request: Request) {
     const mapped: StravaActivity[] = (Array.isArray(rawList) ? rawList : [])
       .filter((item) => {
         const t = item.type || '';
-        if (!RUNNING_TYPES.has(t)) return false;
         if (rawOnly) {
+          // Na sincronização do atleta, aceita qualquer modalidade (corrida, trilha, caminhada, bike, força, etc.)
           return (item.distance || 0) > 0 || (item.moving_time || 0) > 0;
         }
+        if (!RUNNING_TYPES.has(t)) return false;
         return (item.distance || 0) > 100 && (item.moving_time || 0) > 30;
       })
       .map((item) => {
@@ -152,11 +154,15 @@ export async function POST(request: Request) {
           avgPaceSecPerKm,
           avgPaceFormatted: formatPace(avgPaceSecPerKm),
           elevationGainM: Math.round(item.total_elevation_gain || 0),
+          elevationLossM:
+            typeof item.total_elevation_loss === 'number' && item.total_elevation_loss > 0
+              ? Math.round(item.total_elevation_loss)
+              : undefined,
           avgHeartRate: item.average_heartrate
             ? Math.round(item.average_heartrate)
             : undefined,
           rpeEffort,
-          type: item.type || 'Run',
+          type: rawOnly ? (item.type || '') : (item.type || 'Run'),
         };
       })
       .sort((a, b) => b.date.localeCompare(a.date));

@@ -9,6 +9,19 @@ export type WorkoutType =
   | 'forca' 
   | 'descanso';
 
+export type ActivitySportType =
+  | 'corrida'
+  | 'corrida_trilha'
+  | 'caminhada'
+  | 'bicicleta'
+  | 'musculacao'
+  | 'natacao'
+  | 'outro';
+
+export type TrailTerrainType = 'terra' | 'tecnico' | 'pedra' | 'lama' | 'misto';
+
+export type TrailDifficultyLevel = 'leve' | 'moderada' | 'dificil' | 'extrema';
+
 export type TrainingMethod =
   | 'hybrid_auto'
   | 'norwegian_singles'
@@ -119,6 +132,17 @@ export interface WorkoutLog {
   painLevel: 'none' | 'mild' | 'moderate' | 'severe';
   painLocation?: string;
   athleteFeedback?: string;
+  /** Modalidade / tipo real da atividade (Corrida, Caminhada, Trilha, Bicicleta, etc.) */
+  activityType?: ActivitySportType;
+  /** Ganho de elevação em metros (D+) */
+  elevationGainM?: number;
+  /** Perda de elevação em metros (D-) */
+  elevationLossM?: number;
+  /** Campos específicos para Corrida em Trilha */
+  trailTerrain?: TrailTerrainType;
+  trailDifficulty?: TrailDifficultyLevel;
+  trailHydration?: string;
+  trailGear?: string;
   /** Fotos/mídias anexadas à atividade (Data URLs comprimidas em JPEG) */
   mediaUrls?: string[];
 }
@@ -154,6 +178,7 @@ export interface StravaActivity {
   avgPaceSecPerKm: number;
   avgPaceFormatted: string;
   elevationGainM: number;
+  elevationLossM?: number;
   avgHeartRate?: number;
   rpeEffort?: number;
   type: string;

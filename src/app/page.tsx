@@ -9,6 +9,7 @@ import { CoachView } from '@/components/coach/CoachView';
 import { LoginScreen } from '@/components/auth/LoginScreen';
 import { BiometricLockScreen } from '@/components/auth/BiometricLockScreen';
 import { HealthSyncCard } from '@/components/athlete/HealthSyncCard';
+import { GarminSyncConfirmModal } from '@/components/athlete/GarminSyncConfirmModal';
 import { Smartphone, Laptop, Users, Database, RefreshCw, Watch, CheckCircle2, LogOut, Loader2, Fingerprint, Menu, X, HeartPulse } from 'lucide-react';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import { formatIsoDateLocal } from '@/lib/weekUtils';
@@ -42,6 +43,7 @@ const STORAGE_KEY_WORKOUTS = 'pacerun_workouts_v2';
 const STORAGE_KEY_LAST_SYNC = 'pacerun_last_sync_at_v2';
 const STORAGE_KEY_SYNC_CHECKED_AT = 'pacerun_sync_checked_at_v2';
 const STORAGE_KEY_GARMIN_SYNC_AT = 'pacerun_garmin_sync_at_v2';
+const STORAGE_KEY_DISMISSED_GARMIN = 'pacerun_dismissed_garmin_ids_v1';
 const SYNC_COOLDOWN_MS = 60_000;
 const GARMIN_SYNC_COOLDOWN_MS = 5 * 60 * 1000;
 const BIOMETRIC_IDLE_LOCK_MS = 2 * 60 * 1000;
@@ -98,6 +100,7 @@ export default function Home() {
   const [isSyncingManual, setIsSyncingManual] = useState(false);
   const [isSyncingGarmin, setIsSyncingGarmin] = useState(false);
   const [garminSyncNotice, setGarminSyncNotice] = useState<string | null>(null);
+  const [pendingGarminWorkouts, setPendingGarminWorkouts] = useState<Workout[]>([]);
   const [biometricSupported, setBiometricSupported] = useState(false);
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [isBiometricLocked, setIsBiometricLocked] = useState(false);
@@ -345,23 +348,25 @@ export default function Home() {
         const currentWks = baseWorkouts ?? workouts;
         const merged = mergeGarminRunsIntoWorkouts(ath.id, currentWks, fetchedRuns);
 
-        if (merged.changedWorkouts.length > 0) {
-          setWorkouts(merged.updatedWorkouts);
-          try {
-            localStorage.setItem(
-              STORAGE_KEY_WORKOUTS,
-              JSON.stringify(merged.updatedWorkouts)
-            );
-          } catch (e) {
-            console.warn('Erro ao salvar treinos Garmin no localStorage:', e);
+        let dismissedIds = new Set<string>();
+        try {
+          const rawDismissed = localStorage.getItem(STORAGE_KEY_DISMISSED_GARMIN);
+          if (rawDismissed) {
+            const parsed = JSON.parse(rawDismissed);
+            if (Array.isArray(parsed)) dismissedIds = new Set(parsed.map(String));
           }
+        } catch {
+          // ignora erro de leitura
+        }
 
-          void upsertWorkoutsInSupabase(merged.changedWorkouts);
-          markCheckedNow();
+        const toReview = merged.changedWorkouts.filter((wk) => {
+          const key = wk.log?.id || wk.id;
+          return !dismissedIds.has(key);
+        });
 
-          showNotice(
-            `${merged.changedWorkouts.length} corrida(s) do Garmin sincronizada(s) na semana!`
-          );
+        if (toReview.length > 0) {
+          // Abre a tela de confirmação para o atleta revisar e gravar antes de salvar
+          setPendingGarminWorkouts(toReview);
         } else if (force) {
           showNotice('Garmin atualizado — nenhuma corrida nova nos últimos 7 dias.', 4000);
         }
@@ -1328,6 +1333,38 @@ export default function Home() {
           />
         )}
       </main>
+
+      {/* Modal de Confirmação de Atividade Sincronizada (Garmin / Intervals.icu) */}
+      {pendingGarminWorkouts.length > 0 && (
+        <GarminSyncConfirmModal
+          pendingWorkouts={pendingGarminWorkouts}
+          onConfirm={(confirmedWorkout) => {
+            handleUpdateWorkout(confirmedWorkout);
+            setPendingGarminWorkouts((prev) => prev.slice(1));
+            showNotice(`Atividade "${confirmedWorkout.title}" gravada com sucesso!`, 4000);
+          }}
+          onDiscard={(discardedWorkout) => {
+            const dismissKey = discardedWorkout.log?.id || discardedWorkout.id;
+            if (typeof window !== 'undefined' && dismissKey) {
+              try {
+                const raw = localStorage.getItem(STORAGE_KEY_DISMISSED_GARMIN);
+                const list: string[] = raw ? JSON.parse(raw) : [];
+                if (!list.includes(dismissKey)) {
+                  list.push(dismissKey);
+                  localStorage.setItem(
+                    STORAGE_KEY_DISMISSED_GARMIN,
+                    JSON.stringify(list.slice(-100))
+                  );
+                }
+              } catch {
+                // ignora erro de quota
+              }
+            }
+            setPendingGarminWorkouts((prev) => prev.slice(1));
+          }}
+          onCloseAll={() => setPendingGarminWorkouts([])}
+        />
+      )}
 
       {/* Modal Saúde & Wearables (aberto pelo menu ☰) */}
       {isHealthModalOpen && currentAthlete && (

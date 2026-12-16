@@ -1,4 +1,107 @@
-import { StravaActivity, Workout, WorkoutLog } from '@/types';
+import {
+  ActivitySportType,
+  StravaActivity,
+  TrailDifficultyLevel,
+  TrailTerrainType,
+  Workout,
+  WorkoutLog,
+} from '@/types';
+
+export interface ActivitySportOption {
+  id: ActivitySportType;
+  label: string;
+  emoji: string;
+}
+
+export const ACTIVITY_SPORT_OPTIONS: ActivitySportOption[] = [
+  { id: 'corrida', label: 'Corrida', emoji: '🏃' },
+  { id: 'corrida_trilha', label: 'Corrida em Trilha', emoji: '🏔️' },
+  { id: 'caminhada', label: 'Caminhada', emoji: '🚶' },
+  { id: 'bicicleta', label: 'Bicicleta', emoji: '🚴' },
+  { id: 'musculacao', label: 'Musculação', emoji: '🏋️' },
+  { id: 'natacao', label: 'Natação', emoji: '🏊' },
+  { id: 'outro', label: 'Outro', emoji: '⚡' },
+];
+
+export function getActivitySportOption(type?: ActivitySportType): ActivitySportOption | undefined {
+  if (!type) return undefined;
+  return ACTIVITY_SPORT_OPTIONS.find((o) => o.id === type);
+}
+
+export interface TrailTerrainOption {
+  id: TrailTerrainType;
+  label: string;
+  emoji: string;
+}
+
+export const TRAIL_TERRAIN_OPTIONS: TrailTerrainOption[] = [
+  { id: 'terra', label: 'Terra batida', emoji: '🌾' },
+  { id: 'tecnico', label: 'Trilha técnica', emoji: '🌲' },
+  { id: 'pedra', label: 'Pedra / Serra', emoji: '🪨' },
+  { id: 'lama', label: 'Lama / Molhado', emoji: '🌧️' },
+  { id: 'misto', label: 'Misto', emoji: '🗺️' },
+];
+
+export function getTrailTerrainOption(terrain?: TrailTerrainType): TrailTerrainOption | undefined {
+  if (!terrain) return undefined;
+  return TRAIL_TERRAIN_OPTIONS.find((o) => o.id === terrain);
+}
+
+export interface TrailDifficultyOption {
+  id: TrailDifficultyLevel;
+  label: string;
+}
+
+export const TRAIL_DIFFICULTY_OPTIONS: TrailDifficultyOption[] = [
+  { id: 'leve', label: 'Leve' },
+  { id: 'moderada', label: 'Moderada' },
+  { id: 'dificil', label: 'Difícil' },
+  { id: 'extrema', label: 'Extrema' },
+];
+
+export function getTrailDifficultyOption(
+  level?: TrailDifficultyLevel
+): TrailDifficultyOption | undefined {
+  if (!level) return undefined;
+  return TRAIL_DIFFICULTY_OPTIONS.find((o) => o.id === level);
+}
+
+/**
+ * Converte o tipo vindo do Garmin / Intervals.icu para o padrão do PassoLargo.
+ * Se vier vazio ou desconhecido, retorna undefined para o modal perguntar ao atleta.
+ */
+export function mapExternalSportType(rawType?: string): ActivitySportType | undefined {
+  const t = (rawType || '').trim().toLowerCase();
+  if (!t) return undefined;
+  if (t === 'trailrun' || t === 'trail_run' || t.includes('trail')) return 'corrida_trilha';
+  if (t === 'run' || t === 'virtualrun' || t === 'treadmillrun' || t === 'trackrun' || t.includes('run')) {
+    return 'corrida';
+  }
+  if (t === 'walk' || t === 'hike' || t.includes('walk') || t.includes('hik')) return 'caminhada';
+  if (
+    t === 'ride' ||
+    t === 'virtualride' ||
+    t === 'mountainbikeride' ||
+    t === 'gravelride' ||
+    t === 'ebikeride' ||
+    t.includes('bike') ||
+    t.includes('cycl') ||
+    t.includes('ride')
+  ) {
+    return 'bicicleta';
+  }
+  if (
+    t === 'weighttraining' ||
+    t === 'strength' ||
+    t === 'crossfit' ||
+    t.includes('weight') ||
+    t.includes('strength')
+  ) {
+    return 'musculacao';
+  }
+  if (t === 'swim' || t === 'openwaterswim' || t.includes('swim')) return 'natacao';
+  return undefined;
+}
 
 export interface GarminMergeResult {
   updatedWorkouts: Workout[];
@@ -28,6 +131,9 @@ export function mergeGarminRunsIntoWorkouts(
 
   for (const run of sortedRuns) {
     const garminLogId = `log-garmin-${run.id}`;
+    const detectedActivityType = mapExternalSportType(run.type);
+    const isRunningActivity =
+      detectedActivityType === 'corrida' || detectedActivityType === 'corrida_trilha';
     const log: WorkoutLog = {
       id: garminLogId,
       workoutId: '',
@@ -39,11 +145,19 @@ export function mergeGarminRunsIntoWorkouts(
       rpeEffort: run.rpeEffort ?? 6,
       painLevel: 'none',
       athleteFeedback: `Sincronizado automaticamente do Garmin (${run.name})`,
+      activityType: detectedActivityType,
+      elevationGainM: run.elevationGainM > 0 ? run.elevationGainM : undefined,
+      elevationLossM:
+        run.elevationLossM && run.elevationLossM > 0 ? run.elevationLossM : undefined,
     };
 
-    const existingIdx = working.findIndex(
-      (w) => w.athleteId === athleteId && w.scheduledDate === run.date
-    );
+    // Só vincula automaticamente a um treino da planilha se a atividade for corrida (ou se o treino da data for de força para musculação)
+    const existingIdx = working.findIndex((w) => {
+      if (w.athleteId !== athleteId || w.scheduledDate !== run.date) return false;
+      if (isRunningActivity && w.type !== 'forca' && w.type !== 'descanso') return true;
+      if (detectedActivityType === 'musculacao' && w.type === 'forca') return true;
+      return false;
+    });
 
     if (existingIdx !== -1) {
       const target = working[existingIdx];
@@ -92,8 +206,13 @@ export function mergeGarminRunsIntoWorkouts(
         id: garminWorkoutId,
         athleteId,
         scheduledDate: run.date,
-        title: run.name || 'Corrida Garmin',
-        type: run.distanceKm >= 12 ? 'longao' : 'rodagem',
+        title: run.name || 'Atividade Garmin',
+        type:
+          detectedActivityType === 'musculacao'
+            ? 'forca'
+            : run.distanceKm >= 12
+              ? 'longao'
+              : 'rodagem',
         estimatedDistanceKm: run.distanceKm,
         blocks: {
           warmup: 'Atividade capturada automaticamente pelo relógio Garmin.',

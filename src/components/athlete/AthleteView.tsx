@@ -25,7 +25,9 @@ import {
   Pencil,
   Share2,
   Sparkles,
-  Compass
+  Compass,
+  TrendingUp,
+  TrendingDown,
 } from 'lucide-react';
 import { shareActivityCard } from '@/lib/shareCard';
 import { WorkoutFeedbackModal } from './WorkoutFeedbackModal';
@@ -41,6 +43,11 @@ import {
   getWorkoutDayVisualStatus,
 } from '@/lib/weekUtils';
 import { getNextWeekMonday } from '@/lib/nextWeekGenerator';
+import {
+  getActivitySportOption,
+  getTrailDifficultyOption,
+  getTrailTerrainOption,
+} from '@/lib/garminSync';
 
 export interface PublicFeedAthlete {
   id: string;
@@ -280,6 +287,7 @@ export function AthleteView({
     const targetWorkout = runnerWorkout ?? editingWorkout ?? currentWorkout;
     if (!targetWorkout) return;
     const preservedMedia = targetWorkout.log?.mediaUrls;
+    const preservedActivityType = targetWorkout.log?.activityType;
     const updated: Workout = {
       ...targetWorkout,
       estimatedDistanceKm:
@@ -289,6 +297,7 @@ export function AthleteView({
       status: 'completed',
       log: {
         ...log,
+        ...(preservedActivityType && !log.activityType ? { activityType: preservedActivityType } : {}),
         ...(preservedMedia && preservedMedia.length > 0 ? { mediaUrls: preservedMedia } : {}),
       },
     };
@@ -779,10 +788,57 @@ export function AthleteView({
                       </div>
                     </div>
 
-                    {/* Extras: FC média / RPE / Feedback */}
-                    {(item.log?.avgHeartRate || item.log?.rpeEffort || item.log?.athleteFeedback) && (
+                    {/* Extras: Modalidade / Elevação / Trilha / FC média / RPE / Feedback */}
+                    {(item.log?.activityType ||
+                      (item.log?.elevationGainM && item.log.elevationGainM > 0) ||
+                      (item.log?.elevationLossM && item.log.elevationLossM > 0) ||
+                      item.log?.avgHeartRate ||
+                      item.log?.rpeEffort ||
+                      item.log?.athleteFeedback) && (
                       <div className="space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#556B63]">
+                          {(() => {
+                            const sportOpt = getActivitySportOption(item.log?.activityType);
+                            if (!sportOpt) return null;
+                            return (
+                              <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 border border-[#DCE7E2] px-2 py-0.5 font-bold text-[#142620]">
+                                <span>{sportOpt.emoji}</span>
+                                {sportOpt.label}
+                              </span>
+                            );
+                          })()}
+                          {item.log?.elevationGainM !== undefined && item.log.elevationGainM > 0 && (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-[#ECFDF5] border border-[#059669]/25 px-2 py-0.5 font-bold text-[#064E3B]">
+                              <TrendingUp className="h-3 w-3 text-[#059669]" />
+                              +{item.log.elevationGainM}m
+                            </span>
+                          )}
+                          {item.log?.elevationLossM !== undefined && item.log.elevationLossM > 0 && (
+                            <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 border border-[#DCE7E2] px-2 py-0.5 font-bold text-[#556B63]">
+                              <TrendingDown className="h-3 w-3" />
+                              -{item.log.elevationLossM}m
+                            </span>
+                          )}
+                          {item.log?.activityType === 'corrida_trilha' &&
+                            (() => {
+                              const terrainOpt = getTrailTerrainOption(item.log?.trailTerrain);
+                              const diffOpt = getTrailDifficultyOption(item.log?.trailDifficulty);
+                              return (
+                                <>
+                                  {terrainOpt && (
+                                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 border border-amber-200 px-2 py-0.5 font-bold text-amber-800">
+                                      <span>{terrainOpt.emoji}</span>
+                                      {terrainOpt.label}
+                                    </span>
+                                  )}
+                                  {diffOpt && (
+                                    <span className="inline-flex items-center gap-1 rounded-md bg-[#064E3B] px-2 py-0.5 font-bold text-white">
+                                      {diffOpt.label}
+                                    </span>
+                                  )}
+                                </>
+                              );
+                            })()}
                           {item.log?.avgHeartRate && (
                             <span className="inline-flex items-center gap-1 rounded-md bg-rose-50 border border-rose-200 px-2 py-0.5 font-bold text-rose-700">
                               <HeartPulse className="h-3 w-3" />

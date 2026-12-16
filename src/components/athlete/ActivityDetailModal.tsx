@@ -3,15 +3,23 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Workout } from '@/types';
 import {
+  getActivitySportOption,
+  getTrailDifficultyOption,
+  getTrailTerrainOption,
+} from '@/lib/garminSync';
+import {
   ArrowLeft,
   Clock,
   Compass,
   HeartPulse,
   ImagePlus,
   MoreVertical,
+  Mountain,
   Pencil,
   Share2,
   Trash2,
+  TrendingDown,
+  TrendingUp,
   X,
 } from 'lucide-react';
 
@@ -93,6 +101,20 @@ export function ActivityDetailModal({
   const dur = workout.log?.durationMinutes ?? 0;
   const pace = workout.log?.avgPace || '--:-- /km';
   const mediaUrls = workout.log?.mediaUrls || [];
+  const sportOption = getActivitySportOption(workout.log?.activityType);
+  const trailTerrainOpt = getTrailTerrainOption(workout.log?.trailTerrain);
+  const trailDiffOpt = getTrailDifficultyOption(workout.log?.trailDifficulty);
+  const hasElevation =
+    (workout.log?.elevationGainM !== undefined && workout.log.elevationGainM > 0) ||
+    (workout.log?.elevationLossM !== undefined && workout.log.elevationLossM > 0);
+  const hasTrailDetails =
+    workout.log?.activityType === 'corrida_trilha' &&
+    Boolean(
+      trailTerrainOpt ||
+        trailDiffOpt ||
+        workout.log?.trailHydration ||
+        workout.log?.trailGear
+    );
 
   // Botão Voltar do Android fecha o modal de detalhes
   useEffect(() => {
@@ -297,10 +319,18 @@ export function ActivityDetailModal({
             </span>
           </div>
 
-          {/* Título */}
-          <h3 className="text-base font-black text-[#142620] leading-snug">
-            {workout.title}
-          </h3>
+          {/* Título + Tipo de atividade */}
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-base font-black text-[#142620] leading-snug">
+              {workout.title}
+            </h3>
+            {sportOption && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#DCE7E2] bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#142620]">
+                <span>{sportOption.emoji}</span>
+                {sportOption.label}
+              </span>
+            )}
+          </div>
 
           {/* Aviso de mídia */}
           {(isUploadingMedia || mediaNotice) && (
@@ -372,6 +402,74 @@ export function ActivityDetailModal({
               </span>
             </div>
           </div>
+
+          {/* Elevação (D+ / D-) */}
+          {hasElevation && (
+            <div className="grid grid-cols-2 gap-2">
+              {workout.log?.elevationGainM !== undefined && workout.log.elevationGainM > 0 && (
+                <div className="flex items-center justify-between rounded-xl border border-[#DCE7E2] bg-white px-3.5 py-2.5 shadow-xs">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#556B63]">
+                    <TrendingUp className="h-3.5 w-3.5 text-[#059669]" />
+                    Ganho (D+)
+                  </span>
+                  <span className="text-sm font-black text-[#142620] tabular-nums">
+                    +{workout.log.elevationGainM} m
+                  </span>
+                </div>
+              )}
+              {workout.log?.elevationLossM !== undefined && workout.log.elevationLossM > 0 && (
+                <div className="flex items-center justify-between rounded-xl border border-[#DCE7E2] bg-white px-3.5 py-2.5 shadow-xs">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#556B63]">
+                    <TrendingDown className="h-3.5 w-3.5 text-[#556B63]" />
+                    Perda (D-)
+                  </span>
+                  <span className="text-sm font-black text-[#142620] tabular-nums">
+                    -{workout.log.elevationLossM} m
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Detalhes específicos de Corrida em Trilha */}
+          {hasTrailDetails && (
+            <div className="rounded-xl border border-[#059669]/30 bg-[#ECFDF5]/70 p-3.5 space-y-2.5">
+              <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#064E3B]">
+                <Mountain className="h-4 w-4 text-[#059669]" />
+                Corrida em Trilha
+              </div>
+
+              {(trailTerrainOpt || trailDiffOpt) && (
+                <div className="flex flex-wrap gap-1.5 text-[11px]">
+                  {trailTerrainOpt && (
+                    <span className="inline-flex items-center gap-1 rounded-md border border-[#DCE7E2] bg-white px-2 py-0.5 font-bold text-[#142620]">
+                      <span>{trailTerrainOpt.emoji}</span>
+                      Terreno: {trailTerrainOpt.label}
+                    </span>
+                  )}
+                  {trailDiffOpt && (
+                    <span className="inline-flex items-center gap-1 rounded-md border border-[#064E3B]/25 bg-[#064E3B] px-2 py-0.5 font-bold text-white">
+                      Nível: {trailDiffOpt.label}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {workout.log?.trailHydration && (
+                <p className="text-xs text-[#142620]">
+                  <span className="font-bold text-[#064E3B]">Hidratação/Nutrição: </span>
+                  {workout.log.trailHydration}
+                </p>
+              )}
+
+              {workout.log?.trailGear && (
+                <p className="text-xs text-[#142620]">
+                  <span className="font-bold text-[#064E3B]">Equipamento: </span>
+                  {workout.log.trailGear}
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Extras: FC média / RPE / Feedback */}
           {(workout.log?.avgHeartRate ||
