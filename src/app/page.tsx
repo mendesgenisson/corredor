@@ -1048,7 +1048,7 @@ export default function Home() {
     <div className="min-h-screen bg-[#F6FAF8] text-[#142620] flex flex-col">
       {/* Top Header Global - Estilo Strava */}
       <header className="sticky top-0 z-40 border-b border-[#DCE7E2] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 h-14">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 lg:px-6 h-14">
           {/* Logo (tocar volta para a tela principal do atleta) */}
           <button
             type="button"
@@ -1286,7 +1286,7 @@ export default function Home() {
       </header>
 
       {garminSyncNotice && (
-        <div className="mx-auto w-full max-w-5xl px-4 pt-3">
+        <div className="mx-auto w-full max-w-6xl px-4 lg:px-6 pt-3">
           <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-700 shadow-xs">
             <span className="flex items-center gap-2">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
@@ -1397,11 +1397,11 @@ export default function Home() {
 
       {/* Footer discreto com status do banco */}
       <footer
-        className={`border-t border-[#DCE7E2] bg-white pt-4 px-4 text-xs text-[#556B63] ${
-          role === 'athlete' ? 'pb-24' : 'pb-4'
+        className={`border-t border-[#DCE7E2] bg-white pt-4 px-4 lg:px-6 text-xs text-[#556B63] ${
+          role === 'athlete' ? 'pb-24 lg:pb-4' : 'pb-4'
         }`}
       >
-        <div className="mx-auto flex max-w-5xl flex-col sm:flex-row items-center justify-between gap-2">
+        <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-2">
           <span>PassoLargo © 2026 • Assessoria de Corrida &amp; PWA</span>
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#DCE7E2] bg-[#F6FAF8] px-2.5 py-1 text-[11px] font-semibold">

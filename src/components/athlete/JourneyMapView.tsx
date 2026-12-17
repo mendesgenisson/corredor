@@ -1109,7 +1109,8 @@ export function JourneyMapView({
       </div>
 
       {/* Mapa Ilustrado SVG Interativo */}
-      <div className="rounded-xl border border-[#DCE7E2] bg-white p-3 shadow-[0_2px_8px_rgba(6,78,59,0.06)] space-y-2.5">
+      <div className="rounded-xl border border-[#DCE7E2] bg-white p-3 lg:p-4 shadow-[0_2px_8px_rgba(6,78,59,0.06)] space-y-2.5 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-start lg:space-y-0">
+        <div className="lg:col-span-6 lg:sticky lg:top-20 space-y-2.5">
         <div
           onClick={() => setIsMapFullscreen(true)}
           role="button"
@@ -1163,7 +1164,9 @@ export function JourneyMapView({
         <p className="text-center text-[10px] text-[#556B63]">
           Toque em qualquer pino de localização para ver o marco em 32 bits ou toque no mapa para abrir em tela cheia.
         </p>
+        </div>
 
+        <div className="lg:col-span-6 space-y-3">
         {/* Etapas Ponto a Ponto (Escala Real) */}
         <div className="rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] p-3 space-y-2">
           <div className="flex items-center justify-between">
@@ -1353,6 +1356,7 @@ export function JourneyMapView({
               );
             })}
           </div>
+        </div>
         </div>
       </div>
 

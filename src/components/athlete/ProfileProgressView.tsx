@@ -480,8 +480,9 @@ export function ProfileProgressView({
 
       {subTab === 'progress' ? (
         <div className="space-y-4">
+          <div className="space-y-4 lg:grid lg:grid-cols-12 lg:gap-4 lg:items-start lg:space-y-0">
           {/* Card 1: Gráfico Interativo das Últimas 12 Semanas */}
-          <div className="rounded-xl border border-[#DCE7E2] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-3">
+          <div className="lg:col-span-7 rounded-xl border border-[#DCE7E2] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-3">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-xs font-extrabold text-[#142620] leading-snug">
@@ -655,7 +656,7 @@ export function ProfileProgressView({
           </div>
 
           {/* Card 2: Sequência (Streak de Semanas + Calendário de Bolinhas do Mês) */}
-          <div className="rounded-xl border border-[#DCE7E2] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-3">
+          <div className="lg:col-span-5 rounded-xl border border-[#DCE7E2] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-extrabold text-[#142620]">Sequência</h3>
               <span className="text-[11px] font-bold text-[#059669] capitalize">
@@ -726,9 +727,10 @@ export function ProfileProgressView({
               </div>
             </div>
           </div>
+          </div>
 
           {/* Card 3: Resumo Acumulado */}
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
             <div className="rounded-xl border border-[#DCE7E2] bg-white p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#556B63] flex items-center gap-1">
                 <Footprints className="h-3.5 w-3.5 text-[#059669]" />
@@ -769,9 +771,9 @@ export function ProfileProgressView({
         </div>
       ) : subTab === 'activities' ? (
         /* Sub-aba Atividades: histórico individual do atleta */
-        <div className="space-y-2.5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
           {myCompletedWorkouts.length === 0 ? (
-            <div className="rounded-xl border border-[#DCE7E2] bg-white p-6 text-center text-xs text-[#556B63]">
+            <div className="md:col-span-2 rounded-xl border border-[#DCE7E2] bg-white p-6 text-center text-xs text-[#556B63]">
               Você ainda não concluiu nenhuma atividade. Toque em <strong>Correr</strong> no rodapé para começar!
             </div>
           ) : (

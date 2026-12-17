@@ -501,10 +501,160 @@ export function AthleteView({
   };
 
   return (
-    <div className="mx-auto w-full max-w-md pb-24 px-4 pt-4 space-y-4">
-      {/* Card de Perfil do Atleta - oculto na aba "Você" pois ela já exibe o cabeçalho completo */}
+    <div className="mx-auto w-full max-w-md lg:max-w-6xl pb-24 lg:pb-10 px-4 lg:px-6 pt-4 lg:pt-6 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-6 lg:items-start space-y-4 lg:space-y-0">
+      {/* Barra Lateral Esquerda (somente Desktop >= 1024px; no celular permanece idêntico com barra inferior) */}
+      <aside className="hidden lg:flex lg:flex-col lg:sticky lg:top-20 space-y-4">
+        {/* Menu de Navegação Desktop */}
+        <nav
+          aria-label="Navegação desktop"
+          className="rounded-xl border border-[#DCE7E2] bg-white p-2.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-1"
+        >
+          <button
+            type="button"
+            onClick={() => setActiveBottomTab('feed')}
+            className={`w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-extrabold transition-colors ${
+              activeBottomTab === 'feed'
+                ? 'bg-[#ECFDF5] text-[#059669]'
+                : 'text-[#556B63] hover:bg-[#F6FAF8] hover:text-[#142620]'
+            }`}
+          >
+            <Home className="h-4 w-4 shrink-0" />
+            Início (Feed)
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveBottomTab('plan')}
+            className={`w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-extrabold transition-colors ${
+              activeBottomTab === 'plan'
+                ? 'bg-[#ECFDF5] text-[#059669]'
+                : 'text-[#556B63] hover:bg-[#F6FAF8] hover:text-[#142620]'
+            }`}
+          >
+            <Calendar className="h-4 w-4 shrink-0" />
+            Planilha de Treinos
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveBottomTab('journey')}
+            className={`w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-extrabold transition-colors ${
+              activeBottomTab === 'journey'
+                ? 'bg-[#ECFDF5] text-[#059669]'
+                : 'text-[#556B63] hover:bg-[#F6FAF8] hover:text-[#142620]'
+            }`}
+          >
+            <Compass className="h-4 w-4 shrink-0" />
+            Terra-Média
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveBottomTab('profile')}
+            className={`w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-xs font-extrabold transition-colors ${
+              activeBottomTab === 'profile'
+                ? 'bg-[#ECFDF5] text-[#059669]'
+                : 'text-[#556B63] hover:bg-[#F6FAF8] hover:text-[#142620]'
+            }`}
+          >
+            <img
+              src={athlete.avatarUrl}
+              alt="Você"
+              className={`h-4 w-4 rounded-full object-cover shrink-0 ${
+                activeBottomTab === 'profile' ? 'ring-2 ring-[#059669]' : 'ring-1 ring-[#DCE7E2]'
+              }`}
+            />
+            Você (Perfil)
+          </button>
+
+          <div className="pt-2 mt-1 border-t border-[#DCE7E2]">
+            <button
+              type="button"
+              onClick={() => handleStartFreeRun(true)}
+              className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#059669] hover:bg-[#047857] py-2.5 px-3 text-xs font-extrabold text-white shadow-sm transition-all active:scale-[0.99]"
+            >
+              <Play className="h-4 w-4 fill-white" />
+              Iniciar Corrida (GPS)
+            </button>
+          </div>
+        </nav>
+
+        {/* Resumo do Atleta fixo na barra lateral do Desktop */}
+        <div className="rounded-xl border border-[#DCE7E2] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-3">
+          <div className="flex items-center gap-3">
+            <img
+              src={athlete.avatarUrl}
+              alt={athlete.name}
+              className="h-11 w-11 rounded-full object-cover ring-2 ring-[#059669]/30 shrink-0"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-extrabold text-[#142620] truncate">{athlete.name}</p>
+              <p className="text-[11px] text-[#556B63] truncate flex items-center gap-1 mt-0.5">
+                <Trophy className="h-3 w-3 text-[#059669] shrink-0" />
+                {athlete.targetRace}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 divide-x divide-[#DCE7E2] border-t border-[#DCE7E2] pt-2.5 text-center">
+            <div className="pr-1">
+              <span className="text-[9px] uppercase font-bold text-[#556B63] block">Alvo</span>
+              <p className="text-[11px] font-bold text-[#142620] truncate mt-0.5">{athlete.targetDistance}</p>
+            </div>
+            <div className="px-1">
+              <span className="text-[9px] uppercase font-bold text-[#556B63] block">Semana</span>
+              <p className="text-xs font-black text-[#142620] tabular-nums mt-0.5">{totalKm.toFixed(1)}k</p>
+            </div>
+            <div className="pl-1">
+              <span className="text-[9px] uppercase font-bold text-[#556B63] block">VDOT</span>
+              <p className="text-xs font-black text-[#059669] tabular-nums mt-0.5">{athlete.paceZones.vdot}</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowZones(!showZones)}
+            className="w-full flex items-center justify-between rounded-lg bg-[#F6FAF8] hover:bg-slate-100 border border-[#DCE7E2] px-2.5 py-2 text-[11px] font-semibold text-[#142620] transition-colors"
+          >
+            <span className="flex items-center gap-1.5">
+              <Flame className="h-3.5 w-3.5 text-[#059669]" />
+              Zonas de Ritmo
+            </span>
+            <ChevronRight className={`h-3.5 w-3.5 text-[#556B63] transition-transform ${showZones ? 'rotate-90' : ''}`} />
+          </button>
+
+          {showZones && (
+            <div className="space-y-1 rounded-lg bg-[#F6FAF8] p-2.5 text-[11px] border border-[#DCE7E2]">
+              <div className="flex justify-between py-0.5">
+                <span className="text-emerald-700 font-semibold">Z1</span>
+                <span className="text-[#142620] font-mono font-semibold">{athlete.paceZones.z1_recovery}</span>
+              </div>
+              <div className="flex justify-between py-0.5">
+                <span className="text-sky-700 font-semibold">Z2</span>
+                <span className="text-[#142620] font-mono font-semibold">{athlete.paceZones.z2_aerobic}</span>
+              </div>
+              <div className="flex justify-between py-0.5">
+                <span className="text-amber-700 font-semibold">Z3</span>
+                <span className="text-[#142620] font-mono font-semibold">{athlete.paceZones.z3_tempo}</span>
+              </div>
+              <div className="flex justify-between py-0.5">
+                <span className="text-orange-600 font-semibold">Z4</span>
+                <span className="text-[#142620] font-mono font-semibold">{athlete.paceZones.z4_threshold}</span>
+              </div>
+              <div className="flex justify-between py-0.5">
+                <span className="text-[#059669] font-bold">Z5</span>
+                <span className="text-[#142620] font-mono font-bold">{athlete.paceZones.z5_interval}</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </aside>
+
+      {/* Coluna Principal */}
+      <div className="min-w-0 space-y-4">
+      {/* Card de Perfil do Atleta - visível no celular/tablet e oculto no desktop (já está na barra lateral) e na aba "Você" */}
       {activeBottomTab !== 'profile' && (
-      <div className="rounded-xl border border-[#DCE7E2] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+      <div className="lg:hidden rounded-xl border border-[#DCE7E2] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
         <div className="flex items-center gap-3.5">
           <img
             src={athlete.avatarUrl}
@@ -702,7 +852,7 @@ export function AthleteView({
               </div>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5 items-start">
               {completedFeed.map((item) => {
                 const srcBadge = getActivitySourceBadge(item);
                 const dist = item.log?.distanceKm ?? item.estimatedDistanceKm ?? 0;
@@ -919,9 +1069,9 @@ export function AthleteView({
         </section>
       ) : (
         /* ABA PLANILHA: CALENDÁRIO SEMANAL + TREINO DO DIA */
-        <>
+        <div className="space-y-4 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-start lg:space-y-0">
           {/* Calendário Semanal (acompanha data real + navegação de semanas) */}
-      <div className="rounded-xl border border-[#DCE7E2] bg-white p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-2.5">
+      <div className="lg:col-span-5 lg:sticky lg:top-20 rounded-xl border border-[#DCE7E2] bg-white p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-2.5">
         <div className="flex items-center justify-between gap-2 px-0.5">
           <div className="flex items-center gap-1.5 text-xs font-bold text-[#142620] min-w-0">
             <Calendar className="h-3.5 w-3.5 text-[#059669] shrink-0" />
@@ -1038,6 +1188,7 @@ export function AthleteView({
       </div>
 
       {/* Card de Treino do Dia (Estilo Activity Card do Strava) */}
+      <div className="lg:col-span-7">
       {currentWorkout ? (
         <div className="rounded-xl border border-[#DCE7E2] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-4">
           <div className="flex items-start justify-between gap-3">
@@ -1316,13 +1467,15 @@ export function AthleteView({
           </button>
         </div>
       )}
-        </>
+        </div>
+        </div>
       )}
+      </div>
 
-      {/* Barra Fixa de Rodapé (Início • Planilha • Correr • Terra-Média • Você) */}
+      {/* Barra Fixa de Rodapé (somente celular/tablet; no desktop a navegação fica na barra lateral esquerda) */}
       <nav
         aria-label="Navegação principal"
-        className="fixed bottom-0 inset-x-0 z-30 border-t border-[#DCE7E2] bg-white/95 backdrop-blur-md shadow-[0_-2px_10px_rgba(0,0,0,0.05)]"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 border-t border-[#DCE7E2] bg-white/95 backdrop-blur-md shadow-[0_-2px_10px_rgba(0,0,0,0.05)]"
       >
         <div className="mx-auto max-w-md grid grid-cols-5 items-end px-1.5 pt-1.5 pb-2">
           <button
