@@ -7,9 +7,12 @@ import {
   DEFAULT_JOURNEY_ROUTE_ID,
   DEFAULT_JOURNEY_START_DATE,
   getJourneyRouteById,
+  getLatestUnlockedRouteAchievement,
   getMiddleEarthAvatarById,
   getRoutePolyline,
+  getThirdPersonSceneForAchievement,
   getThirdPersonSceneForLandmark,
+  JourneyAchievement,
   JourneyCheckpoint,
   MIDDLE_EARTH_AVATARS,
   sampleRouteAtKm,
@@ -20,7 +23,8 @@ import { Compass, Eye, Flag, MapPin, Share2, Sparkles, X } from 'lucide-react';
 interface ThirdPersonJourneyModalProps {
   athlete: AthleteProfile;
   allWorkouts: Workout[];
-  activity: Workout;
+  activity?: Workout | null;
+  focusAchievement?: JourneyAchievement | null;
   isJustCompleted?: boolean;
   onClose: () => void;
   onOpenFullMap: () => void;
@@ -29,7 +33,8 @@ interface ThirdPersonJourneyModalProps {
 export function ThirdPersonJourneyModal({
   athlete,
   allWorkouts,
-  activity,
+  activity = null,
+  focusAchievement = null,
   isJustCompleted = false,
   onClose,
   onOpenFullMap,
@@ -55,7 +60,12 @@ export function ThirdPersonJourneyModal({
       .filter((w) => w.athleteId === athlete.id && w.status === 'completed' && w.scheduledDate >= startedAt)
       .forEach((w) => byId.set(w.id, w));
 
-    if (activity.athleteId === athlete.id && activity.status === 'completed' && activity.scheduledDate >= startedAt) {
+    if (
+      activity &&
+      activity.athleteId === athlete.id &&
+      activity.status === 'completed' &&
+      activity.scheduledDate >= startedAt
+    ) {
       byId.set(activity.id, activity);
     }
 
@@ -86,19 +96,31 @@ export function ThirdPersonJourneyModal({
     };
   }, [allWorkouts, athlete.id, startedAt, activity, route]);
 
-  // Escolhe o cenário 32-bit em 3ª pessoa correspondente ao trecho atual
-  const scene = useMemo(
-    () => getThirdPersonSceneForLandmark((nextCp ?? currentCp).landmark),
-    [currentCp, nextCp]
+  // Determina a conquista de história do livro em foco (ou a mais recente já alcançada pelo atleta)
+  const activeBookAchievement = useMemo(
+    () => focusAchievement ?? getLatestUnlockedRouteAchievement(route, totalKm),
+    [focusAchievement, route, totalKm]
   );
 
+  // Escolhe o cenário 32-bit em 3ª pessoa correspondente à conquista/localização atual
+  const scene = useMemo(() => {
+    if (activeBookAchievement) {
+      return getThirdPersonSceneForAchievement(
+        activeBookAchievement,
+        (nextCp ?? currentCp).landmark
+      );
+    }
+    return getThirdPersonSceneForLandmark((nextCp ?? currentCp).landmark);
+  }, [activeBookAchievement, currentCp, nextCp]);
+
   const svgPathD = useMemo(() => buildSmoothSvgPath(getRoutePolyline(route)), [route]);
-  const runnerSample = useMemo(() => sampleRouteAtKm(route, totalKm), [route, totalKm]);
+  const mapMarkerKm = focusAchievement ? focusAchievement.km : totalKm;
+  const runnerSample = useMemo(() => sampleRouteAtKm(route, mapMarkerKm), [route, mapMarkerKm]);
   const runnerPx = Math.max(28, Math.min(332, runnerSample.point.x));
   const runnerPy = Math.max(36, Math.min(606, runnerSample.point.y - 22));
 
-  const runDist = activity.log?.distanceKm ?? activity.estimatedDistanceKm ?? 0;
-  const runPace = activity.log?.avgPace || '--:-- /km';
+  const runDist = activity ? (activity.log?.distanceKm ?? activity.estimatedDistanceKm ?? 0) : totalKm;
+  const runPace = activity?.log?.avgPace || (activeBookAchievement?.bookRef ?? route.eraTag);
 
   // Intercepta botão Voltar do Android
   useEffect(() => {
@@ -164,13 +186,13 @@ export function ThirdPersonJourneyModal({
               backAvatarUrl: chosenAvatar.backImageUrl,
               routeName: route.name,
               athleteName: displayName,
-              runTitle: activity.title,
+              runTitle: activity?.title || activeBookAchievement?.title || currentCp.title,
               runDistanceKm: Number(runDist),
               runPace,
               totalJourneyKm: totalKm,
               routeTotalKm: route.totalKm,
               pct,
-              currentCheckpointTitle: currentCp.title,
+              currentCheckpointTitle: activeBookAchievement?.title || currentCp.title,
               nextCheckpointTitle: nextCp?.title,
               remainingToNextKm: remainingToNext,
             });
@@ -392,7 +414,11 @@ export function ThirdPersonJourneyModal({
           <div className="space-y-0.5 min-w-0">
             <span className="inline-flex items-center gap-1 rounded-full bg-[#059669]/90 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-sm">
               <Sparkles className="h-3 w-3" />
-              {isJustCompleted ? 'Avanço na Jornada!' : 'Onde você está'}
+              {focusAchievement
+                ? `${focusAchievement.badgeEmoji} Conquista Alcançada`
+                : isJustCompleted
+                  ? 'Avanço na Jornada!'
+                  : 'Onde você está'}
             </span>
             <h3 className="text-sm font-black text-white drop-shadow truncate pt-0.5">
               {route.name}
@@ -401,6 +427,11 @@ export function ThirdPersonJourneyModal({
               <MapPin className="h-3 w-3 shrink-0" />
               {scene.regionLabel}
             </p>
+            {activeBookAchievement?.bookRef && (
+              <p className="text-[10px] font-bold text-amber-200 drop-shadow truncate">
+                📖 {activeBookAchievement.bookRef}
+              </p>
+            )}
           </div>
 
           <button
@@ -437,15 +468,31 @@ export function ThirdPersonJourneyModal({
           )}
 
           <div className="rounded-2xl border border-emerald-300/25 bg-[#042F2E]/70 backdrop-blur-md p-3.5 text-white space-y-2.5 shadow-lg">
-            {/* Destaque da corrida */}
-            <div className="flex items-center justify-between gap-2 text-[11px]">
-              <span className="font-extrabold text-emerald-300 truncate">
-                +{Number(runDist).toFixed(2)} km • {activity.title}
-              </span>
-              <span className="font-mono font-bold text-emerald-100 shrink-0">
-                {runPace}
-              </span>
-            </div>
+            {/* Destaque da corrida OU história da localização alcançada */}
+            {activity ? (
+              <div className="flex items-center justify-between gap-2 text-[11px]">
+                <span className="font-extrabold text-emerald-300 truncate">
+                  +{Number(runDist).toFixed(2)} km • {activity.title}
+                </span>
+                <span className="font-mono font-bold text-emerald-100 shrink-0">
+                  {runPace}
+                </span>
+              </div>
+            ) : activeBookAchievement ? (
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="font-extrabold text-amber-200 truncate">
+                    {activeBookAchievement.badgeEmoji} {activeBookAchievement.title}
+                  </span>
+                  <span className="font-mono font-bold text-emerald-200 shrink-0">
+                    {activeBookAchievement.km.toLocaleString('pt-BR')} km
+                  </span>
+                </div>
+                <p className="text-[11px] text-emerald-100/90 leading-snug line-clamp-2">
+                  {activeBookAchievement.subtitle}
+                </p>
+              </div>
+            ) : null}
 
             {/* Quilometragem total na rota */}
             <div className="flex items-baseline justify-between gap-2">

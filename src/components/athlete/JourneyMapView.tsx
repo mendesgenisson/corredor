@@ -21,12 +21,14 @@ import {
 } from '@/lib/journeyData';
 import { formatIsoDateLocal } from '@/lib/weekUtils';
 import { shareJourneyCard } from '@/lib/shareCard';
+import { ThirdPersonJourneyModal } from './ThirdPersonJourneyModal';
 import {
   Award,
   Check,
   CheckCircle2,
   Compass,
   Copy,
+  Eye,
   Flag,
   Lock,
   LogOut,
@@ -93,6 +95,10 @@ export function JourneyMapView({
 
   const [selectedCheckpoint, setSelectedCheckpoint] = useState<JourneyCheckpoint | null>(null);
   const [selectedAchievement, setSelectedAchievement] = useState<JourneyAchievement | null>(null);
+  const [thirdPersonFocus, setThirdPersonFocus] = useState<{
+    open: boolean;
+    achievement: JourneyAchievement | null;
+  }>({ open: false, achievement: null });
   const [achievementTab, setAchievementTab] = useState<'midpoint' | 'distance'>('midpoint');
   const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
   const [draftAvatarId, setDraftAvatarId] = useState<string>(activeAvatarId || 'elf_m');
@@ -821,7 +827,19 @@ export function JourneyMapView({
                 transition: 'transform 1100ms cubic-bezier(0.22, 1, 0.36, 1)',
               }}
               filter={`url(#${shadowId})`}
+              className={runner.isCurrentUser ? 'cursor-pointer' : undefined}
+              onClick={
+                runner.isCurrentUser
+                  ? (e) => {
+                      e.stopPropagation();
+                      setThirdPersonFocus({ open: true, achievement: null });
+                    }
+                  : undefined
+              }
             >
+              {runner.isCurrentUser && (
+                <title>Toque no seu personagem para ver a paisagem em 3ª pessoa</title>
+              )}
               {runner.journeyAvatar ? (
                 <>
                   {/* Sombra escura natural sob os pés do personagem */}
@@ -1162,7 +1180,7 @@ export function JourneyMapView({
         )}
 
         <p className="text-center text-[10px] text-[#556B63]">
-          Toque em qualquer pino de localização para ver o marco em 32 bits ou toque no mapa para abrir em tela cheia.
+          Toque no seu personagem para ver a paisagem em 3ª pessoa, nos pinos/estrelas para ver as histórias dos livros ou no mapa para tela cheia.
         </p>
         </div>
 
@@ -1581,6 +1599,11 @@ export function JourneyMapView({
                     {selectedAchievement.betweenLabel}
                   </p>
                 )}
+                {selectedAchievement.bookRef && (
+                  <p className="inline-flex items-center gap-1 rounded-full bg-amber-100/90 border border-amber-300/80 px-2.5 py-0.5 text-[10px] font-bold text-amber-900">
+                    📖 {selectedAchievement.bookRef}
+                  </p>
+                )}
 
                 <div className="flex items-center justify-center gap-2 flex-wrap pt-0.5">
                   <span className="rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[11px] font-extrabold text-white tabular-nums">
@@ -1607,6 +1630,21 @@ export function JourneyMapView({
                 <p className="text-xs text-[#3B2F1E] leading-relaxed pt-1">
                   {selectedAchievement.subtitle}
                 </p>
+
+                {myTotalKm >= selectedAchievement.km && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const targetAch = selectedAchievement;
+                      setSelectedAchievement(null);
+                      setThirdPersonFocus({ open: true, achievement: targetAch });
+                    }}
+                    className="mt-2 w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#064E3B] hover:bg-[#047857] py-2.5 px-3 text-xs font-extrabold text-white shadow-sm transition-colors"
+                  >
+                    <Eye className="h-3.5 w-3.5 text-emerald-300" />
+                    Ver Paisagem em 3ª Pessoa
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -2036,6 +2074,15 @@ export function JourneyMapView({
             </div>
           </div>
         </div>
+      )}
+      {thirdPersonFocus.open && (
+        <ThirdPersonJourneyModal
+          athlete={athlete}
+          allWorkouts={workouts}
+          focusAchievement={thirdPersonFocus.achievement}
+          onClose={() => setThirdPersonFocus({ open: false, achievement: null })}
+          onOpenFullMap={() => setThirdPersonFocus({ open: false, achievement: null })}
+        />
       )}
     </div>
   );
