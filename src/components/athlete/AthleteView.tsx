@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { AthleteJourneyConfig, AthleteProfile, Workout, WorkoutLog } from '@/types';
+import { AthleteJourneyConfig, AthleteProfile, GuildRole, Workout, WorkoutLog } from '@/types';
 import { 
   Flame, 
   Calendar, 
@@ -29,13 +29,13 @@ import {
   TrendingUp,
   TrendingDown,
 } from 'lucide-react';
-import { shareActivityCard } from '@/lib/shareCard';
 import { WorkoutFeedbackModal } from './WorkoutFeedbackModal';
 import { LiveWorkoutRunnerModal } from './LiveWorkoutRunnerModal';
 import { JourneyMapView } from './JourneyMapView';
 import { ThirdPersonJourneyModal } from './ThirdPersonJourneyModal';
 import { ProfileProgressView } from './ProfileProgressView';
 import { ActivityDetailModal } from './ActivityDetailModal';
+import { ActivitySharePickerModal } from './ActivitySharePickerModal';
 import {
   buildWeekDaysFromMonday,
   formatIsoDateLocal,
@@ -57,6 +57,7 @@ export interface PublicFeedAthlete {
   journeyAvatarName?: string;
   journeyGroupCode?: string;
   journeyGroupName?: string;
+  journeyGroupRole?: GuildRole;
 }
 
 interface AthleteViewProps {
@@ -94,6 +95,7 @@ export function AthleteView({
   const [editingWorkout, setEditingWorkout] = useState<Workout | null>(null);
   const [runnerWorkout, setRunnerWorkout] = useState<Workout | null>(null);
   const [viewingActivityId, setViewingActivityId] = useState<string | null>(null);
+  const [sharePickerWorkout, setSharePickerWorkout] = useState<Workout | null>(null);
   const [thirdPersonActivity, setThirdPersonActivity] = useState<{
     workout: Workout;
     justCompleted: boolean;
@@ -333,28 +335,8 @@ export function AthleteView({
     });
   };
 
-  const handleShareActivity = async (item: Workout) => {
-    const dist = item.log?.distanceKm ?? item.estimatedDistanceKm ?? 0;
-    const dur = item.log?.durationMinutes ?? 0;
-    const pace = item.log?.avgPace || '--:-- /km';
-    const srcBadge = getActivitySourceBadge(item);
-    setSharingWorkoutId(item.id);
-    try {
-      await shareActivityCard({
-        athleteName: athlete.name,
-        title: item.title,
-        dateLabel: formatDateFullBr(item.scheduledDate),
-        distanceKm: Number(dist),
-        durationMinutes: dur,
-        avgPace: pace,
-        rpe: item.log?.rpeEffort,
-        sourceLabel: srcBadge.label,
-      });
-    } catch {
-      // ignora cancelamento do usuário
-    } finally {
-      setSharingWorkoutId(null);
-    }
+  const handleShareActivity = (item: Workout) => {
+    setSharePickerWorkout(item);
   };
 
   const handleDeleteCompletedWorkout = (target?: Workout) => {
@@ -664,11 +646,6 @@ export function AthleteView({
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between gap-1">
               <span className="text-[11px] font-bold text-[#059669] uppercase tracking-wider">Atleta PassoLargo</span>
-              {athlete.initialWeightKg !== undefined && (
-                <span className="text-[11px] font-semibold text-[#556B63] bg-[#F6FAF8] border border-[#DCE7E2] px-2 py-0.5 rounded-full">
-                  {athlete.initialWeightKg} kg
-                </span>
-              )}
             </div>
             <h2 className="text-lg font-extrabold text-[#142620] truncate">{athlete.name}</h2>
             <div className="flex items-center gap-1.5 text-xs text-[#556B63] mt-0.5">
@@ -1634,6 +1611,16 @@ export function AthleteView({
           />
         );
       })()}
+      {sharePickerWorkout && (
+        <ActivitySharePickerModal
+          athlete={athlete}
+          allWorkouts={workouts}
+          activity={sharePickerWorkout}
+          dateLabel={formatDateFullBr(sharePickerWorkout.scheduledDate)}
+          sourceLabel={getActivitySourceBadge(sharePickerWorkout).label}
+          onClose={() => setSharePickerWorkout(null)}
+        />
+      )}
     </div>
   );
 }

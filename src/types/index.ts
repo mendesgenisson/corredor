@@ -41,13 +41,16 @@ export interface MesocycleWeekPlan {
   focus: string;
 }
 
+export type GuildRole = 'lider' | 'vice_lider' | 'capitao' | 'guardiao' | 'membro';
+
 export interface AthleteJourneyConfig {
   routeId: string;
   startedAt: string; // YYYY-MM-DD
   avatarId?: string; // ex: 'elf_m', 'dwarf_f', 'hobbit_m', 'wizard_m', etc.
   avatarName?: string; // Nome opcional do personagem na Terra-Média
-  groupCode?: string; // Código de convite do grupo (ex: 'ANEL-4K8P')
-  groupName?: string; // Nome do grupo (ex: 'Sociedade do Anel')
+  groupCode?: string; // Código de convite da guilda (ex: 'ANEL-4K8P')
+  groupName?: string; // Nome da guilda (ex: 'Sociedade do Anel')
+  groupRole?: GuildRole; // Nível / patente na guilda (Líder, Vice-Líder, Capitão, Guardião, Membro)
   bio?: string; // Frase / bio exibida no perfil ("Você")
 }
 

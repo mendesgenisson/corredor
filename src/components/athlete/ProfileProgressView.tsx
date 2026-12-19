@@ -291,6 +291,7 @@ export function ProfileProgressView({
         avatarName: existing?.avatarName,
         groupCode: existing?.groupCode,
         groupName: existing?.groupName,
+        groupRole: existing?.groupRole,
         bio: draftBio.trim() || undefined,
       });
     }
@@ -344,7 +345,7 @@ export function ProfileProgressView({
                 title={`Personagem: ${activeAvatar.label}`}
               >
                 <img
-                  src={`${activeAvatar.imageUrl}?v=2`}
+                  src={`${activeAvatar.imageUrl}?v=3`}
                   alt={activeAvatar.label}
                   className="h-6 w-6 object-contain"
                 />

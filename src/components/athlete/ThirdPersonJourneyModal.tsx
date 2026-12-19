@@ -393,7 +393,7 @@ export function ThirdPersonJourneyModal({
               >
                 <ellipse cx="0" cy="20" rx="11" ry="3.2" fill="#0C0A09" opacity="0.45" />
                 <image
-                  href={`${chosenAvatar.imageUrl}?v=2`}
+                  href={`${chosenAvatar.imageUrl}?v=3`}
                   x="-22"
                   y="-22"
                   width="44"

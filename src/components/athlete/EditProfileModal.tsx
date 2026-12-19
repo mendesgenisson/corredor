@@ -169,6 +169,7 @@ export function EditProfileModal({ athlete, onClose, onSave }: EditProfileModalP
           avatarName: existingJourney?.avatarName,
           groupCode: existingJourney?.groupCode,
           groupName: existingJourney?.groupName,
+          groupRole: existingJourney?.groupRole,
           bio: bio.trim() || undefined,
         },
       },

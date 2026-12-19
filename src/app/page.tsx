@@ -598,6 +598,7 @@ export default function Home() {
     journeyAvatarName: a.paceZones.journey?.avatarName,
     journeyGroupCode: a.paceZones.journey?.groupCode,
     journeyGroupName: a.paceZones.journey?.groupName,
+    journeyGroupRole: a.paceZones.journey?.groupRole,
   }));
 
   const handleUpdateWorkout = (updated: Workout) => {

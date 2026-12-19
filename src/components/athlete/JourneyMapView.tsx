@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AthleteJourneyConfig, AthleteProfile, Workout } from '@/types';
+import { AthleteJourneyConfig, AthleteProfile, GuildRole, Workout } from '@/types';
 import {
   BOOK_JOURNEY_ROUTES,
   buildSmoothSvgPath,
@@ -12,11 +12,13 @@ import {
   getBookProgressForTotalKm,
   getFullMapKmFromTrilogyKm,
   getFullTrilogyAchievements,
+  getGuildRoleOption,
   getJourneyRouteById,
   getMiddleEarthAvatarById,
   getMidpointAchievementsForRoute,
   getRouteAllAchievements,
   getRoutePolyline,
+  GUILD_ROLE_OPTIONS,
   JourneyAchievement,
   JourneyCheckpoint,
   MIDDLE_EARTH_AVATARS,
@@ -57,6 +59,7 @@ export interface JourneyParticipant {
   journeyAvatarName?: string;
   journeyGroupCode?: string;
   journeyGroupName?: string;
+  journeyGroupRole?: GuildRole;
 }
 
 interface JourneyMapViewProps {
@@ -73,6 +76,7 @@ interface RunnerStanding {
   displayLabel: string;
   avatarUrl: string;
   journeyAvatar?: MiddleEarthAvatarOption;
+  guildRole?: GuildRole;
   isCurrentUser: boolean;
   /** Quilometragem dentro do Livro selecionado (sequencial) */
   totalKm: number;
@@ -96,6 +100,8 @@ export function JourneyMapView({
   const activeAvatarName = athlete.paceZones.journey?.avatarName || '';
   const activeGroupCode = athlete.paceZones.journey?.groupCode?.trim().toUpperCase() || '';
   const activeGroupName = athlete.paceZones.journey?.groupName?.trim() || '';
+  const activeGroupRole: GuildRole = athlete.paceZones.journey?.groupRole || 'lider';
+  const activeGroupRoleOpt = getGuildRoleOption(activeGroupRole);
   const activeAvatar = getMiddleEarthAvatarById(activeAvatarId);
   const route = getJourneyRouteById(activeRouteId);
 
@@ -116,6 +122,8 @@ export function JourneyMapView({
   const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
   const [groupModalTab, setGroupModalTab] = useState<'create' | 'join'>('create');
   const [draftGroupName, setDraftGroupName] = useState('');
+  const [editGuildName, setEditGuildName] = useState(activeGroupName);
+  const [editGuildRole, setEditGuildRole] = useState<GuildRole>(activeGroupRole);
   const [draftJoinCode, setDraftJoinCode] = useState('');
   const [groupFeedback, setGroupFeedback] = useState<string | null>(null);
   const [copiedInvite, setCopiedInvite] = useState(false);
@@ -302,9 +310,10 @@ export function JourneyMapView({
       journeyAvatarName: athlete.paceZones.journey?.avatarName,
       journeyGroupCode: activeGroupCode || undefined,
       journeyGroupName: activeGroupName || undefined,
+      journeyGroupRole: activeGroupCode ? activeGroupRole : undefined,
     });
     return Array.from(map.values());
-  }, [athlete, allAthletes, activeGroupCode, activeGroupName]);
+  }, [athlete, allAthletes, activeGroupCode, activeGroupName, activeGroupRole]);
 
   const standings = useMemo<RunnerStanding[]>(() => {
     return participants
@@ -345,6 +354,7 @@ export function JourneyMapView({
           displayLabel: customLabel || (isCurrentUser ? 'Você' : firstName),
           avatarUrl: p.avatarUrl,
           journeyAvatar,
+          guildRole: p.journeyGroupRole,
           isCurrentUser,
           totalKm,
           rawTotalKm,
@@ -402,6 +412,8 @@ export function JourneyMapView({
       avatarName: 'avatarName' in patch ? patch.avatarName : activeAvatarName || undefined,
       groupCode: 'groupCode' in patch ? patch.groupCode : activeGroupCode || undefined,
       groupName: 'groupName' in patch ? patch.groupName : activeGroupName || undefined,
+      groupRole: 'groupRole' in patch ? patch.groupRole : athlete.paceZones.journey?.groupRole,
+      bio: 'bio' in patch ? patch.bio : athlete.paceZones.journey?.bio,
     });
   };
 
@@ -452,9 +464,22 @@ export function JourneyMapView({
     e.preventDefault();
     const cleanName = draftGroupName.trim() || 'Sociedade do Anel';
     const code = generateGroupCode(cleanName);
-    persistJourneyPatch({ groupCode: code, groupName: cleanName });
+    persistJourneyPatch({ groupCode: code, groupName: cleanName, groupRole: 'lider' });
+    setEditGuildName(cleanName);
+    setEditGuildRole('lider');
     setDraftGroupName('');
-    setGroupFeedback(`Grupo "${cleanName}" criado! Compartilhe o convite com seus amigos.`);
+    setGroupFeedback(`Guilda "${cleanName}" criada! Você é o 👑 Líder.`);
+  };
+
+  const handleSaveGuildOptions = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = editGuildName.trim() || activeGroupName || 'Sociedade do Anel';
+    persistJourneyPatch({
+      groupName: cleanName,
+      groupRole: editGuildRole,
+    });
+    const roleOpt = getGuildRoleOption(editGuildRole);
+    setGroupFeedback(`Guilda atualizada: "${cleanName}" (${roleOpt.emoji} ${roleOpt.label})!`);
   };
 
   const handleJoinGroup = (e: React.FormEvent) => {
@@ -467,10 +492,12 @@ export function JourneyMapView({
     const existingMember = allAthletes.find(
       (a) => a.journeyGroupCode?.trim().toUpperCase() === normalizedCode
     );
-    const resolvedName = existingMember?.journeyGroupName || `Grupo ${normalizedCode}`;
-    persistJourneyPatch({ groupCode: normalizedCode, groupName: resolvedName });
+    const resolvedName = existingMember?.journeyGroupName || `Guilda ${normalizedCode}`;
+    persistJourneyPatch({ groupCode: normalizedCode, groupName: resolvedName, groupRole: 'membro' });
+    setEditGuildName(resolvedName);
+    setEditGuildRole('membro');
     setDraftJoinCode('');
-    setGroupFeedback(`Você entrou no grupo "${resolvedName}"!`);
+    setGroupFeedback(`Você entrou na guilda "${resolvedName}"!`);
     setTimeout(() => {
       setIsGroupModalOpen(false);
       setGroupFeedback(null);
@@ -478,10 +505,10 @@ export function JourneyMapView({
   };
 
   const handleLeaveGroup = () => {
-    if (!window.confirm('Sair deste grupo? Você voltará a ver apenas o seu próprio bonequinho no mapa.')) {
+    if (!window.confirm('Sair desta guilda? Você voltará a ver apenas o seu próprio bonequinho no mapa.')) {
       return;
     }
-    persistJourneyPatch({ groupCode: undefined, groupName: undefined });
+    persistJourneyPatch({ groupCode: undefined, groupName: undefined, groupRole: undefined });
     setGroupFeedback(null);
     setIsGroupModalOpen(false);
   };
@@ -872,7 +899,7 @@ export function JourneyMapView({
                   {/* Sombra escura natural sob os pés do personagem */}
                   <ellipse cx="0" cy="20" rx="11" ry="3.2" fill="#0C0A09" opacity="0.45" />
                   <image
-                    href={`${runner.journeyAvatar.imageUrl}?v=2`}
+                    href={`${runner.journeyAvatar.imageUrl}?v=3`}
                     x="-22"
                     y="-22"
                     width="44"
@@ -1059,7 +1086,9 @@ export function JourneyMapView({
               type="button"
               onClick={() => {
                 setGroupFeedback(null);
-                setGroupModalTab(activeGroupCode ? 'create' : 'create');
+                setEditGuildName(activeGroupName || 'Sociedade do Anel');
+                setEditGuildRole(activeGroupRole);
+                setGroupModalTab('create');
                 setIsGroupModalOpen(true);
               }}
               className="flex items-center gap-2 min-w-0 text-left flex-1"
@@ -1070,13 +1099,13 @@ export function JourneyMapView({
               <div className="min-w-0">
                 <p className="text-[11px] font-extrabold text-[#142620] truncate">
                   {activeGroupCode
-                    ? `${activeGroupName || 'Meu Grupo'} • ${activeGroupCode}`
-                    : 'Grupo na Terra-Média (Privado)'}
+                    ? `${activeGroupName || 'Minha Guilda'} • ${activeGroupRoleOpt.emoji} ${activeGroupRoleOpt.label}`
+                    : 'Guilda na Terra-Média (Privada)'}
                 </p>
                 <p className="text-[10px] text-[#556B63] truncate">
                   {activeGroupCode
-                    ? `${standings.length} ${standings.length === 1 ? 'amigo' : 'amigos'} visíveis no seu mapa`
-                    : 'Crie um grupo e convide amigos para correrem juntos no mapa'}
+                    ? `${activeGroupCode} • ${standings.length} ${standings.length === 1 ? 'membro' : 'membros'} no mapa`
+                    : 'Crie uma guilda e convide amigos para correrem juntos no mapa'}
                 </p>
               </div>
             </button>
@@ -1087,7 +1116,7 @@ export function JourneyMapView({
                     type="button"
                     onClick={() => void handleInviteFriends()}
                     className="inline-flex items-center gap-1 rounded-md bg-[#059669] hover:bg-[#047857] px-2.5 py-1.5 text-[10px] font-extrabold text-white transition-colors"
-                    title="Compartilhar convite do grupo"
+                    title="Compartilhar convite da guilda"
                   >
                     {copiedInvite ? <Check className="h-3 w-3" /> : <UserPlus className="h-3 w-3" />}
                     {copiedInvite ? 'Copiado' : 'Convidar'}
@@ -1096,6 +1125,9 @@ export function JourneyMapView({
                     type="button"
                     onClick={() => {
                       setGroupFeedback(null);
+                      setEditGuildName(activeGroupName || 'Sociedade do Anel');
+                      setEditGuildRole(activeGroupRole);
+                      setGroupModalTab('create');
                       setIsGroupModalOpen(true);
                     }}
                     className="rounded-md border border-[#DCE7E2] bg-white hover:border-[#059669]/40 px-2 py-1.5 text-[10px] font-bold text-[#556B63] transition-colors"
@@ -1114,7 +1146,7 @@ export function JourneyMapView({
                   className="inline-flex items-center gap-1 rounded-md bg-[#064E3B] hover:bg-[#047857] px-2.5 py-1.5 text-[10px] font-extrabold text-white transition-colors"
                 >
                   <UserPlus className="h-3 w-3" />
-                  Grupo
+                  Guilda
                 </button>
               )}
             </div>
@@ -1383,6 +1415,9 @@ export function JourneyMapView({
                   <div className="min-w-0">
                     <p className="text-xs font-extrabold text-[#142620] truncate">
                       {runner.name} {runner.isCurrentUser ? '(Você)' : ''}
+                      {activeGroupCode && runner.guildRole
+                        ? ` • ${getGuildRoleOption(runner.guildRole).emoji} ${getGuildRoleOption(runner.guildRole).label}`
+                        : ''}
                       {runner.journeyAvatar ? ` • ${runner.journeyAvatar.label}` : ''}
                     </p>
                     <p className="text-[10px] text-[#556B63] truncate">
@@ -1871,7 +1906,7 @@ export function JourneyMapView({
                         <>
                           <ellipse cx="0" cy="20" rx="11" ry="3.2" fill="#0C0A09" opacity="0.45" />
                           <image
-                            href={`${runner.journeyAvatar.imageUrl}?v=2`}
+                            href={`${runner.journeyAvatar.imageUrl}?v=3`}
                             x="-22"
                             y="-22"
                             width="44"
@@ -2201,33 +2236,36 @@ export function JourneyMapView({
               <div className="flex items-center gap-2 min-w-0">
                 <Users className="h-4 w-4 text-emerald-300 shrink-0" />
                 <span className="text-xs font-extrabold truncate">
-                  Grupo na Terra-Média
+                  Guilda na Terra-Média
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setIsGroupModalOpen(false)}
                 className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/15 hover:bg-white/25 text-white transition-colors shrink-0"
-                aria-label="Fechar modal de grupo"
+                aria-label="Fechar modal da guilda"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="p-4 space-y-4">
+            <div className="p-4 space-y-4 max-h-[82dvh] overflow-y-auto">
               {activeGroupCode ? (
                 <div className="space-y-3">
                   <div className="rounded-xl border border-[#059669]/35 bg-white p-3.5 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <div>
+                      <div className="min-w-0">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-[#059669]">
-                          Seu Grupo Ativo
+                          Sua Guilda Ativa
                         </span>
-                        <h4 className="text-sm font-extrabold text-[#142620]">
+                        <h4 className="text-sm font-extrabold text-[#142620] truncate">
                           {activeGroupName || 'Sociedade do Anel'}
                         </h4>
+                        <span className="inline-flex items-center gap-1 mt-0.5 rounded-full bg-amber-100 border border-amber-300 px-2 py-0.5 text-[10px] font-extrabold text-amber-900">
+                          {activeGroupRoleOpt.emoji} {activeGroupRoleOpt.label}
+                        </span>
                       </div>
-                      <span className="rounded-lg bg-[#ECFDF5] border border-[#059669]/30 px-2.5 py-1 font-mono text-xs font-black text-[#064E3B]">
+                      <span className="rounded-lg bg-[#ECFDF5] border border-[#059669]/30 px-2.5 py-1 font-mono text-xs font-black text-[#064E3B] shrink-0">
                         {activeGroupCode}
                       </span>
                     </div>
@@ -2236,11 +2274,64 @@ export function JourneyMapView({
                     </p>
                   </div>
 
+                  {/* Editar Nome da Guilda e Nível / Patente */}
+                  <form
+                    onSubmit={handleSaveGuildOptions}
+                    className="rounded-xl border border-[#DCE7E2] bg-white p-3.5 space-y-3"
+                  >
+                    <div>
+                      <label className="block text-[11px] font-bold text-[#142620] mb-1">
+                        Nome da Guilda
+                      </label>
+                      <input
+                        type="text"
+                        value={editGuildName}
+                        onChange={(e) => setEditGuildName(e.target.value)}
+                        placeholder="Ex: Sociedade do Anel"
+                        maxLength={28}
+                        className="w-full rounded-lg border border-[#DCE7E2] bg-[#F6FAF8] px-3 py-2 text-xs font-bold text-[#142620] focus:border-[#059669] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-bold text-[#142620] mb-1.5">
+                        Seu Nível / Patente na Guilda
+                      </label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {GUILD_ROLE_OPTIONS.map((roleOpt) => {
+                          const selected = editGuildRole === roleOpt.id;
+                          return (
+                            <button
+                              key={roleOpt.id}
+                              type="button"
+                              onClick={() => setEditGuildRole(roleOpt.id)}
+                              className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-extrabold transition-all ${
+                                selected
+                                  ? 'border-[#064E3B] bg-[#064E3B] text-white shadow-xs'
+                                  : 'border-[#DCE7E2] bg-[#F6FAF8] text-[#142620] hover:border-[#059669]/50'
+                              }`}
+                            >
+                              <span>{roleOpt.emoji}</span>
+                              {roleOpt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="w-full rounded-lg bg-[#059669] hover:bg-[#047857] py-2 text-xs font-extrabold text-white shadow-xs transition-colors"
+                    >
+                      Salvar Alterações da Guilda
+                    </button>
+                  </form>
+
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => void handleInviteFriends()}
-                      className="flex items-center justify-center gap-1.5 rounded-lg bg-[#059669] hover:bg-[#047857] py-2.5 px-3 text-xs font-extrabold text-white shadow-xs transition-colors"
+                      className="flex items-center justify-center gap-1.5 rounded-lg bg-[#064E3B] hover:bg-[#047857] py-2.5 px-3 text-xs font-extrabold text-white shadow-xs transition-colors"
                     >
                       <Share2 className="h-3.5 w-3.5" />
                       Enviar Convite
@@ -2274,7 +2365,7 @@ export function JourneyMapView({
                       }}
                       className="text-[11px] font-bold text-[#059669] hover:underline"
                     >
-                      Trocar de grupo (usar outro código)
+                      Trocar de guilda (usar outro código)
                     </button>
                     <button
                       type="button"
@@ -2300,7 +2391,7 @@ export function JourneyMapView({
                         type="submit"
                         className="w-full rounded-lg bg-[#064E3B] hover:bg-[#047857] py-2 text-xs font-extrabold text-white transition-colors"
                       >
-                        Entrar neste Grupo
+                        Entrar nesta Guilda
                       </button>
                     </form>
                   )}

@@ -448,6 +448,8 @@ export interface MiddleEarthAvatarOption {
   title: string;
   imageUrl: string;
   backImageUrl: string;
+  /** Sprite detalhado correndo de lado (usado no card personalizado de compartilhamento) */
+  sideImageUrl?: string;
 }
 
 export const MIDDLE_EARTH_AVATARS: MiddleEarthAvatarOption[] = [
@@ -459,6 +461,7 @@ export const MIDDLE_EARTH_AVATARS: MiddleEarthAvatarOption[] = [
     title: 'Patrulheiro Élfico',
     imageUrl: '/maps/avatars/elf_m.png',
     backImageUrl: '/maps/avatars-back/elf_m.png',
+    sideImageUrl: '/maps/avatars-side/elf_m.png',
   },
   {
     id: 'elf_f',
@@ -474,9 +477,10 @@ export const MIDDLE_EARTH_AVATARS: MiddleEarthAvatarOption[] = [
     label: 'Anão',
     race: 'Anões',
     gender: 'M',
-    title: 'Guerreiro de Erebor',
+    title: 'Guerreiro de Khazad-dûm',
     imageUrl: '/maps/avatars/dwarf_m.png',
-    backImageUrl: '/maps/avatars-back/dwarf_m.png',
+    backImageUrl: '/maps/avatars-back/dwarf_m.png?v=3',
+    sideImageUrl: '/maps/avatars-side/dwarf_m.png',
   },
   {
     id: 'dwarf_f',
@@ -486,6 +490,7 @@ export const MIDDLE_EARTH_AVATARS: MiddleEarthAvatarOption[] = [
     title: 'Guardiã das Montanhas',
     imageUrl: '/maps/avatars/dwarf_f.png',
     backImageUrl: '/maps/avatars-back/dwarf_f.png',
+    sideImageUrl: '/maps/avatars-side/dwarf_f.png',
   },
   {
     id: 'human_m',
@@ -495,6 +500,7 @@ export const MIDDLE_EARTH_AVATARS: MiddleEarthAvatarOption[] = [
     title: 'Guardião Dúnedain',
     imageUrl: '/maps/avatars/human_m.png',
     backImageUrl: '/maps/avatars-back/human_m.png',
+    sideImageUrl: '/maps/avatars-side/human_m.png',
   },
   {
     id: 'human_f',
@@ -504,6 +510,7 @@ export const MIDDLE_EARTH_AVATARS: MiddleEarthAvatarOption[] = [
     title: 'Escudeira de Rohan',
     imageUrl: '/maps/avatars/human_f.png',
     backImageUrl: '/maps/avatars-back/human_f.png',
+    sideImageUrl: '/maps/avatars-side/human_f.png',
   },
   {
     id: 'hobbit_m',
@@ -547,6 +554,16 @@ export interface ThirdPersonSceneInfo {
   imageUrl: string;
   regionLabel: string;
   atmosphereText: string;
+}
+
+/**
+ * Converte a imagem de estrada em 3ª pessoa (de frente) para a mesma paisagem
+ * em perspectiva lateral (side-scrolling 2D) para o card do personagem correndo de lado.
+ */
+export function getSideScrollingSceneUrl(roadImageUrl: string): string {
+  return roadImageUrl
+    .replace('/maps/scenes/', '/maps/scenes-side/')
+    .replace('-road.jpg', '-side.jpg');
 }
 
 /**
@@ -1442,6 +1459,26 @@ export function getRouteAllAchievements(route: JourneyRoute): JourneyAchievement
 
   const midpoints = getMidpointAchievementsForRoute(route.id);
   return [...checkpointAchievements, ...midpoints].sort((a, b) => a.km - b.km);
+}
+
+export interface GuildRoleOption {
+  id: 'lider' | 'vice_lider' | 'capitao' | 'guardiao' | 'membro';
+  label: string;
+  emoji: string;
+}
+
+export const GUILD_ROLE_OPTIONS: GuildRoleOption[] = [
+  { id: 'lider', label: 'Líder', emoji: '👑' },
+  { id: 'vice_lider', label: 'Vice-Líder', emoji: '🛡️' },
+  { id: 'capitao', label: 'Capitão', emoji: '⚔️' },
+  { id: 'guardiao', label: 'Guardião', emoji: '🏹' },
+  { id: 'membro', label: 'Membro', emoji: '🥾' },
+];
+
+export function getGuildRoleOption(
+  role?: 'lider' | 'vice_lider' | 'capitao' | 'guardiao' | 'membro'
+): GuildRoleOption {
+  return GUILD_ROLE_OPTIONS.find((r) => r.id === role) || GUILD_ROLE_OPTIONS[4];
 }
 
 export const DEFAULT_JOURNEY_ROUTE_ID = 'condado_valfenda';
