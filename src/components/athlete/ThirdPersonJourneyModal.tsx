@@ -4,8 +4,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AthleteProfile, Workout } from '@/types';
 import {
   buildSmoothSvgPath,
-  DEFAULT_JOURNEY_ROUTE_ID,
   DEFAULT_JOURNEY_START_DATE,
+  getActiveBookRouteForTotalKm,
+  getBookProgressForTotalKm,
   getJourneyRouteById,
   getLatestUnlockedRouteAchievement,
   getMiddleEarthAvatarById,
@@ -45,16 +46,15 @@ export function ThirdPersonJourneyModal({
   const historyPushedRef = useRef(false);
   const mapSvgRef = useRef<SVGSVGElement | null>(null);
 
-  const routeId = athlete.paceZones.journey?.routeId || DEFAULT_JOURNEY_ROUTE_ID;
+  const savedRouteId = athlete.paceZones.journey?.routeId;
   const startedAt = athlete.paceZones.journey?.startedAt || DEFAULT_JOURNEY_START_DATE;
-  const route = getJourneyRouteById(routeId);
 
   const chosenAvatar =
     getMiddleEarthAvatarById(athlete.paceZones.journey?.avatarId) || MIDDLE_EARTH_AVATARS[0];
   const displayName = athlete.paceZones.journey?.avatarName?.trim() || athlete.name;
 
-  // Calcula o progresso acumulado do atleta na rota (incluindo a atividade atual se recém-concluída)
-  const { totalKm, pct, currentCp, nextCp, remainingToNext } = useMemo(() => {
+  // Calcula o progresso acumulado e o livro sequencial ativo do atleta
+  const { route, totalKm, pct, currentCp, nextCp, remainingToNext } = useMemo(() => {
     const byId = new Map<string, Workout>();
     allWorkouts
       .filter((w) => w.athleteId === athlete.id && w.status === 'completed' && w.scheduledDate >= startedAt)
@@ -73,12 +73,22 @@ export function ThirdPersonJourneyModal({
       (acc, w) => acc + (w.log?.distanceKm ?? w.estimatedDistanceKm ?? 0),
       0
     );
-    const total = Number(sumKm.toFixed(2));
-    const progressPct = Math.min(100, Math.round(Math.max(0, Math.min(1, total / route.totalKm)) * 100));
+    const rawTotal = Number(sumKm.toFixed(2));
+    const resolvedRoute =
+      savedRouteId && savedRouteId !== 'jornada_completa_anel'
+        ? getJourneyRouteById(savedRouteId)
+        : getActiveBookRouteForTotalKm(rawTotal);
 
-    let cur: JourneyCheckpoint = route.checkpoints[0];
+    const bookProg = getBookProgressForTotalKm(resolvedRoute.id, rawTotal);
+    const total = bookProg.bookKm;
+    const progressPct = Math.min(
+      100,
+      Math.round(Math.max(0, Math.min(1, total / resolvedRoute.totalKm)) * 100)
+    );
+
+    let cur: JourneyCheckpoint = resolvedRoute.checkpoints[0];
     let nxt: JourneyCheckpoint | null = null;
-    for (const cp of route.checkpoints) {
+    for (const cp of resolvedRoute.checkpoints) {
       if (total >= cp.km) {
         cur = cp;
       } else if (!nxt) {
@@ -88,13 +98,14 @@ export function ThirdPersonJourneyModal({
 
     const rem = nxt ? Math.max(0, Number((nxt.km - total).toFixed(1))) : 0;
     return {
+      route: resolvedRoute,
       totalKm: total,
       pct: progressPct,
       currentCp: cur,
       nextCp: nxt,
       remainingToNext: rem,
     };
-  }, [allWorkouts, athlete.id, startedAt, activity, route]);
+  }, [allWorkouts, athlete.id, startedAt, activity, savedRouteId]);
 
   // Determina a conquista de história do livro em foco (ou a mais recente já alcançada pelo atleta)
   const activeBookAchievement = useMemo(

@@ -58,7 +58,7 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
   {
     id: 'condado_valfenda',
     name: 'Do Condado a Valfenda',
-    shortName: 'Condado • 737 km',
+    shortName: 'A Sociedade do Anel',
     eraTag: 'A Sociedade do Anel',
     totalKm: 737,
     medalTitle: 'Guardião de Valfenda',
@@ -149,7 +149,7 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
   {
     id: 'moria_minas_tirith',
     name: 'De Moria a Minas Tirith',
-    shortName: 'Gondor • 1.160 km',
+    shortName: 'As Duas Torres',
     eraTag: 'As Duas Torres',
     totalKm: 1160,
     medalTitle: 'Cavaleiro de Gondor',
@@ -237,7 +237,7 @@ export const JOURNEY_ROUTES: JourneyRoute[] = [
   {
     id: 'caminho_mordor',
     name: 'O Caminho de Mordor',
-    shortName: 'Mordor • 322 km',
+    shortName: 'O Retorno do Rei',
     eraTag: 'O Retorno do Rei',
     totalKm: 322,
     medalTitle: 'Portador do Anel',
@@ -679,14 +679,16 @@ export function getThirdPersonSceneForAchievement(
     };
   }
 
-  // Mordor, Portão Negro, Barad-dûr, Gorgoroth, Orodruin
+  // Mordor, Portão Negro, Barad-dûr, Gorgoroth, Orodruin, Pântanos Mortos
   if (
     id.includes('marcha-orcs') ||
     id.includes('barad-dur') ||
     id.includes('estrela') ||
     id.includes('estrada-sauron') ||
     id.includes('portao-negro') ||
-    id.includes('gorgoroth')
+    id.includes('gorgoroth') ||
+    id.includes('pantano') ||
+    id.includes('dead_marshes')
   ) {
     return {
       imageUrl: '/maps/scenes/mordor-road.jpg',
@@ -732,8 +734,8 @@ export interface JourneyAchievement {
   km: number;
   title: string;
   subtitle: string;
-  /** 'distance' = conquista global por km; 'midpoint' = local entre marcos; 'checkpoint' = marco principal da rota */
-  category: 'distance' | 'midpoint' | 'checkpoint';
+  /** 'distance' = conquista global por km; 'midpoint' = local entre marcos; 'checkpoint' = marco principal da rota; 'trilogy' = marco/evento do Mapa Completo da Trilogia */
+  category: 'distance' | 'midpoint' | 'checkpoint' | 'trilogy';
   routeId?: string;
   betweenLabel?: string;
   badgeEmoji: string;
@@ -1445,8 +1447,145 @@ export function getRouteAllAchievements(route: JourneyRoute): JourneyAchievement
 export const DEFAULT_JOURNEY_ROUTE_ID = 'condado_valfenda';
 export const DEFAULT_JOURNEY_START_DATE = '2026-01-01';
 
+/** As 3 etapas sequenciais da trilogia (Livro I → Livro II → Livro III) */
+export const BOOK_JOURNEY_ROUTES: JourneyRoute[] = JOURNEY_ROUTES.filter(
+  (r) => r.id !== 'jornada_completa_anel'
+);
+
+/** Mapa geral completo da trilogia (somente visualização panorâmica) */
+export const FULL_TRILOGY_ROUTE: JourneyRoute =
+  JOURNEY_ROUTES.find((r) => r.id === 'jornada_completa_anel') || JOURNEY_ROUTES[0];
+
+/** Quilometragem acumulada necessária para desbloquear cada livro na sequência */
+export const BOOK_SEQUENCE_OFFSETS: Record<string, number> = {
+  condado_valfenda: 0,
+  moria_minas_tirith: 737,
+  caminho_mordor: 737 + 1160, // 1.897 km
+};
+
+export const TRILOGY_BOOKS_TOTAL_KM = 737 + 1160 + 322; // 2.219 km
+
+export interface SequentialBookProgress {
+  bookNumber: 1 | 2 | 3;
+  offsetKm: number;
+  bookKm: number;
+  unlocked: boolean;
+  completed: boolean;
+  unlockRemainingKm: number;
+}
+
+export function getBookProgressForTotalKm(
+  routeId: string,
+  rawTotalKm: number
+): SequentialBookProgress {
+  const safeTotal = Math.max(0, rawTotalKm);
+  const route = BOOK_JOURNEY_ROUTES.find((r) => r.id === routeId) || BOOK_JOURNEY_ROUTES[0];
+  const offsetKm = BOOK_SEQUENCE_OFFSETS[route.id] ?? 0;
+  const bookNumber: 1 | 2 | 3 =
+    route.id === 'caminho_mordor' ? 3 : route.id === 'moria_minas_tirith' ? 2 : 1;
+  const unlocked = safeTotal >= offsetKm;
+  const unlockRemainingKm = Math.max(0, Number((offsetKm - safeTotal).toFixed(1)));
+  const bookKm = unlocked
+    ? Math.min(route.totalKm, Number((safeTotal - offsetKm).toFixed(2)))
+    : 0;
+  const completed = bookKm >= route.totalKm;
+  return {
+    bookNumber,
+    offsetKm,
+    bookKm,
+    unlocked,
+    completed,
+    unlockRemainingKm,
+  };
+}
+
+export function getActiveBookRouteForTotalKm(rawTotalKm: number): JourneyRoute {
+  if (rawTotalKm >= BOOK_SEQUENCE_OFFSETS.caminho_mordor) {
+    return BOOK_JOURNEY_ROUTES[2];
+  }
+  if (rawTotalKm >= BOOK_SEQUENCE_OFFSETS.moria_minas_tirith) {
+    return BOOK_JOURNEY_ROUTES[1];
+  }
+  return BOOK_JOURNEY_ROUTES[0];
+}
+
+export function getFullMapKmFromTrilogyKm(rawTotalKm: number): number {
+  const ratio = Math.max(0, Math.min(1, rawTotalKm / TRILOGY_BOOKS_TOTAL_KM));
+  return Number((ratio * FULL_TRILOGY_ROUTE.totalKm).toFixed(2));
+}
+
+/**
+ * Converte uma distância no Mapa Completo (0..2.863 km) para a quilometragem
+ * real acumulada nos 3 livros sequenciais (0..2.219 km), garantindo que as
+ * conquistas do Mapa Completo (como Pântanos Mortos, Caradhras, Emyn Muil e Portão Negro)
+ * desbloqueiem no instante exato em que o personagem cruzar o marco!
+ */
+export function getTrilogyKmFromFullMapKm(fullMapKm: number): number {
+  const ratio = Math.max(0, Math.min(1, fullMapKm / FULL_TRILOGY_ROUTE.totalKm));
+  return Math.round(ratio * TRILOGY_BOOKS_TOTAL_KM);
+}
+
+/**
+ * Retorna as conquistas da Trilogia / Mapa Completo (incluindo Pântanos Mortos,
+ * Caradhras, Emyn Muil e Portão Negro), desbloqueadas automaticamente pelo total
+ * de km acumulados nos 3 livros.
+ */
+export function getFullTrilogyAchievements(): JourneyAchievement[] {
+  const cpAchievements: JourneyAchievement[] = FULL_TRILOGY_ROUTE.checkpoints
+    .filter((cp) => cp.km > 0)
+    .map((cp) => {
+      const isFinish = cp.km === FULL_TRILOGY_ROUTE.totalKm;
+      const trilogyKm = getTrilogyKmFromFullMapKm(cp.km);
+      return {
+        id: `trilogy-cp-${cp.landmark}-${cp.km}`,
+        routeId: FULL_TRILOGY_ROUTE.id,
+        km: trilogyKm,
+        title: cp.title,
+        subtitle: cp.subtitle,
+        category: 'trilogy',
+        betweenLabel: isFinish
+          ? `Mapa Completo • ${FULL_TRILOGY_ROUTE.medalTitle}`
+          : 'Marco do Mapa Completo',
+        bookRef:
+          cp.landmark === 'dead_marshes'
+            ? 'As Duas Torres • Livro IV, Cap. 2'
+            : cp.landmark === 'rivendell'
+              ? 'A Sociedade do Anel • Livro II, Cap. 2'
+              : cp.landmark === 'moria_gates'
+                ? 'A Sociedade do Anel • Livro II, Cap. 4'
+                : cp.landmark === 'lothlorien'
+                  ? 'A Sociedade do Anel • Livro II, Cap. 6'
+                  : 'O Retorno do Rei • Livro VI, Cap. 3',
+        badgeEmoji: isFinish ? '👑' : '🗺️',
+        imageUrl: `/maps/landmarks/${cp.landmark}.png`,
+        tier: isFinish ? 'legendary' : cp.landmark === 'dead_marshes' ? 'legendary' : 'gold',
+      };
+    });
+
+  // Eventos exclusivos do Mapa Completo que conectam os 3 livros
+  const exclusiveMidpointIds = new Set([
+    'full-caradhras',
+    'full-anduin',
+    'full-emyn-muil',
+    'full-portao-negro',
+  ]);
+
+  const extraMidpoints: JourneyAchievement[] = ROUTE_MIDPOINT_ACHIEVEMENTS.filter((a) =>
+    exclusiveMidpointIds.has(a.id)
+  ).map((a) => ({
+    ...a,
+    id: `trilogy-${a.id}`,
+    km: getTrilogyKmFromFullMapKm(a.km),
+    category: 'trilogy',
+    betweenLabel: 'Travessia da Trilogia • Mapa Completo',
+  }));
+
+  return [...cpAchievements, ...extraMidpoints].sort((a, b) => a.km - b.km);
+}
+
 export function getJourneyRouteById(routeId?: string): JourneyRoute {
-  return JOURNEY_ROUTES.find((r) => r.id === routeId) || JOURNEY_ROUTES[0];
+  const found = BOOK_JOURNEY_ROUTES.find((r) => r.id === routeId);
+  return found || BOOK_JOURNEY_ROUTES[0];
 }
 
 /**

@@ -3,21 +3,26 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AthleteJourneyConfig, AthleteProfile, Workout } from '@/types';
 import {
+  BOOK_JOURNEY_ROUTES,
   buildSmoothSvgPath,
   DEFAULT_JOURNEY_ROUTE_ID,
   DEFAULT_JOURNEY_START_DATE,
   DISTANCE_ACHIEVEMENTS,
+  FULL_TRILOGY_ROUTE,
+  getBookProgressForTotalKm,
+  getFullMapKmFromTrilogyKm,
+  getFullTrilogyAchievements,
   getJourneyRouteById,
   getMiddleEarthAvatarById,
   getMidpointAchievementsForRoute,
   getRouteAllAchievements,
   getRoutePolyline,
-  JOURNEY_ROUTES,
   JourneyAchievement,
   JourneyCheckpoint,
   MIDDLE_EARTH_AVATARS,
   MiddleEarthAvatarOption,
   sampleRouteAtKm,
+  TRILOGY_BOOKS_TOTAL_KM,
 } from '@/lib/journeyData';
 import { formatIsoDateLocal } from '@/lib/weekUtils';
 import { shareJourneyCard } from '@/lib/shareCard';
@@ -32,6 +37,7 @@ import {
   Flag,
   Lock,
   LogOut,
+  Map as MapIcon,
   MapPin,
   Maximize2,
   RotateCcw,
@@ -68,7 +74,10 @@ interface RunnerStanding {
   avatarUrl: string;
   journeyAvatar?: MiddleEarthAvatarOption;
   isCurrentUser: boolean;
+  /** Quilometragem dentro do Livro selecionado (sequencial) */
   totalKm: number;
+  /** Quilometragem total acumulada na trilogia desde startedAt */
+  rawTotalKm: number;
   progress01: number;
   pct: number;
   currentCheckpoint: JourneyCheckpoint;
@@ -100,7 +109,7 @@ export function JourneyMapView({
     achievement: JourneyAchievement | null;
   }>({ open: false, achievement: null });
   const [journeySubTab, setJourneySubTab] = useState<'map' | 'medals'>('map');
-  const [achievementTab, setAchievementTab] = useState<'midpoint' | 'distance'>('midpoint');
+  const [achievementTab, setAchievementTab] = useState<'midpoint' | 'trilogy' | 'distance'>('midpoint');
   const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
   const [draftAvatarId, setDraftAvatarId] = useState<string>(activeAvatarId || 'elf_m');
   const [draftAvatarName, setDraftAvatarName] = useState<string>(activeAvatarName);
@@ -112,6 +121,7 @@ export function JourneyMapView({
   const [copiedInvite, setCopiedInvite] = useState(false);
   const [animFactor, setAnimFactor] = useState(0);
   const [isMapFullscreen, setIsMapFullscreen] = useState(false);
+  const [isFullTrilogyModalOpen, setIsFullTrilogyModalOpen] = useState(false);
   const [mapScale, setMapScale] = useState(1);
   const [mapTranslate, setMapTranslate] = useState({ x: 0, y: 0 });
   const [isSharing, setIsSharing] = useState(false);
@@ -119,6 +129,7 @@ export function JourneyMapView({
   const fullscreenHistoryPushedRef = useRef(false);
   const mapStageRef = useRef<HTMLDivElement | null>(null);
   const inlineSvgRef = useRef<SVGSVGElement | null>(null);
+  const fullTrilogySvgRef = useRef<SVGSVGElement | null>(null);
   const pinchStateRef = useRef<{
     startDist: number;
     startScale: number;
@@ -307,7 +318,9 @@ export function JourneyMapView({
           )
           .reduce((acc, w) => acc + (w.log?.distanceKm ?? w.estimatedDistanceKm ?? 0), 0);
 
-        const totalKm = Number(completedKm.toFixed(2));
+        const rawTotalKm = Number(completedKm.toFixed(2));
+        const bookProg = getBookProgressForTotalKm(route.id, rawTotalKm);
+        const totalKm = bookProg.bookKm;
         const progress01 = Math.max(0, Math.min(1, totalKm / route.totalKm));
         const pct = Math.min(100, Math.round(progress01 * 100));
 
@@ -334,13 +347,14 @@ export function JourneyMapView({
           journeyAvatar,
           isCurrentUser,
           totalKm,
+          rawTotalKm,
           progress01,
           pct,
           currentCheckpoint: currentCp,
           nextCheckpoint: nextCp,
         };
       })
-      .sort((a, b) => b.totalKm - a.totalKm);
+      .sort((a, b) => b.rawTotalKm - a.rawTotalKm);
   }, [participants, workouts, startedAt, route, athlete.id]);
 
   const myStanding =
@@ -348,6 +362,10 @@ export function JourneyMapView({
     standings[0];
 
   const svgPathD = useMemo(() => buildSmoothSvgPath(getRoutePolyline(route)), [route]);
+  const fullTrilogyPathD = useMemo(
+    () => buildSmoothSvgPath(getRoutePolyline(FULL_TRILOGY_ROUTE)),
+    []
+  );
   const myTrailProgress01 = useMemo(
     () => sampleRouteAtKm(route, myStanding?.totalKm ?? 0).pathFraction,
     [route, myStanding?.totalKm]
@@ -360,12 +378,20 @@ export function JourneyMapView({
     () => getRouteAllAchievements(route),
     [route]
   );
+  const trilogyAchievements = useMemo(() => getFullTrilogyAchievements(), []);
   const myTotalKm = myStanding?.totalKm ?? 0;
+  const myRawTotalKm = myStanding?.rawTotalKm ?? 0;
+  const myBookProgress = useMemo(
+    () => getBookProgressForTotalKm(route.id, myRawTotalKm),
+    [route.id, myRawTotalKm]
+  );
   const unlockedRouteAchCount = routeAllAchievements.filter((a) => myTotalKm >= a.km).length;
-  const unlockedDistanceCount = DISTANCE_ACHIEVEMENTS.filter((a) => myTotalKm >= a.km).length;
+  const unlockedTrilogyCount = trilogyAchievements.filter((a) => myRawTotalKm >= a.km).length;
+  const unlockedDistanceCount = DISTANCE_ACHIEVEMENTS.filter((a) => myRawTotalKm >= a.km).length;
   const totalAchievementsCount =
-    routeAllAchievements.length + DISTANCE_ACHIEVEMENTS.length;
-  const totalUnlockedAchievements = unlockedRouteAchCount + unlockedDistanceCount;
+    routeAllAchievements.length + trilogyAchievements.length + DISTANCE_ACHIEVEMENTS.length;
+  const totalUnlockedAchievements =
+    unlockedRouteAchCount + unlockedTrilogyCount + unlockedDistanceCount;
 
   const persistJourneyPatch = (patch: Partial<AthleteJourneyConfig>) => {
     if (!onUpdateJourney) return;
@@ -1095,9 +1121,10 @@ export function JourneyMapView({
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-1.5">
-          {JOURNEY_ROUTES.map((r) => {
+        <div className="grid grid-cols-3 gap-1.5">
+          {BOOK_JOURNEY_ROUTES.map((r) => {
             const active = r.id === route.id;
+            const prog = getBookProgressForTotalKm(r.id, myRawTotalKm);
             return (
               <button
                 key={r.id}
@@ -1106,11 +1133,25 @@ export function JourneyMapView({
                 className={`rounded-lg border px-2 py-2 text-center transition-all ${
                   active
                     ? 'bg-[#059669] text-white border-[#059669] shadow-xs'
-                    : 'bg-[#F6FAF8] text-[#142620] border-[#DCE7E2] hover:border-[#059669]/40'
+                    : prog.unlocked
+                      ? 'bg-[#F6FAF8] text-[#142620] border-[#DCE7E2] hover:border-[#059669]/40'
+                      : 'bg-slate-50 text-[#556B63] border-[#DCE7E2] hover:border-amber-300'
                 }`}
               >
-                <span className="block text-[11px] font-extrabold leading-tight">
-                  {r.shortName}
+                <span className="flex items-center justify-center gap-1 text-[10px] font-extrabold leading-tight">
+                  {prog.completed ? (
+                    <Check className="h-3 w-3 shrink-0" />
+                  ) : !prog.unlocked ? (
+                    <Lock className="h-2.5 w-2.5 shrink-0 opacity-75" />
+                  ) : null}
+                  <span className="truncate">{r.shortName}</span>
+                </span>
+                <span
+                  className={`block text-[9px] font-bold mt-0.5 tabular-nums ${
+                    active ? 'text-emerald-100' : 'text-[#556B63]'
+                  }`}
+                >
+                  {r.totalKm.toLocaleString('pt-BR')} km
                 </span>
               </button>
             );
@@ -1149,7 +1190,12 @@ export function JourneyMapView({
             </div>
 
             <div className="flex items-center justify-between text-[11px]">
-              {myStanding.pct >= 100 ? (
+              {!myBookProgress.unlocked ? (
+                <span className="inline-flex items-center gap-1 text-amber-800 font-semibold">
+                  <Lock className="h-3 w-3 shrink-0" />
+                  Faltam <strong className="text-amber-950">{myBookProgress.unlockRemainingKm.toLocaleString('pt-BR')} km</strong> acumulados para desbloquear este livro
+                </span>
+              ) : myStanding.pct >= 100 ? (
                 <span className="inline-flex items-center gap-1 font-extrabold text-[#059669]">
                   <Award className="h-3.5 w-3.5" />
                   Concluído! Medalha: {route.medalTitle}
@@ -1183,6 +1229,21 @@ export function JourneyMapView({
           title="Toque para abrir o mapa em tela cheia"
         >
           {renderMapSvg('inline', false)}
+
+          {/* Botão no canto superior esquerdo: visualizar Mapa Completo da Trilogia */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsFullTrilogyModalOpen(true);
+            }}
+            className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-[#064E3B]/85 hover:bg-[#064E3B] px-2.5 py-1 text-[10px] font-bold text-white shadow-md backdrop-blur-xs transition-transform active:scale-95"
+            aria-label="Visualizar mapa completo da trilogia"
+            title="Visualizar o mapa completo de Bolsão a Mordor"
+          >
+            <MapIcon className="h-3 w-3 text-amber-300" />
+            Mapa completo
+          </button>
 
           <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
             <button
@@ -1368,7 +1429,7 @@ export function JourneyMapView({
                     Medalhas &amp; Conquistas
                   </h3>
                   <p className="text-[11px] font-semibold text-[#556B63] truncate">
-                    {route.name} • {myTotalKm.toFixed(1)} km acumulados
+                    {route.name} • {myTotalKm.toFixed(1)} km neste livro ({myRawTotalKm.toFixed(1)} km totais)
                   </p>
                 </div>
               </div>
@@ -1401,35 +1462,37 @@ export function JourneyMapView({
               </div>
             </div>
 
-            {/* Trocar rota para consultar medalhas de outros mapas */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1">
-              {JOURNEY_ROUTES.map((r) => {
+            {/* Trocar livro para consultar medalhas de outros mapas */}
+            <div className="grid grid-cols-3 gap-1.5 pt-1">
+              {BOOK_JOURNEY_ROUTES.map((r) => {
                 const isSelected = r.id === route.id;
+                const prog = getBookProgressForTotalKm(r.id, myRawTotalKm);
                 return (
                   <button
                     key={`medals-route-${r.id}`}
                     type="button"
                     onClick={() => handleSelectRoute(r.id)}
-                    className={`rounded-lg border px-2 py-1.5 text-[10px] font-extrabold transition-all truncate ${
+                    className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-[10px] font-extrabold transition-all truncate ${
                       isSelected
                         ? 'border-[#059669] bg-[#059669] text-white shadow-xs'
                         : 'border-[#DCE7E2] bg-white text-[#556B63] hover:border-[#059669]/40 hover:text-[#142620]'
                     }`}
                   >
-                    {r.shortName}
+                    {!prog.unlocked && <Lock className="h-2.5 w-2.5 shrink-0 opacity-75" />}
+                    <span className="truncate">{r.shortName}</span>
                   </button>
                 );
               })}
             </div>
           </div>
 
-          {/* Lista completa de Conquistas (Desta Rota | Por Distância) */}
+          {/* Lista completa de Conquistas (Desta Rota | Trilogia | Por Distância) */}
           <div className="rounded-xl border border-[#DCE7E2] bg-white p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)] space-y-3">
-            <div className="grid grid-cols-2 gap-1 rounded-lg border border-amber-200 bg-[#FEFCE8]/60 p-1">
+            <div className="grid grid-cols-3 gap-1 rounded-lg border border-amber-200 bg-[#FEFCE8]/60 p-1">
               <button
                 type="button"
                 onClick={() => setAchievementTab('midpoint')}
-                className={`rounded-md py-1.5 text-[11px] font-extrabold transition-colors ${
+                className={`rounded-md py-1.5 text-[10px] font-extrabold transition-colors ${
                   achievementTab === 'midpoint'
                     ? 'bg-[#059669] text-white shadow-xs'
                     : 'text-[#556B63] hover:text-[#142620]'
@@ -1439,25 +1502,42 @@ export function JourneyMapView({
               </button>
               <button
                 type="button"
+                onClick={() => setAchievementTab('trilogy')}
+                className={`rounded-md py-1.5 text-[10px] font-extrabold transition-colors ${
+                  achievementTab === 'trilogy'
+                    ? 'bg-[#059669] text-white shadow-xs'
+                    : 'text-[#556B63] hover:text-[#142620]'
+                }`}
+              >
+                Trilogia ({unlockedTrilogyCount}/{trilogyAchievements.length})
+              </button>
+              <button
+                type="button"
                 onClick={() => setAchievementTab('distance')}
-                className={`rounded-md py-1.5 text-[11px] font-extrabold transition-colors ${
+                className={`rounded-md py-1.5 text-[10px] font-extrabold transition-colors ${
                   achievementTab === 'distance'
                     ? 'bg-[#059669] text-white shadow-xs'
                     : 'text-[#556B63] hover:text-[#142620]'
                 }`}
               >
-                Por Distância ({unlockedDistanceCount}/{DISTANCE_ACHIEVEMENTS.length})
+                Distância ({unlockedDistanceCount}/{DISTANCE_ACHIEVEMENTS.length})
               </button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               {(achievementTab === 'midpoint'
                 ? routeAllAchievements
-                : DISTANCE_ACHIEVEMENTS
+                : achievementTab === 'trilogy'
+                  ? trilogyAchievements
+                  : DISTANCE_ACHIEVEMENTS
               ).map((ach) => {
-                const unlocked = myTotalKm >= ach.km;
-                const pctAch = Math.min(100, Math.round((myTotalKm / ach.km) * 100));
-                const remaining = Math.max(0, Number((ach.km - myTotalKm).toFixed(1)));
+                const effectiveKm =
+                  ach.category === 'distance' || ach.category === 'trilogy'
+                    ? myRawTotalKm
+                    : myTotalKm;
+                const unlocked = effectiveKm >= ach.km;
+                const pctAch = Math.min(100, Math.round((effectiveKm / ach.km) * 100));
+                const remaining = Math.max(0, Number((ach.km - effectiveKm).toFixed(1)));
                 const tierCls =
                   ach.tier === 'legendary'
                     ? 'bg-purple-100 text-purple-800 border-purple-200'
@@ -1562,6 +1642,264 @@ export function JourneyMapView({
         </div>
       )}
 
+      {/* Modal Somente Visualização: Mapa Completo da Trilogia (Bolsão → Montanha da Perdição) */}
+      {isFullTrilogyModalOpen && (() => {
+        const myFullMapKm = getFullMapKmFromTrilogyKm(myRawTotalKm);
+        const myFullSample = sampleRouteAtKm(FULL_TRILOGY_ROUTE, myFullMapKm);
+        const trilogyPct = Math.min(
+          100,
+          Math.round(Math.max(0, Math.min(1, myRawTotalKm / TRILOGY_BOOKS_TOTAL_KM)) * 100)
+        );
+        let fullCurCp = FULL_TRILOGY_ROUTE.checkpoints[0];
+        let fullNextCp: JourneyCheckpoint | null = null;
+        for (const cp of FULL_TRILOGY_ROUTE.checkpoints) {
+          if (myFullMapKm >= cp.km) {
+            fullCurCp = cp;
+          } else if (!fullNextCp) {
+            fullNextCp = cp;
+          }
+        }
+        const handleShareFullTrilogy = async () => {
+          if (!myStanding || isSharing) return;
+          setIsSharing(true);
+          try {
+            await shareJourneyCard({
+              routeName: 'Mapa Completo da Trilogia',
+              eraTag: 'O Senhor dos Anéis • 3 Livros',
+              athleteName: myStanding.displayLabel === 'Você' ? athlete.name : myStanding.displayLabel,
+              completedKm: myRawTotalKm,
+              totalKm: TRILOGY_BOOKS_TOTAL_KM,
+              pct: trilogyPct,
+              currentCheckpointTitle: fullCurCp.title,
+              nextCheckpointTitle: fullNextCp?.title,
+              remainingToNextKm: Math.max(0, Number((TRILOGY_BOOKS_TOTAL_KM - myRawTotalKm).toFixed(1))),
+              svgElement: fullTrilogySvgRef.current,
+            });
+          } catch {
+            // ignora cancelamento
+          } finally {
+            setIsSharing(false);
+          }
+        };
+
+        return (
+          <div
+            className="fixed inset-0 z-50 h-[100dvh] w-screen bg-[#0C1915] flex flex-col"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Visualização do Mapa Completo da Trilogia"
+          >
+            {/* Topo compacto */}
+            <div className="flex items-center justify-between gap-2 px-3 py-2.5 bg-[#064E3B] text-white shadow-md shrink-0">
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold truncate flex items-center gap-1.5">
+                  <MapIcon className="h-3.5 w-3.5 text-amber-300 shrink-0" />
+                  Mapa Completo da Trilogia
+                </p>
+                <p className="text-[10px] text-emerald-200 font-semibold tabular-nums">
+                  {myRawTotalKm.toFixed(1)} / {TRILOGY_BOOKS_TOTAL_KM.toLocaleString('pt-BR')} km • {trilogyPct}% (Visualização Geral)
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => void handleShareFullTrilogy()}
+                  disabled={isSharing}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#059669] hover:bg-[#047857] disabled:opacity-60 px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  {isSharing ? 'Gerando...' : 'Compartilhar'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsFullTrilogyModalOpen(false)}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 hover:bg-white/25 text-white transition-colors"
+                  aria-label="Fechar mapa completo"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            {/* Mapa Completo 9:16 */}
+            <div className="flex-1 min-h-0 flex items-center justify-center p-2 overflow-hidden">
+              <svg
+                ref={fullTrilogySvgRef}
+                viewBox="0 0 360 640"
+                preserveAspectRatio="xMidYMid meet"
+                className="w-full h-full max-w-full max-h-full block select-none rounded-xl"
+                role="img"
+                aria-label="Mapa Completo da Terra-Média"
+              >
+                <defs>
+                  <filter id="full-trilogy-shadow" x="-30%" y="-30%" width="160%" height="160%">
+                    <feDropShadow dx="0" dy="2" stdDeviation="2.5" floodColor="#1C1917" floodOpacity="0.45" />
+                  </filter>
+                </defs>
+
+                <image
+                  href={FULL_TRILOGY_ROUTE.backgroundImage}
+                  x="0"
+                  y="0"
+                  width="360"
+                  height="640"
+                  preserveAspectRatio="xMidYMid slice"
+                  style={{ imageRendering: 'pixelated' }}
+                />
+                <rect width="360" height="640" fill="#0C0A09" opacity="0.12" />
+
+                {/* Trilha completa */}
+                <path
+                  d={fullTrilogyPathD}
+                  fill="none"
+                  stroke="#1C1917"
+                  strokeWidth="9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  opacity="0.6"
+                />
+                <path
+                  d={fullTrilogyPathD}
+                  fill="none"
+                  stroke="#FEF3C7"
+                  strokeWidth="3.5"
+                  strokeDasharray="6 7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d={fullTrilogyPathD}
+                  fill="none"
+                  stroke="#10B981"
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  pathLength={100}
+                  strokeDasharray="100"
+                  strokeDashoffset={100 - myFullSample.pathFraction * 100}
+                />
+                <path
+                  d={fullTrilogyPathD}
+                  fill="none"
+                  stroke="#A7F3D0"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  pathLength={100}
+                  strokeDasharray="100"
+                  strokeDashoffset={100 - myFullSample.pathFraction * 100}
+                />
+
+                {/* Pinos dos marcos principais da trilogia */}
+                {FULL_TRILOGY_ROUTE.checkpoints.map((cp) => {
+                  const pt = cp.point;
+                  const unlocked = myFullMapKm >= cp.km;
+                  const isFinish = cp.km === FULL_TRILOGY_ROUTE.totalKm;
+                  const pinFill = cp.icon === 'volcano'
+                    ? unlocked ? '#EA580C' : '#DC2626'
+                    : unlocked ? '#059669' : '#D97706';
+                  const side = cp.labelSide;
+                  const tx = side === 'left' ? -14 : side === 'right' ? 14 : 0;
+                  const ty = side === 'bottom' ? 24 : side === 'top' ? -19 : 1;
+                  const anchor = side === 'left' ? 'end' : side === 'right' ? 'start' : 'middle';
+
+                  const matchedTrilogyAch = trilogyAchievements.find(
+                    (a) => a.id === `trilogy-cp-${cp.landmark}-${cp.km}`
+                  );
+
+                  return (
+                    <g
+                      key={`ft-cp-${cp.km}`}
+                      transform={`translate(${pt.x}, ${pt.y})`}
+                      className={matchedTrilogyAch ? 'cursor-pointer' : undefined}
+                      onClick={
+                        matchedTrilogyAch
+                          ? (e) => {
+                              e.stopPropagation();
+                              setSelectedCheckpoint(null);
+                              setSelectedAchievement(matchedTrilogyAch);
+                            }
+                          : undefined
+                      }
+                    >
+                      {matchedTrilogyAch && (
+                        <title>Toque para ver a conquista: {cp.title}</title>
+                      )}
+                      <ellipse cx="0" cy="1" rx="5" ry="2" fill="#0C0A09" opacity="0.45" />
+                      <g transform={`scale(${isFinish ? 1.08 : 0.92})`} filter="url(#full-trilogy-shadow)">
+                        <path
+                          d="M 0 0 C -6 -7 -10.5 -12.5 -10.5 -18.5 A 10.5 10.5 0 1 1 10.5 -18.5 C 10.5 -12.5 6 -7 0 0 Z"
+                          fill={pinFill}
+                          stroke="#FFFFFF"
+                          strokeWidth="2"
+                        />
+                        <circle cx="0" cy="-18.5" r="3.6" fill="#FFFFFF" />
+                      </g>
+                      <g transform={`translate(${tx}, ${ty})`}>
+                        <text
+                          x="0"
+                          y="0"
+                          textAnchor={anchor}
+                          fontSize="9"
+                          fontWeight="900"
+                          fill="#FFFFFF"
+                          stroke="#1C1917"
+                          strokeWidth="3.6"
+                          paintOrder="stroke"
+                        >
+                          {cp.mapLabel}
+                        </text>
+                      </g>
+                    </g>
+                  );
+                })}
+
+                {/* Corredores do grupo no mapa completo */}
+                {standings.map((runner, idx) => {
+                  const rFullKm = getFullMapKmFromTrilogyKm(runner.rawTotalKm);
+                  const basePt = sampleRouteAtKm(FULL_TRILOGY_ROUTE, rFullKm).point;
+                  const spread = standings.length > 1 ? (idx - (standings.length - 1) / 2) * 18 : 0;
+                  const px = Math.max(28, Math.min(332, basePt.x + spread));
+                  const py = Math.max(36, Math.min(606, basePt.y - 22));
+                  return (
+                    <g
+                      key={`ft-runner-${runner.id}`}
+                      transform={`translate(${px}, ${py})`}
+                      filter="url(#full-trilogy-shadow)"
+                    >
+                      {runner.journeyAvatar ? (
+                        <>
+                          <ellipse cx="0" cy="20" rx="11" ry="3.2" fill="#0C0A09" opacity="0.45" />
+                          <image
+                            href={`${runner.journeyAvatar.imageUrl}?v=2`}
+                            x="-22"
+                            y="-22"
+                            width="44"
+                            height="44"
+                            preserveAspectRatio="xMidYMid meet"
+                          />
+                        </>
+                      ) : (
+                        <>
+                          <circle cx="0" cy="0" r="14" fill={runner.isCurrentUser ? '#059669' : '#0284C7'} stroke="#FFFFFF" strokeWidth="2" />
+                          <text x="0" y="4" textAnchor="middle" fontSize="10" fontWeight="900" fill="#FFFFFF">
+                            {runner.firstName.slice(0, 1).toUpperCase()}
+                          </text>
+                        </>
+                      )}
+                      <rect x="-40" y="-35" width="80" height="13.5" rx="6.75" fill="#064E3B" opacity="0.94" />
+                      <text x="0" y="-25.8" textAnchor="middle" fontSize="7.5" fontWeight="800" fill="#FFFFFF">
+                        {runner.displayLabel.slice(0, 8)} • {runner.rawTotalKm.toFixed(1)}k
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Modal Tela Cheia do Mapa da Terra-Média */}
       {isMapFullscreen && (
         <div
@@ -1664,9 +2002,11 @@ export function JourneyMapView({
                 <span className="text-xs font-extrabold truncate">
                   {selectedAchievement.category === 'checkpoint'
                     ? 'Conquista de Marco Principal'
-                    : selectedAchievement.category === 'midpoint'
-                      ? 'Conquista no Caminho'
-                      : 'Conquista de Distância'}
+                    : selectedAchievement.category === 'trilogy'
+                      ? 'Conquista da Trilogia (Mapa Completo)'
+                      : selectedAchievement.category === 'midpoint'
+                        ? 'Conquista no Caminho'
+                        : 'Conquista de Distância'}
                 </span>
               </div>
               <button
@@ -1680,9 +2020,18 @@ export function JourneyMapView({
             </div>
 
             <div className="flex flex-col items-center px-5 pt-5 pb-4 text-center space-y-3">
+              {(() => {
+                const selectedAchKm =
+                  selectedAchievement.category === 'distance' ||
+                  selectedAchievement.category === 'trilogy'
+                    ? myRawTotalKm
+                    : myTotalKm;
+                const isSelectedUnlocked = selectedAchKm >= selectedAchievement.km;
+                return (
+                  <>
               <div
                 className={`flex h-24 w-24 items-center justify-center rounded-2xl border-2 text-4xl shadow-inner p-1.5 ${
-                  myTotalKm >= selectedAchievement.km
+                  isSelectedUnlocked
                     ? 'border-amber-400 bg-gradient-to-b from-amber-50 to-amber-100'
                     : 'border-[#DCE7E2] bg-slate-100 grayscale opacity-75'
                 }`}
@@ -1717,7 +2066,7 @@ export function JourneyMapView({
                   <span className="rounded-full bg-[#064E3B] px-2.5 py-0.5 text-[11px] font-extrabold text-white tabular-nums">
                     {selectedAchievement.km.toLocaleString('pt-BR')} km
                   </span>
-                  {myTotalKm >= selectedAchievement.km ? (
+                  {isSelectedUnlocked ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#059669] px-2.5 py-0.5 text-[11px] font-bold text-white">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       Desbloqueada!
@@ -1728,7 +2077,7 @@ export function JourneyMapView({
                       Faltam{' '}
                       {Math.max(
                         0,
-                        Number((selectedAchievement.km - myTotalKm).toFixed(1))
+                        Number((selectedAchievement.km - selectedAchKm).toFixed(1))
                       ).toLocaleString('pt-BR')}{' '}
                       km
                     </span>
@@ -1739,7 +2088,7 @@ export function JourneyMapView({
                   {selectedAchievement.subtitle}
                 </p>
 
-                {myTotalKm >= selectedAchievement.km && (
+                {isSelectedUnlocked && (
                   <button
                     type="button"
                     onClick={() => {
@@ -1754,6 +2103,9 @@ export function JourneyMapView({
                   </button>
                 )}
               </div>
+                  </>
+                );
+              })()}
             </div>
           </div>
         </div>
