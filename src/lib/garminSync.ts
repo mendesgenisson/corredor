@@ -131,6 +131,18 @@ export function mergeGarminRunsIntoWorkouts(
 
   for (const run of sortedRuns) {
     const garminLogId = `log-garmin-${run.id}`;
+    const garminWorkoutId = `w-garmin-${run.id}`;
+
+    // Se esta atividade do Garmin já foi confirmada/salva antes (mesmo que o atleta tenha editado RPE, título, distância ou pace), nunca pedir confirmação novamente!
+    const alreadyImported = working.some(
+      (w) =>
+        w.athleteId === athleteId &&
+        (w.id === garminWorkoutId || w.log?.id === garminLogId)
+    );
+    if (alreadyImported) {
+      continue;
+    }
+
     const detectedActivityType = mapExternalSportType(run.type);
     const isRunningActivity =
       detectedActivityType === 'corrida' || detectedActivityType === 'corrida_trilha';
