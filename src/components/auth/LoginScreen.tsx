@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { getSupabaseClient } from '@/lib/supabase';
-import { Lock, Mail, Eye, EyeOff, Loader2, AlertCircle, ShieldCheck, User, CheckCircle2 } from 'lucide-react';
+import { Lock, Mail, Eye, EyeOff, Loader2, AlertCircle, ShieldCheck, User, CheckCircle2, Users } from 'lucide-react';
 
 export function LoginScreen() {
   const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [pendingGuildInvite, setPendingGuildInvite] = useState<{ code: string; name: string } | null>(null);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -14,6 +15,24 @@ export function LoginScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const raw = localStorage.getItem('pacerun_pending_group_invite');
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as { code?: string; name?: string };
+      if (parsed.code) {
+        setPendingGuildInvite({
+          code: parsed.code,
+          name: parsed.name || `Guilda ${parsed.code}`,
+        });
+        setMode('signup');
+      }
+    } catch {
+      // ignora erro de leitura
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,6 +72,8 @@ export function LoginScreen() {
           email: email.trim(),
           password,
           options: {
+            emailRedirectTo:
+              typeof window !== 'undefined' ? window.location.origin : undefined,
             data: {
               full_name: fullName.trim(),
             },
@@ -125,6 +146,20 @@ export function LoginScreen() {
 
         {/* Card de Login / Cadastro */}
         <div className="rounded-xl border border-[#DCE7E2] bg-white p-6 shadow-[0_4px_16px_rgba(0,0,0,0.05)] space-y-4">
+          {pendingGuildInvite && (
+            <div className="flex items-start gap-2.5 rounded-xl border border-[#059669]/35 bg-[#ECFDF5] p-3 text-xs text-[#064E3B]">
+              <Users className="h-4 w-4 text-[#059669] shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <p className="font-extrabold leading-snug">
+                  Convite para a guilda &ldquo;{pendingGuildInvite.name}&rdquo;
+                </p>
+                <p className="text-[11px] text-[#047857] mt-0.5">
+                  Crie sua conta ou entre para participar automaticamente no mapa ({pendingGuildInvite.code}).
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Switcher Entrar / Criar conta */}
           <div className="grid grid-cols-2 rounded-lg bg-[#F6FAF8] p-1 border border-[#DCE7E2]">
             <button

@@ -772,8 +772,10 @@ export default function Home() {
         avatarName: currentAthlete.paceZones.journey?.avatarName,
         groupCode: code,
         groupName: resolvedName,
+        groupRole: 'membro',
+        bio: currentAthlete.paceZones.journey?.bio,
       });
-      showNotice(`Você entrou no grupo "${resolvedName}" (${code})!`, 6000);
+      showNotice(`Você entrou na guilda "${resolvedName}" (${code})!`, 6000);
     } catch {
       // ignora erro
     }
