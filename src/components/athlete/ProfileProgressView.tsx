@@ -345,7 +345,7 @@ export function ProfileProgressView({
                 title={`Personagem: ${activeAvatar.label}`}
               >
                 <img
-                  src={`${activeAvatar.imageUrl}?v=3`}
+                  src={`${activeAvatar.imageUrl}?v=4`}
                   alt={activeAvatar.label}
                   className="h-6 w-6 object-contain"
                 />

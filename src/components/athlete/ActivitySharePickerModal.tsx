@@ -120,7 +120,7 @@ export function ActivitySharePickerModal({
   const runnerSample = useMemo(() => sampleRouteAtKm(route, totalKm), [route, totalKm]);
   const runnerPx = Math.max(28, Math.min(332, runnerSample.point.x));
   const runnerPy = Math.max(36, Math.min(606, runnerSample.point.y - 22));
-  const sideSpriteUrl = chosenAvatar.sideImageUrl || `${chosenAvatar.imageUrl}?v=3`;
+  const sideSpriteUrl = chosenAvatar.sideImageUrl || `${chosenAvatar.imageUrl}?v=4`;
   const sideSceneUrl = getSideScrollingSceneUrl(scene.imageUrl);
 
   // Botão Voltar do Android fecha o modal sem sair do app
@@ -501,7 +501,7 @@ export function ActivitySharePickerModal({
           })}
           <g transform={`translate(${runnerPx}, ${runnerPy})`} filter="url(#sp-map-shadow)">
             <ellipse cx="0" cy="20" rx="11" ry="3.2" fill="#0C0A09" opacity="0.45" />
-            <image href={`${chosenAvatar.imageUrl}?v=3`} x="-22" y="-22" width="44" height="44" preserveAspectRatio="xMidYMid meet" />
+            <image href={`${chosenAvatar.imageUrl}?v=4`} x="-22" y="-22" width="44" height="44" preserveAspectRatio="xMidYMid meet" />
             <rect x="-38" y="-35" width="76" height="13.5" rx="6.75" fill="#064E3B" opacity="0.94" />
             <text x="0" y="-25.8" textAnchor="middle" fontSize="7.6" fontWeight="800" fill="#FFFFFF">
               {displayName.slice(0, 8)} • {totalKm.toFixed(1)}k

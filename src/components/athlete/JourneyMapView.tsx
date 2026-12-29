@@ -899,7 +899,7 @@ export function JourneyMapView({
                   {/* Sombra escura natural sob os pés do personagem */}
                   <ellipse cx="0" cy="20" rx="11" ry="3.2" fill="#0C0A09" opacity="0.45" />
                   <image
-                    href={`${runner.journeyAvatar.imageUrl}?v=3`}
+                    href={`${runner.journeyAvatar.imageUrl}?v=4`}
                     x="-22"
                     y="-22"
                     width="44"
@@ -1906,7 +1906,7 @@ export function JourneyMapView({
                         <>
                           <ellipse cx="0" cy="20" rx="11" ry="3.2" fill="#0C0A09" opacity="0.45" />
                           <image
-                            href={`${runner.journeyAvatar.imageUrl}?v=3`}
+                            href={`${runner.journeyAvatar.imageUrl}?v=4`}
                             x="-22"
                             y="-22"
                             width="44"
